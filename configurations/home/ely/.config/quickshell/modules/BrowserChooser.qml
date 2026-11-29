@@ -40,6 +40,10 @@ PanelWindow {
         + "/.var/app/org.ladybird.Ladybird/data/Ladybird/Profiles"
 
     readonly property var options: {
+        // byId() is not reactive and returns null until the desktop entry
+        // index finishes its async scan. Reading the applications model makes
+        // this binding re-run once the entries are in.
+        void DesktopEntries.applications.values;
         const list = [];
         const firefox = DesktopEntries.byId("firefox");
         if (firefox) {

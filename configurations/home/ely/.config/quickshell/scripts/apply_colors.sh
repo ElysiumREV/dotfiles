@@ -53,8 +53,27 @@ fi
 command -v matugen >/dev/null 2>&1 || fail "Matugen is not installed."
 
 log "Generating palette with Matugen ($MODE)..."
-matugen image "$WALLPAPER_LINK" --mode "$MODE" --source-color-index 0 \
-    || fail "Matugen failed to generate colors."
+# Light mode defaults to a dimmed paper/e-ink look (QS_LIGHT_STYLE=material for stock Material You):
+# dump the scheme, repaint it with paper_light.py, then render the templates from the edited JSON.
+PAPER_SCRIPT="$XDG_CONFIG_HOME/quickshell/scripts/paper_light.py"
+paper_light() {
+    local raw edited ok=1
+    raw="$(mktemp)" edited="$(mktemp)"
+    matugen image "$WALLPAPER_LINK" --mode light --source-color-index 0 --dry-run -j hex >"$raw" 2>/dev/null \
+        && python3 "$PAPER_SCRIPT" "$raw" "$edited" \
+        && matugen json "$edited" --mode light \
+        && ok=0
+    rm -f "$raw" "$edited"
+    return $ok
+}
+if [ "$MODE" = light ] && [ "${QS_LIGHT_STYLE:-paper}" = paper ] && [ -f "$PAPER_SCRIPT" ] \
+    && command -v python3 >/dev/null 2>&1 && paper_light; then
+    log "Applied paper light style."
+else
+    [ "$MODE" = light ] && [ "${QS_LIGHT_STYLE:-paper}" = paper ] && warn "Paper style failed; using stock light scheme."
+    matugen image "$WALLPAPER_LINK" --mode "$MODE" --source-color-index 0 \
+        || fail "Matugen failed to generate colors."
+fi
 
 # Forces Quickshell to reload the colors
 [ -f "$COLORS_JSON" ] && touch "$COLORS_JSON"

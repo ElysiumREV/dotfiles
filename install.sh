@@ -162,6 +162,7 @@ PKGS_SYSTEM=(
   ufw
   cups
   cups-pk-helper
+  nss-mdns
   system-config-printer
   android-tools
   unixodbc

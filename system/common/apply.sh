@@ -28,6 +28,22 @@ systemctl cat cups.path >/dev/null 2>&1 && sudo systemctl disable --now cups.pat
 for unit in cups.socket avahi-daemon.socket; do
   systemctl cat "$unit" >/dev/null 2>&1 && sudo systemctl enable "$unit" || true
 done
+# O disable acima apaga o alias dbus-org.freedesktop.Avahi.service, e é por ele
+# que o D-Bus ativa o Avahi (cups-browsed, backend dnssd:// do CUPS, avahi-browse).
+# Sem o alias, impressoras de rede somem ("Unable to locate printer").
+# Recria só o alias: o Avahi continua sem subir no boot, mas sobe quando pedido.
+avahi_unit=$(systemctl show -P FragmentPath avahi-daemon.service 2>/dev/null || true)
+if [ -n "$avahi_unit" ]; then
+  sudo ln -sfn "$avahi_unit" /etc/systemd/system/dbus-org.freedesktop.Avahi.service
+  sudo systemctl daemon-reload
+fi
+# Nomes .local (ex.: EPSON7647AF.local) precisam do nss-mdns: o systemd-resolved
+# não roda aqui, então sem ele o CUPS acha a impressora pelo Avahi mas não
+# consegue resolver o host dela ("Unable to locate printer").
+if ls /usr/lib*/libnss_mdns_minimal.so.2 >/dev/null 2>&1 \
+   && ! grep -qE '^hosts:.*mdns' /etc/nsswitch.conf; then
+  sudo sed -i -E 's/^(hosts:.*)\bresolve\b/\1mdns_minimal [NOTFOUND=return] resolve/' /etc/nsswitch.conf
+fi
 # para o cupsd atual; o socket sobe ele de novo quando algo for imprimir
 # (cups.socket tem PartOf=cups.service e para junto, então é religado em seguida)
 if systemctl is-active --quiet cups.service; then

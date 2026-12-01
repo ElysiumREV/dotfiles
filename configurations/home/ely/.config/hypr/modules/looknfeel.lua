@@ -1,5 +1,7 @@
 local colors = require("modules.colors")
 local power = require("modules.power")
+-- Geometry and effects of the active visual style (see modules/style.lua)
+local style = require("modules.style")
 
 -- eco = laptop in the balanced or power-saver profile (see modules/power.lua)
 local eco = power.eco
@@ -26,16 +28,16 @@ hl.gesture({
 
 hl.config({
 	general = {
-		gaps_in = 5,
-		gaps_out = 10,
-		gaps_workspaces = 50,
+		gaps_in = style.gaps_in,
+		gaps_out = style.gaps_out,
+		gaps_workspaces = style.gaps_workspaces,
 
-		border_size = 1,
+		border_size = style.border_size,
 
 		resize_on_border = false,
 		col = {
-			active_border = colors.primary,
-			inactive_border = colors.surface_variant,
+			active_border = colors[style.active_border],
+			inactive_border = colors[style.inactive_border],
 		},
 		allow_tearing = not eco,
 		layout = "dwindle",
@@ -46,28 +48,28 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 10,
-		rounding_power = 2,
+		rounding = style.rounding,
+		rounding_power = style.rounding_power,
 		active_opacity = 1,
-		inactive_opacity = eco and 1 or 0.9,
+		inactive_opacity = eco and 1 or style.inactive_opacity,
 		fullscreen_opacity = 1,
 		blur = {
-			enabled = not eco,
-			size = 5,
-			passes = 3,
+			enabled = style.blur.enabled and not eco,
+			size = style.blur.size,
+			passes = style.blur.passes,
 			popups = true,
 			input_methods = true,
 		},
 		shadow = {
-			enabled = not eco,
-			range = 25,
-			render_power = 3,
-			color = "rgba(00000020)",
+			enabled = style.shadow.enabled and not eco,
+			range = style.shadow.range,
+			render_power = style.shadow.render_power,
+			color = style.shadow.color,
 		},
 		-- Dim
-		dim_inactive = not eco,
-		dim_strength = 0.05,
-		dim_special = 0.2,
+		dim_inactive = style.dim.enabled and not eco,
+		dim_strength = style.dim.strength,
+		dim_special = style.dim.special,
 	},
 
 	dwindle = {
@@ -106,19 +108,27 @@ hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1.0 } } })
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
 
-hl.animation({ leaf = "global", enabled = not eco, speed = 10, bezier = "default" })
-hl.animation({ leaf = "border", enabled = not eco, speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows", enabled = not eco, speed = 4.79, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windowsIn", enabled = not eco, speed = 4.1, bezier = "easeOutQuint", style = "popin 87%" })
-hl.animation({ leaf = "windowsOut", enabled = not eco, speed = 1.49, bezier = "linear", style = "popin 87%" })
-hl.animation({ leaf = "fadeIn", enabled = not eco, speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut", enabled = not eco, speed = 1.46, bezier = "almostLinear" })
-hl.animation({ leaf = "fade", enabled = not eco, speed = 3.03, bezier = "quick" })
-hl.animation({ leaf = "layers", enabled = not eco, speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn", enabled = not eco, speed = 4, bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut", enabled = not eco, speed = 1.5, bezier = "linear", style = "fade" })
-hl.animation({ leaf = "fadeLayersIn", enabled = not eco, speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = not eco, speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces", enabled = not eco, speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesIn", enabled = not eco, speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = not eco, speed = 1.94, bezier = "almostLinear", style = "fade" })
+-- Off in eco mode or when the style disables them
+local animate = style.animations and not eco
+
+-- Duration scaled by the style (speed = duration in deciseconds)
+local function speed(value)
+	return value * style.animation_scale
+end
+
+hl.animation({ leaf = "global", enabled = animate, speed = speed(10), bezier = "default" })
+hl.animation({ leaf = "border", enabled = animate, speed = speed(5.39), bezier = "easeOutQuint" })
+hl.animation({ leaf = "windows", enabled = animate, speed = speed(4.79), bezier = "easeOutQuint" })
+hl.animation({ leaf = "windowsIn", enabled = animate, speed = speed(4.1), bezier = "easeOutQuint", style = style.window_style })
+hl.animation({ leaf = "windowsOut", enabled = animate, speed = speed(1.49), bezier = "linear", style = style.window_style })
+hl.animation({ leaf = "fadeIn", enabled = animate, speed = speed(1.73), bezier = "almostLinear" })
+hl.animation({ leaf = "fadeOut", enabled = animate, speed = speed(1.46), bezier = "almostLinear" })
+hl.animation({ leaf = "fade", enabled = animate, speed = speed(3.03), bezier = "quick" })
+hl.animation({ leaf = "layers", enabled = animate, speed = speed(3.81), bezier = "easeOutQuint" })
+hl.animation({ leaf = "layersIn", enabled = animate, speed = speed(4), bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersOut", enabled = animate, speed = speed(1.5), bezier = "linear", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn", enabled = animate, speed = speed(1.79), bezier = "almostLinear" })
+hl.animation({ leaf = "fadeLayersOut", enabled = animate, speed = speed(1.39), bezier = "almostLinear" })
+hl.animation({ leaf = "workspaces", enabled = animate, speed = speed(1.94), bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "workspacesIn", enabled = animate, speed = speed(1.21), bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "workspacesOut", enabled = animate, speed = speed(1.94), bezier = "almostLinear", style = "fade" })

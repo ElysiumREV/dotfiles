@@ -36,9 +36,15 @@ hl.layer_rule({
 -- Discord / Vesktop / Telegram → workspace 4
 hl.window_rule({
 	name = "socials",
-	match = { class = "^(vesktop|discord|com.discord.libdiscord|org.telegram.desktop|zapfast|salinha)$" },
+	-- Salinha's class is "Salinha" (StartupWMClass), so both spellings
+	match = { class = "^(vesktop|discord|com.discord.libdiscord|org.telegram.desktop|zapfast|salinha|Salinha)$" },
 	workspace = 4,
 })
+
+-- Workspace 4: chat apps in the main area, the rest in a side column
+-- (layout defined in modules/layouts.lua)
+-- Lua layouts are referenced with the "lua:" prefix
+hl.workspace_rule({ workspace = "4", layout = "lua:socials" })
 
 -- YouTube Music → workspace 5
 hl.window_rule({

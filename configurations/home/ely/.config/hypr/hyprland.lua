@@ -6,6 +6,7 @@ require("modules.autostart")
 require("modules.env")
 require("modules.input")
 require("modules.keybinds")
+require("modules.layouts")
 require("modules.workspaces")
 require("modules.looknfeel")
 

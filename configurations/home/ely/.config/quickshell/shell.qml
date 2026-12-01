@@ -19,6 +19,7 @@ ShellRoot {
         Services.BatteryAlerts.ready;
         Services.AutoPowerProfile.ready; // picks the power profile from charger/battery
         Services.DisplayFilter.available; // re-applies night light and gamma
+        Services.StyleControl.ready; // carries theme.style to Hyprland and Kitty
     }
 
     IpcHandler {
@@ -54,6 +55,9 @@ ShellRoot {
         function toggleScreenRecording(): void {
             Services.ScreenRecorder.toggle();
         }
+        // Visual styles registered in Theme.qml (material, terminal...).
+        function setStyle(id: string): bool { return Services.StyleControl.setStyle(id); }
+        function cycleStyle(): void { Services.StyleControl.cycle(); }
         function toggleColorMode(): void {
             Services.WallpaperManager.setColorMode(
                 Config.Preferences.theme.mode === "light" ? "dark" : "light");

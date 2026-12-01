@@ -504,9 +504,9 @@ PanelWindow {
                 horizontalCenter: parent.horizontalCenter
                 topMargin: Math.max(0, Math.min(64, (parent.height - panel.height) / 2))
             }
-            radius: 26
+            radius: Config.Theme.radiusFloating
             color: Config.Theme.colBg
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
             opacity: root.requestedVisible ? 1 : 0
             scale: root.requestedVisible ? 1 : 0.96
@@ -552,6 +552,7 @@ PanelWindow {
                             text: "Search and download to the configured wallpaper folder"
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
                         }
                     }
@@ -576,7 +577,7 @@ PanelWindow {
                         }
                         placeholderText: "Search wallpapers (e.g. mountains, cyberpunk)…"
                         enabled: !Services.WallpaperManager.busy
-                        fieldRadius: 11
+                        fieldRadius: Config.Theme.radiusField
                         Keys.onPressed: event => root.handleSearchKey(event)
                     }
                     Widgets.ActionButton {
@@ -641,6 +642,7 @@ PanelWindow {
                                         text: modelData.id + " · " + modelData.resolution
                                         color: "white"
                                         font.family: Config.Theme.fontFamily
+                                        font.weight: Config.Theme.fontWeight
                                         font.pixelSize: Config.Theme.fontSizeSmall
                                         elide: Text.ElideRight
                                     }
@@ -649,6 +651,7 @@ PanelWindow {
                                         text: modelData.category + " · " + modelData.file_type
                                         color: "#dddddd"
                                         font.family: Config.Theme.fontFamily
+                                        font.weight: Config.Theme.fontWeight
                                         font.pixelSize: Config.Theme.fontSizeSmall - 1
                                         elide: Text.ElideRight
                                     }
@@ -691,6 +694,7 @@ PanelWindow {
                             || String(root.statusMessage).indexOf("Failed") === 0
                             ? Config.Theme.colRed : Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                         elide: Text.ElideRight
                     }
@@ -699,6 +703,7 @@ PanelWindow {
                         text: root.currentPage + " / " + root.lastPage
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                     }
                 }
@@ -708,6 +713,7 @@ PanelWindow {
                     text: "Type to search · Enter search/apply · ← → ↑ ↓ choose · Shift+←/→ pages · ESC close"
                     color: Config.Theme.colMuted
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideRight
@@ -724,6 +730,7 @@ PanelWindow {
                 text: "ESC"
                 color: Config.Theme.colTextSec
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
             }
         }

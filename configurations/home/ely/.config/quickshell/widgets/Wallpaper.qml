@@ -256,9 +256,9 @@ PanelWindow {
                 horizontalCenter: parent.horizontalCenter
                 topMargin: Math.max(0, Math.min(64, (parent.height - panel.height) / 2))
             }
-            radius: 26
+            radius: Config.Theme.radiusFloating
             color: Config.Theme.colBg
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
             opacity: root.requestedVisible ? 1 : 0
             scale: root.requestedVisible ? 1 : 0.96
@@ -305,6 +305,7 @@ PanelWindow {
                             text: root.currentWallpaper ? root.currentWallpaper.split("/").pop() : root.wallpaperDirectory
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
                             elide: Text.ElideMiddle
                         }
@@ -313,6 +314,7 @@ PanelWindow {
                         text: "ESC"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                     }
                 }
@@ -326,7 +328,7 @@ PanelWindow {
                         text: root.wallpaperDirectory
                         onTextChanged: root.wallpaperDirectory = text
                         placeholderText: "Wallpaper folder path"
-                        fieldRadius: 9
+                        fieldRadius: Config.Theme.scaledRadius(9)
                         font.pixelSize: Config.Theme.fontSizeSmall
                     }
                     Widgets.ActionButton {
@@ -353,7 +355,7 @@ PanelWindow {
                         root.searchText = text;
                         root.selectedIndex = 0;
                     }
-                    fieldRadius: 11
+                    fieldRadius: Config.Theme.radiusField
                     Keys.onPressed: event => root.handleSearchKey(event)
                 }
 
@@ -408,6 +410,7 @@ PanelWindow {
                                     text: modelData.split("/").pop()
                                     color: "white"
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeSmall
                                     elide: Text.ElideMiddle
                                 }
@@ -445,6 +448,7 @@ PanelWindow {
                         color: root.statusMessage.startsWith("Failed") || root.statusMessage.startsWith("Could not")
                             ? Config.Theme.colRed : Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                         elide: Text.ElideRight
                     }
@@ -452,6 +456,7 @@ PanelWindow {
                         text: "↓ list     ← → ↑ ↓ choose     ↵ apply     ESC close"
                         color: Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                     }
                 }

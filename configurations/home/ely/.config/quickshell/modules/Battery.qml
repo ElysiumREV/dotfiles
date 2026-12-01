@@ -91,6 +91,7 @@ Item {
             text: root.batteryLevel
             color: root.groupHighlighted ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             verticalAlignment: Text.AlignVCenter
         }
@@ -125,7 +126,7 @@ Item {
         anchors.centerIn: parent
         width: root.batteryPresent ? batteryIndicatorRow.implicitWidth + 8 : 25
         height: root.batteryPresent ? 30 : 25
-        radius: height / 2
+        radius: Config.Theme.scaledRadius(height / 2)
         color: "transparent"
         border.width: root.activeFocus ? 1 : 0
         border.color: Config.Theme.colHighlight

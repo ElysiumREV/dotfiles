@@ -35,6 +35,7 @@ ColumnLayout {
             text: Services.Volume.percentage + "%"
             color: Config.Theme.colMuted
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
         }
 
@@ -42,7 +43,7 @@ ColumnLayout {
             id: muteVolumeButton
             iconName: Services.Volume.effectivelyMuted ? "volume_up" : "volume_off"
             iconSize: Config.Theme.iconSizeSm
-            buttonRadius: 7
+            buttonRadius: Config.Theme.scaledRadius(7)
             implicitWidth: Config.Theme.controlMinSize
             implicitHeight: Config.Theme.controlMinSize
             Accessible.name: Services.Volume.effectivelyMuted ? "Unmute audio" : "Mute audio"
@@ -55,7 +56,7 @@ ColumnLayout {
             id: advancedAudioButton
             iconName: "tune"
             iconSize: Config.Theme.iconSizeSm
-            buttonRadius: 7
+            buttonRadius: Config.Theme.scaledRadius(7)
             implicitWidth: Config.Theme.controlMinSize
             implicitHeight: Config.Theme.controlMinSize
             Accessible.name: "Open advanced audio options"
@@ -124,7 +125,7 @@ ColumnLayout {
                     Widgets.IconButton {
                         iconName: appVolumeRow.modelData.audio?.muted ? "volume_off" : "volume_up"
                         iconSize: Config.Theme.iconSizeSm
-                        buttonRadius: 8
+                        buttonRadius: Config.Theme.radiusControl
                         idleIconColor: appVolumeRow.modelData.audio?.muted
                             ? Config.Theme.colMuted : Config.Theme.colHighlight
                         implicitWidth: Config.Theme.controlMinSize
@@ -146,6 +147,7 @@ ColumnLayout {
                                 text: appVolumeScroll.rowLabel(appVolumeRow.modelData)
                                 color: Config.Theme.colFg
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
                                 elide: Text.ElideRight
                             }
@@ -155,6 +157,7 @@ ColumnLayout {
                                 text: Math.round((appVolumeRow.modelData.audio?.volume ?? 0) * 100) + "%"
                                 color: Config.Theme.colMuted
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
                             }
                         }
@@ -190,6 +193,7 @@ ColumnLayout {
             text: Services.Volume.captureApplications.join(", ")
             color: Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             elide: Text.ElideRight
         }
@@ -201,7 +205,7 @@ ColumnLayout {
             hoverTextColor: Config.Theme.colBg
             idleBackgroundColor: Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
             hoverBackgroundColor: Config.Theme.colHighlight
-            cornerRadius: 7
+            cornerRadius: Config.Theme.scaledRadius(7)
             Accessible.name: Services.Volume.microphoneMuted
                 ? "Unmute microphone" : "Mute microphone"
             onClicked: Services.Volume.toggleMicrophoneMute()
@@ -224,6 +228,7 @@ ColumnLayout {
             text: Services.PrivacyIndicators.cameraApplications.join(", ")
             color: Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             elide: Text.ElideRight
         }
@@ -241,7 +246,7 @@ ColumnLayout {
             Layout.preferredHeight: 68
             radius: Config.Theme.radiusCard
             color: Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: outputDeviceCombo.activeFocus || outputDeviceCombo.popup.visible
                 ? Config.Theme.colHighlight
                 : Config.Theme.alpha(Config.Theme.colBorder, 0.45)
@@ -255,6 +260,7 @@ ColumnLayout {
                     text: "AUDIO OUTPUT"
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeCaption
                     font.letterSpacing: 0.5
                 }
@@ -280,7 +286,7 @@ ColumnLayout {
             Layout.preferredHeight: 68
             radius: Config.Theme.radiusCard
             color: Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: inputDeviceCombo.activeFocus || inputDeviceCombo.popup.visible
                 ? Config.Theme.colHighlight
                 : Config.Theme.alpha(Config.Theme.colBorder, 0.45)
@@ -294,6 +300,7 @@ ColumnLayout {
                     text: "AUDIO INPUT"
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeCaption
                     font.letterSpacing: 0.5
                 }

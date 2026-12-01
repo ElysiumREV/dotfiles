@@ -62,7 +62,7 @@ Item {
         anchors.centerIn: parent
         width: mediaRow.implicitWidth + 8
         height: Config.Theme.moduleHeight - 4
-        radius: height / 2
+        radius: Config.Theme.scaledRadius(height / 2)
         color: "transparent"
         border.width: root.activeFocus ? 1 : 0
         border.color: Config.Theme.colHighlight
@@ -121,6 +121,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             text: media.volume > 0 ? " " + media.volume + "%" : ""
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             color: Config.Theme.colMuted
             visible: media.connected && media.volumeSupported

@@ -11,7 +11,7 @@ Rectangle {
     property real progress: 0
     property bool muted: false
 
-    radius: 20
+    radius: Config.Theme.radiusOsd
     color: Config.Theme.colOsdBg
     border.width: Config.Theme.osdBorderWidth
     border.color: Config.Theme.colOsdBorder
@@ -50,6 +50,7 @@ Rectangle {
                     text: root.title
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                     elide: Text.ElideRight
                 }

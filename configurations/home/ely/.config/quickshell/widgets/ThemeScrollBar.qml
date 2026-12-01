@@ -16,7 +16,7 @@ ScrollBar {
     contentItem: Rectangle {
         implicitWidth: 4
         implicitHeight: 4
-        radius: width / 2
+        radius: Config.Theme.scaledRadius(width / 2)
         color: root.active ? Config.Theme.colHighlight : Config.Theme.colMuted
         opacity: root.active ? 0.9 : 0.5
         Behavior on opacity {

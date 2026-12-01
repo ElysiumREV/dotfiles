@@ -146,6 +146,7 @@ Item {
                     text: root.batteryStatus
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                     elide: Text.ElideRight
                 }
@@ -165,7 +166,7 @@ Item {
             Layout.fillWidth: true
             visible: root.batteryPresent
             height: 8
-            radius: height / 2
+            radius: Config.Theme.scaledRadius(height / 2)
             color: Config.Theme.colSurfaceRaised
 
             Rectangle {
@@ -184,6 +185,7 @@ Item {
             text: "Battery info and power profiles appear when a battery is detected."
             color: Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             wrapMode: Text.WordWrap
         }
@@ -220,6 +222,7 @@ Item {
                             text: modelData.label
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall - 1
                             elide: Text.ElideRight
                         }
@@ -317,6 +320,7 @@ Item {
             text: "Power profiles are unavailable on this system."
             color: Config.Theme.colMuted
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
         }
 
@@ -351,6 +355,7 @@ Item {
                     color: Config.Theme.colTextSec
                     wrapMode: Text.Wrap
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeCaption
                 }
 
@@ -361,6 +366,7 @@ Item {
                     color: Config.Theme.colRed
                     wrapMode: Text.Wrap
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeCaption
                 }
             }

@@ -118,7 +118,7 @@ PanelWindow {
         transform: Translate { y: (1 - root.enterProgress) * -10 }
         color: Config.Theme.colBg
         radius: Config.Theme.radiusCard
-        border.width: 1
+        border.width: Config.Theme.borderWidth
         border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
 
         ColumnLayout {
@@ -179,6 +179,7 @@ PanelWindow {
                         text: root.media.artist || "Unknown artist"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                         elide: Text.ElideRight
                     }
@@ -189,6 +190,7 @@ PanelWindow {
                         text: [root.media.album, root.media.displayName].filter(Boolean).join(" · ")
                         color: Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeCaption
                         elide: Text.ElideRight
                     }
@@ -220,6 +222,7 @@ PanelWindow {
                         ? progressSlider.valueAt(progressSlider.position) : root.media.position)
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeCaption
                 }
 
@@ -246,6 +249,7 @@ PanelWindow {
                     text: root.media.formatTime(root.media.length)
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeCaption
                 }
             }
@@ -317,7 +321,7 @@ PanelWindow {
         height: size
         Accessible.role: Accessible.Button
         Accessible.name: label
-        radius: width / 2
+        radius: Config.Theme.scaledRadius(width / 2)
         color: emphasized
             ? Config.Theme.colHighlight
             : (controlMouse.containsMouse && available
@@ -334,6 +338,10 @@ PanelWindow {
             font.pixelSize: control.emphasized ? 22 : (control.small ? 18 : 20)
             // Material Symbols variable fill axis: a solid heart when liked.
             font.variableAxes: ({ "FILL": control.filledIcon ? 1 : 0 })
+            // Filled Material Symbols glyphs have overlapping contours; the default
+            // distance-field renderer fills them even-odd and leaves holes, so the
+            // filled state is drawn by FreeType instead.
+            renderType: control.filledIcon ? Text.NativeRendering : Text.QtRendering
         }
 
         Rectangle {
@@ -343,7 +351,7 @@ PanelWindow {
             anchors.bottomMargin: 1
             width: 4
             height: 4
-            radius: 2
+            radius: Config.Theme.scaledRadius(2)
             color: Config.Theme.colHighlight
         }
 

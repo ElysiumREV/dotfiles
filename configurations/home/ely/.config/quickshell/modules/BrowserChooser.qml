@@ -221,11 +221,11 @@ PanelWindow {
         width: Math.max(1, Math.min(440, parent.width - 40))
         height: content.implicitHeight + 40
         anchors.centerIn: parent
-        radius: 26
+        radius: Config.Theme.radiusFloating
         color: Config.Theme.colBg
         opacity: root.requestedVisible ? 1 : 0
         scale: root.requestedVisible ? 1 : 0.96
-        border.width: 1
+        border.width: Config.Theme.borderWidth
         border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
 
         Behavior on opacity {
@@ -273,6 +273,7 @@ PanelWindow {
                     text: "ESC"
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                 }
             }
@@ -300,6 +301,7 @@ PanelWindow {
                         text: root.url !== "" ? root.url : "New window"
                         color: root.url !== "" ? Config.Theme.colFg : Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                         elide: Text.ElideMiddle
                     }
@@ -340,6 +342,7 @@ PanelWindow {
                                 text: modelData.label
                                 color: Config.Theme.colFg
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSize
                                 elide: Text.ElideRight
                             }
@@ -348,6 +351,7 @@ PanelWindow {
                                 text: modelData.detail
                                 color: Config.Theme.colTextSec
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
                                 elide: Text.ElideRight
                             }
@@ -378,6 +382,7 @@ PanelWindow {
                 text: "No browsers found"
                 color: Config.Theme.colTextSec
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSize
                 horizontalAlignment: Text.AlignHCenter
             }
@@ -387,6 +392,7 @@ PanelWindow {
                 text: "↑ ↓ navigate     1-9 pick     ↵ open     ESC close"
                 color: Config.Theme.colMuted
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
                 horizontalAlignment: Text.AlignRight
             }

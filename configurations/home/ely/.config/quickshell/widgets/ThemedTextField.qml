@@ -13,6 +13,7 @@ TextField {
     color: Config.Theme.colFg
     placeholderTextColor: Config.Theme.colMuted
     font.family: Config.Theme.fontFamily
+    font.weight: Config.Theme.fontWeight
     font.pixelSize: Config.Theme.fontSize
     leftPadding: horizontalTextPadding
 

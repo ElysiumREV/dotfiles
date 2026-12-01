@@ -111,7 +111,7 @@ Item {
                 Widgets.IconButton {
                     iconName: "expand_less"
                     iconSize: Config.Theme.iconSizeMd
-                    buttonRadius: 8
+                    buttonRadius: Config.Theme.radiusControl
                     iconRotation: root.collapsed ? 180 : 0
                     implicitWidth: Config.Theme.controlMinSize
                     implicitHeight: Config.Theme.controlMinSize
@@ -186,7 +186,7 @@ Item {
                     Widgets.IconButton {
                         iconName: "chevron_left"
                         iconSize: Config.Theme.iconSizeSm
-                        buttonRadius: 8
+                        buttonRadius: Config.Theme.radiusControl
                         implicitWidth: Config.Theme.controlMinSize
                         implicitHeight: Config.Theme.controlMinSize
                         Accessible.name: "Previous month"
@@ -196,7 +196,7 @@ Item {
                     Widgets.IconButton {
                         iconName: "chevron_right"
                         iconSize: Config.Theme.iconSizeSm
-                        buttonRadius: 8
+                        buttonRadius: Config.Theme.radiusControl
                         implicitWidth: Config.Theme.controlMinSize
                         implicitHeight: Config.Theme.controlMinSize
                         Accessible.name: "Next month"
@@ -277,7 +277,7 @@ Item {
                                     anchors.centerIn: parent
                                     width: root.compact ? 21 : 25
                                     height: root.compact ? 21 : 25
-                                    radius: width / 2
+                                    radius: Config.Theme.scaledRadius(width / 2)
                                     color: isToday ? Config.Theme.colHighlight : "transparent"
                                 }
 

@@ -82,7 +82,7 @@ PanelWindow {
         transform: Translate { y: (1 - root.enterProgress) * -10 }
         color: Config.Theme.colBg
         radius: Config.Theme.radiusCard
-        border.width: 1
+        border.width: Config.Theme.borderWidth
         border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
 
         Text {
@@ -153,6 +153,7 @@ PanelWindow {
                             text: "Updates every 5 seconds"
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSize - 2
                         }
                     }
@@ -198,8 +199,8 @@ PanelWindow {
                                     spacing: 3
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { Layout.fillWidth: true; text: "Core " + (modelData.id + 1); color: Config.Theme.colTextSec; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 3 }
-                                        Text { text: modelData.usage + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 3 }
+                                        Text { Layout.fillWidth: true; text: "Core " + (modelData.id + 1); color: Config.Theme.colTextSec; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 3; font.weight: Config.Theme.fontWeight }
+                                        Text { text: modelData.usage + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 3; font.weight: Config.Theme.fontWeight }
                                     }
                                     UsageBar {
                                         Layout.fillWidth: true
@@ -218,6 +219,7 @@ PanelWindow {
                         text: "+ " + (Services.SystemStats.cpuCores.length - 12) + " more cores"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSize - 2
                     }
                 }
@@ -260,7 +262,7 @@ PanelWindow {
         required property int value
         implicitWidth: 100
         implicitHeight: 7
-        radius: height / 2
+        radius: Config.Theme.scaledRadius(height / 2)
         color: Config.Theme.alpha(Config.Theme.colTextSec, 0.16)
 
         Rectangle {
@@ -290,8 +292,8 @@ PanelWindow {
 
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: parent.parent.details; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 2 }
-            Text { text: parent.parent.footnote; color: Config.Theme.colTextSec; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 2 }
+            Text { Layout.fillWidth: true; text: parent.parent.details; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 2; font.weight: Config.Theme.fontWeight }
+            Text { text: parent.parent.footnote; color: Config.Theme.colTextSec; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize - 2; font.weight: Config.Theme.fontWeight }
         }
     }
 }

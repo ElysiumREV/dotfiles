@@ -112,6 +112,7 @@ PanelWindow {
                             : "Capturing preview…"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap

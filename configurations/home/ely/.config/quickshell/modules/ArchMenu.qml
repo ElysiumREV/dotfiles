@@ -279,7 +279,7 @@ PanelWindow {
                     id: wlogoutButton
                     iconName: "power_settings_new"
                     iconSize: Config.Theme.iconSizeMd
-                    buttonRadius: 10
+                    buttonRadius: Config.Theme.scaledRadius(10)
                     prominent: true
                     filled: true
                     idleIconColor: Config.Theme.colFg
@@ -318,7 +318,7 @@ PanelWindow {
                             color: Services.WifiControl.enabled
                                 ? Config.Theme.alpha(Config.Theme.colHighlight, 0.22)
                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
-                            border.width: Services.WifiControl.enabled ? 1 : 0
+                            border.width: Services.WifiControl.enabled ? Config.Theme.borderWidth : 0
                             border.color: Config.Theme.colHighlight
                         }
 
@@ -352,6 +352,7 @@ PanelWindow {
                                         : (Services.WifiControl.hardwareEnabled ? "Disabled" : "Blocked")
                                     color: Config.Theme.colTextSec
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeCaption
                                     elide: Text.ElideRight
                                 }
@@ -388,7 +389,7 @@ PanelWindow {
                             color: Services.BluetoothControl.enabled
                                 ? Config.Theme.alpha(Config.Theme.colHighlight, 0.22)
                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
-                            border.width: Services.BluetoothControl.enabled ? 1 : 0
+                            border.width: Services.BluetoothControl.enabled ? Config.Theme.borderWidth : 0
                             border.color: Config.Theme.colHighlight
                         }
 
@@ -425,6 +426,7 @@ PanelWindow {
                                     color: Services.BluetoothControl.powerFailed && !Services.BluetoothControl.powerBusy
                                         ? Config.Theme.colRed : Config.Theme.colTextSec
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeCaption
                                     elide: Text.ElideRight
                                 }
@@ -488,6 +490,7 @@ PanelWindow {
 
                             font {
                                 family: Config.Theme.fontFamily
+                                weight: Config.Theme.fontWeight
                                 pixelSize: Config.Theme.fontSizeSmall
                             }
 
@@ -524,7 +527,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
                             height: 6
-                            radius: 3
+                            radius: Config.Theme.scaledRadius(3)
                             color: Config.Theme.alpha(Config.Theme.colTextSec, 0.2)
 
                             Rectangle {
@@ -594,6 +597,7 @@ PanelWindow {
                             text: Services.DisplayFilter.gamma + "%"
                             color: Config.Theme.colMuted
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
                         }
                     }
@@ -637,6 +641,7 @@ PanelWindow {
                         color: Config.Theme.colRed
                         wrapMode: Text.Wrap
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeCaption
                     }
                 }
@@ -675,6 +680,7 @@ PanelWindow {
                                 text: Services.Volume.captureApplications.join(", ")
                                 color: Config.Theme.colFg
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeCaption
                                 elide: Text.ElideRight
                             }
@@ -749,6 +755,7 @@ PanelWindow {
                             text: Services.Media.displayArtist
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeCaption
                             elide: Text.ElideRight
                         }
@@ -756,6 +763,7 @@ PanelWindow {
                             text: Services.Media.displayName
                             color: Config.Theme.colMuted
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeCaption
                         }
                     }
@@ -764,7 +772,7 @@ PanelWindow {
                         id: previousTrackButton
                         iconName: "skip_previous"
                         iconSize: Config.Theme.iconSizeMd
-                        buttonRadius: 8
+                        buttonRadius: Config.Theme.radiusControl
                         idleIconColor: Config.Theme.colFg
                         implicitWidth: Config.Theme.controlMinSize
                         implicitHeight: 34
@@ -776,7 +784,7 @@ PanelWindow {
                         id: toggleTrackButton
                         iconName: Services.Media.playing ? "pause" : "play_arrow"
                         iconSize: Config.Theme.iconSizeLg
-                        buttonRadius: 10
+                        buttonRadius: Config.Theme.scaledRadius(10)
                         prominent: true
                         filled: true
                         idleIconColor: Config.Theme.colFg
@@ -790,7 +798,7 @@ PanelWindow {
                         id: nextTrackButton
                         iconName: "skip_next"
                         iconSize: Config.Theme.iconSizeMd
-                        buttonRadius: 8
+                        buttonRadius: Config.Theme.radiusControl
                         idleIconColor: Config.Theme.colFg
                         implicitWidth: Config.Theme.controlMinSize
                         implicitHeight: 34

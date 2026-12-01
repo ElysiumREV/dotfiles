@@ -31,6 +31,7 @@ Button {
         color: !root.enabled ? root.disabledTextColor
             : ((root.hovered || root.activeFocus) ? root.hoverTextColor : root.idleTextColor)
         font.family: Config.Theme.fontFamily
+        font.weight: Config.Theme.fontWeight
         font.pixelSize: root.labelFontSize
         horizontalAlignment: root.labelAlignment
         verticalAlignment: Text.AlignVCenter

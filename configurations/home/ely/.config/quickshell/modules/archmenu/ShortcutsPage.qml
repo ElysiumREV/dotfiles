@@ -26,6 +26,7 @@ ColumnLayout {
         text: "System and Quickshell actions. Keyboard shortcuts are defined in Hyprland."
         color: Config.Theme.colTextSec
         font.family: Config.Theme.fontFamily
+        font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeSmall
         wrapMode: Text.WordWrap
     }
@@ -72,6 +73,7 @@ ColumnLayout {
         color: Config.Theme.colTextSec
         wrapMode: Text.Wrap
         font.family: Config.Theme.fontFamily
+        font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeCaption
     }
 

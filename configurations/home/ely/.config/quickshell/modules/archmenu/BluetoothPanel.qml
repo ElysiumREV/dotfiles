@@ -79,6 +79,7 @@ Rectangle {
 
                         font {
                             family: Config.Theme.fontFamily
+                            weight: Config.Theme.fontWeight
                             pixelSize: Config.Theme.fontSizeSmall
                         }
 
@@ -101,7 +102,7 @@ Rectangle {
                     id: bluetoothToggle
                     Layout.preferredWidth: 38
                     Layout.preferredHeight: 22
-                    radius: height / 2
+                    radius: Config.Theme.scaledRadius(height / 2)
                     color: Services.BluetoothControl.enabled ? Config.Theme.alpha(Config.Theme.colHighlight, 0.45) : Config.Theme.alpha(Config.Theme.colTextSec, 0.35)
 
                     Rectangle {
@@ -109,7 +110,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16
                         height: 16
-                        radius: height / 2
+                        radius: Config.Theme.scaledRadius(height / 2)
                         color: Services.BluetoothControl.enabled ? Config.Theme.colHighlight : Config.Theme.colFg
                         Behavior on x { NumberAnimation { duration: 140 } }
                     }
@@ -139,6 +140,7 @@ Rectangle {
             color: Config.Theme.colRed
             wrapMode: Text.Wrap
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeCaption
         }
 
@@ -159,6 +161,7 @@ Rectangle {
                 color: Services.BluetoothPairingAgent.ready ? Config.Theme.colMuted : Config.Theme.colYellow
                 wrapMode: Text.Wrap
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeCaption
             }
 
@@ -181,6 +184,7 @@ Rectangle {
                         color: Config.Theme.colFg
                         wrapMode: Text.Wrap
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeCaption
                     }
 
@@ -200,7 +204,7 @@ Rectangle {
                         background: Rectangle {
                             radius: Config.Theme.radiusSmall
                             color: Config.Theme.alpha(Config.Theme.colTextSec, 0.14)
-                            border.width: 1
+                            border.width: Config.Theme.borderWidth
                             border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
                         }
                     }
@@ -263,6 +267,7 @@ Rectangle {
                 topPadding: 8
                 bottomPadding: 8
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeCaption
             }
 
@@ -357,6 +362,7 @@ Rectangle {
 
                                         font {
                                             family: Config.Theme.fontFamily
+                                            weight: Config.Theme.fontWeight
                                             pixelSize: Config.Theme.fontSizeSmall
                                         }
 
@@ -373,6 +379,7 @@ Rectangle {
 
                                         font {
                                             family: Config.Theme.fontFamily
+                                            weight: Config.Theme.fontWeight
                                             pixelSize: Config.Theme.fontSizeCaption
                                         }
 
@@ -383,6 +390,7 @@ Rectangle {
                                         text: "Battery " + Services.BluetoothControl.batteryLabel(modelData.address)
                                         color: Config.Theme.colMuted
                                         font.family: Config.Theme.fontFamily
+                                        font.weight: Config.Theme.fontWeight
                                         font.pixelSize: Config.Theme.fontSizeCaption
                                     }
 
@@ -473,6 +481,7 @@ Rectangle {
                         color: Config.Theme.colFg
                         wrapMode: Text.Wrap
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeCaption
                     }
 
@@ -515,6 +524,7 @@ Rectangle {
                 color: Config.Theme.colRed
                 wrapMode: Text.Wrap
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeCaption
             }
 

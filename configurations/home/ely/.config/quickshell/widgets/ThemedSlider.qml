@@ -18,7 +18,7 @@ Slider {
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: root.availableWidth
         height: root.trackThickness
-        radius: height / 2
+        radius: Config.Theme.scaledRadius(height / 2)
         color: Config.Theme.alpha(Config.Theme.colTextSec, 0.2)
 
         Rectangle {
@@ -34,7 +34,7 @@ Slider {
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: root.thumbSize
         height: root.thumbSize
-        radius: width / 2
+        radius: Config.Theme.scaledRadius(width / 2)
         color: Config.Theme.colFg
         // Visible keyboard focus (the arrow keys move the slider).
         border.width: root.activeFocus ? 2 : 0

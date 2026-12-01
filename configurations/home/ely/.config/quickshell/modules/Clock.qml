@@ -52,6 +52,7 @@ Item {
             color: root.accentColor
             font {
                 family: Config.Theme.fontFamily
+                weight: Config.Theme.fontWeight
                 pixelSize: Config.Theme.fontSize
             }
             verticalAlignment: Text.AlignVCenter
@@ -64,6 +65,7 @@ Item {
             color: root.accentColor
             font {
                 family: Config.Theme.fontFamily
+                weight: Config.Theme.fontWeight
                 pixelSize: Config.Theme.fontSizeSmall
             }
             verticalAlignment: Text.AlignVCenter
@@ -76,6 +78,7 @@ Item {
             color: root.accentColor
             font {
                 family: Config.Theme.fontFamily
+                weight: Config.Theme.fontWeight
                 pixelSize: Config.Theme.fontSizeSmall
             }
             verticalAlignment: Text.AlignVCenter

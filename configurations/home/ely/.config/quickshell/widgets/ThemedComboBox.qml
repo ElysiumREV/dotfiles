@@ -26,6 +26,7 @@ ComboBox {
         text: root.displayText || root.emptyText
         color: Config.Theme.colFg
         font.family: Config.Theme.fontFamily
+        font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeSmall
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
@@ -62,6 +63,7 @@ ComboBox {
             text: modelData
             color: parent.highlighted ? Config.Theme.colFg : Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
@@ -80,9 +82,9 @@ ComboBox {
         padding: 4
         implicitHeight: Math.min(listView.contentHeight + topPadding + bottomPadding, root.popupMaxHeight)
         background: Rectangle {
-            radius: Config.Theme.radiusControl + 2
+            radius: Config.Theme.scaledRadius(Config.Theme.radiusControl + 2)
             color: Config.Theme.colBg
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: Config.Theme.colBorder
         }
         contentItem: ListView {

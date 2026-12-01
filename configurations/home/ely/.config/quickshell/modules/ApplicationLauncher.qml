@@ -266,11 +266,11 @@ PanelWindow {
                 top: parent.top
                 topMargin: Math.max(0, Math.min(64, (parent.height - card.height) / 2))
             }
-            radius: 26
+            radius: Config.Theme.radiusFloating
             color: Config.Theme.colBg
             opacity: root.requestedVisible ? 1 : 0
             scale: root.requestedVisible ? 1 : 0.96
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
 
             Behavior on opacity {
@@ -313,6 +313,7 @@ PanelWindow {
                         text: "ESC"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                     }
                 }
@@ -409,7 +410,7 @@ PanelWindow {
                     color: root.specialSelected
                         ? Config.Theme.alpha(Config.Theme.colHighlight, 0.16)
                         : (specialMouse.containsMouse ? Config.Theme.alpha(Config.Theme.colTextSec, 0.08) : "transparent")
-                    border.width: 1
+                    border.width: Config.Theme.borderWidth
                     border.color: root.specialSelected
                         ? Config.Theme.alpha(Config.Theme.colHighlight, 0.5)
                         : Config.Theme.alpha(Config.Theme.colTextSec, 0.18)
@@ -458,6 +459,7 @@ PanelWindow {
                                     : "↵ copy the result"
                                 color: Config.Theme.colTextSec
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
                                 elide: Text.ElideRight
                             }
@@ -513,6 +515,7 @@ PanelWindow {
                                     text: modelData.name
                                     color: Config.Theme.colFg
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSize
                                     elide: Text.ElideRight
                                 }
@@ -521,6 +524,7 @@ PanelWindow {
                                     text: modelData.genericName || modelData.comment || "Application"
                                     color: Config.Theme.colTextSec
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeSmall
                                     elide: Text.ElideRight
                                 }
@@ -555,6 +559,7 @@ PanelWindow {
                         text: "No applications found"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSize
                     }
                 }
@@ -564,6 +569,7 @@ PanelWindow {
                     text: "= math     > command     ↑ ↓ navigate     ↵ open     ESC close"
                     color: Config.Theme.colMuted
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                     horizontalAlignment: Text.AlignRight
                 }

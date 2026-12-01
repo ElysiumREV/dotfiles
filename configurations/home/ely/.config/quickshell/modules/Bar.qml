@@ -135,9 +135,11 @@ Variants {
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             visible: Config.Preferences.bar.showFocusedApp && adaptiveLayout < 2
+                            // Fits the whole title; only elides past the cap or
+                            // when it would run into the media group (MPRIS).
                             contentWidth: visible ? Math.max(0, Math.min(
                                 focusedAppTitle.implicitWidth,
-                                adaptiveLayout === 0 ? 320 : 180,
+                                adaptiveLayout === 0 ? 480 : 240,
                                 mediaGroup.x - Config.Theme.moduleSpacing - 12
                             )) : 0
                         }
@@ -146,16 +148,19 @@ Variants {
                             id: focusedAppTitle
 
                             visible: focusedAppGroup.visible
+                            // ModuleGroup adds 10px to contentWidth (5 per side);
+                            // larger margins would always elide by a few pixels.
                             anchors.left: focusedAppGroup.left
-                            anchors.leftMargin: 6
+                            anchors.leftMargin: 5
                             anchors.right: focusedAppGroup.right
-                            anchors.rightMargin: 6
+                            anchors.rightMargin: 5
                             anchors.verticalCenter: parent.verticalCenter
                             text: Hyprland.activeToplevel?.title || "Desktop"
                             color: Config.Theme.colFg
                             elide: Text.ElideRight
                             verticalAlignment: Text.AlignVCenter
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
                         }
 

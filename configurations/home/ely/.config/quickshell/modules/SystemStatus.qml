@@ -47,7 +47,7 @@ Item {
         anchors.centerIn: parent
         width: rowLayout.implicitWidth + 8
         height: Config.Theme.moduleHeight - 4
-        radius: height / 2
+        radius: Config.Theme.scaledRadius(height / 2)
         color: "transparent"
         border.width: root.activeFocus ? 1 : 0
         border.color: Config.Theme.colHighlight
@@ -73,6 +73,7 @@ Item {
             Text {
                 text: Services.SystemStats.cpuUsage
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
                 color: Config.Theme.colFg
             }
@@ -93,6 +94,7 @@ Item {
             Text {
                 text: Services.SystemStats.memoryUsage
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
                 color: Config.Theme.colFg
             }

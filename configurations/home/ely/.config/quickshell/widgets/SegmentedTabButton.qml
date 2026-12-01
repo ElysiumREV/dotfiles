@@ -60,7 +60,7 @@ Button {
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width * 0.58
             height: 2
-            radius: 1
+            radius: Config.Theme.scaledRadius(1)
             color: Config.Theme.colHighlight
 
             Behavior on width {

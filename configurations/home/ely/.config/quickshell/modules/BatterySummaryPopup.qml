@@ -64,6 +64,7 @@ PopupWindow {
             text: infoRow.label
             color: Config.Theme.colFg
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
             elide: Text.ElideRight
         }
@@ -84,7 +85,7 @@ PopupWindow {
         anchors.fill: parent
         radius: Config.Theme.radiusCard
         color: Config.Theme.colSurfaceRaised
-        border.width: 1
+        border.width: Config.Theme.borderWidth
         border.color: Config.Theme.colBorderSubtle
     }
 
@@ -119,6 +120,7 @@ PopupWindow {
                 text: root.stateText
                 color: Config.Theme.colTextSec
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
@@ -129,7 +131,7 @@ PopupWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 6
-            radius: 3
+            radius: Config.Theme.scaledRadius(3)
             color: Config.Theme.alpha(Config.Theme.colTextSec, 0.18)
 
             Rectangle {
@@ -174,6 +176,7 @@ PopupWindow {
             text: "Click for details"
             color: Config.Theme.colMuted
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeCaption
         }
     }

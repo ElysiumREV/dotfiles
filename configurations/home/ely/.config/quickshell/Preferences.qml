@@ -87,6 +87,9 @@ Singleton {
             property JsonObject theme: JsonObject {
                 // "dark" (default) or "light"; applied by scripts/apply_colors.sh
                 property string mode: "dark"
+                // Visual style id registered in Theme.qml (styles/*.qml); the
+                // palette still comes from Matugen. Unknown ids fall back to material.
+                property string style: "material"
             }
         }
     }

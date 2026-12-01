@@ -11,6 +11,10 @@ Item {
     property int workspaceCount: 10
     property real buttonSize: 26
     property real spacing: 4
+    // Style token: "fill" (shape behind the icon) or "underline" (line below it)
+    readonly property bool underline: Config.Theme.workspaceIndicator === "underline"
+    readonly property real underlineThickness: 3
+    readonly property real underlineGap: 2
     // Set to true to show urgency alerts on workspaces.
     property bool showUrgencyAlerts: false
     // Shared by all buttons so a swipe that crosses buttons keeps its progress.
@@ -43,11 +47,11 @@ Item {
             visible: root.activeIndex >= 0
 
             x: root.activeIndex * (root.buttonSize + root.spacing)
-            y: 0
+            y: root.underline ? root.buttonSize + root.underlineGap : 0
 
             width: root.buttonSize
-            height: root.buttonSize
-            radius: width / 2
+            height: root.underline ? root.underlineThickness : root.buttonSize
+            radius: root.underline ? 0 : Config.Theme.scaledRadius(width / 2)
             color: Config.Theme.colHighlight
 
             Behavior on x {
@@ -101,12 +105,14 @@ Item {
                 height: root.buttonSize
                 z: 2
 
-                // Layer 2: subtle background for an occupied workspace.
+                // Layer 2: subtle background for an occupied workspace
+                // (style token; the terminal style shows only the icon).
                 Rectangle {
+                    visible: Config.Theme.workspaceOccupiedBackground
                     anchors.centerIn: parent
                     width: root.buttonSize
                     height: root.buttonSize
-                    radius: width / 2
+                    radius: Config.Theme.scaledRadius(width / 2)
                     color: Config.Theme.colTextSec
                     opacity: workspaceItem.occupied
                              && !workspaceItem.active ? 0.13 : 0
@@ -125,7 +131,7 @@ Item {
                     anchors.centerIn: parent
                     width: root.buttonSize
                     height: root.buttonSize
-                    radius: width / 2
+                    radius: Config.Theme.scaledRadius(width / 2)
                     color: Config.Theme.colText
                     opacity: mouseArea.containsMouse
                              && !workspaceItem.active ? 0.10 : 0
@@ -183,8 +189,10 @@ Item {
                     anchors.centerIn: parent
                     visible: !workspaceItem.occupied
                     text: root.toRoman(workspaceItem.workspaceId)
+                    // On the filled marker the numeral needs the background color;
+                    // with an underline it is drawn on the bar, so it takes the accent.
                     color: workspaceItem.active
-                           ? Config.Theme.colBg
+                           ? (root.underline ? Config.Theme.colHighlight : Config.Theme.colBg)
                            : Config.Theme.colDisabled
                     font {
                         family: Config.Theme.fontFamily
@@ -206,7 +214,7 @@ Item {
                     anchors.centerIn: parent
                     width: root.buttonSize - 2
                     height: root.buttonSize - 2
-                    radius: width / 2
+                    radius: Config.Theme.scaledRadius(width / 2)
                     color: "transparent"
                     border.width: 2
                     border.color: Config.Theme.colRed

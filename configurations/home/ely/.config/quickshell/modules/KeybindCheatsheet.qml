@@ -342,6 +342,7 @@ Scope {
                                             text: `${root.filteredBindings.length} shortcuts · Esc to close`
                                             color: Config.Theme.colTextSec
                                             font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeight
                                             font.pixelSize: Config.Theme.fontSizeSmall
                                         }
                                     }
@@ -458,6 +459,7 @@ Scope {
                                                             ? Config.Theme.colOnHighlightContainer
                                                             : Config.Theme.colTextSec
                                                         font.family: Config.Theme.fontFamily
+                                                        font.weight: Config.Theme.fontWeight
                                                         font.pixelSize: Config.Theme.fontSizeSmall
                                                         elide: Text.ElideRight
                                                         verticalAlignment: Text.AlignVCenter
@@ -492,6 +494,7 @@ Scope {
                                                 : "No shortcuts match the search.")
                                             color: Config.Theme.colTextSec
                                             font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeight
                                             font.pixelSize: Config.Theme.fontSize
                                         }
                                     }

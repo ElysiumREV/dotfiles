@@ -103,9 +103,9 @@ PanelWindow {
                 horizontalCenter: parent.horizontalCenter
                 topMargin: Math.max(0, Math.min(64, (parent.height - card.height) / 2))
             }
-            radius: 26
+            radius: Config.Theme.radiusFloating
             color: Config.Theme.colBg
-            border.width: 1
+            border.width: Config.Theme.borderWidth
             border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
             opacity: root.requestedVisible ? 1 : 0
             scale: root.requestedVisible ? 1 : 0.96
@@ -182,7 +182,7 @@ PanelWindow {
                         root.searchText = text;
                         root.selectedIndex = 0;
                     }
-                    fieldRadius: 11
+                    fieldRadius: Config.Theme.radiusField
                     horizontalTextPadding: 14
                     selectByMouse: true
                     Keys.onPressed: event => {
@@ -214,6 +214,7 @@ PanelWindow {
                     text: "History appears here while QuickShell is running."
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                     wrapMode: Text.WordWrap
                 }
@@ -271,6 +272,7 @@ PanelWindow {
                             text: modelData.text.replace(/[\r\n\t]+/g, " ")
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
@@ -302,6 +304,7 @@ PanelWindow {
                     text: "↑ ↓ select · Enter copy · Shift+Del remove · Esc close · up to 50 items"
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
+                    font.weight: Config.Theme.fontWeight
                     font.pixelSize: Config.Theme.fontSizeSmall
                     horizontalAlignment: Text.AlignHCenter
                 }

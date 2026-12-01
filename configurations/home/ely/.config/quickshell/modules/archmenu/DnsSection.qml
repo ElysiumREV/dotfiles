@@ -50,6 +50,7 @@ ColumnLayout {
             text: "Applying…"
             color: Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeCaption
         }
     }
@@ -75,6 +76,7 @@ ColumnLayout {
                 color: Config.Theme.colFg
                 wrapMode: Text.Wrap
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeCaption
             }
 
@@ -119,6 +121,7 @@ ColumnLayout {
         color: Config.Theme.colTextSec
         wrapMode: Text.Wrap
         font.family: Config.Theme.fontFamily
+        font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeCaption
     }
 
@@ -129,6 +132,7 @@ ColumnLayout {
         color: Config.Theme.colRed
         wrapMode: Text.Wrap
         font.family: Config.Theme.fontFamily
+        font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeCaption
     }
 }

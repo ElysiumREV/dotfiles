@@ -115,6 +115,7 @@ Item {
                 text: notificationService.doNotDisturb ? "Do Not Disturb on" : "Recent alerts"
                 color: Config.Theme.colTextSec
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
             }
 
@@ -127,7 +128,7 @@ Item {
                 idleTextColor: Config.Theme.colMuted
                 hoverTextColor: Config.Theme.colHighlight
                 hoverBackgroundColor: Config.Theme.alpha(Config.Theme.colHighlight, 0.12)
-                cornerRadius: 6
+                cornerRadius: Config.Theme.radiusSmall
                 onClicked: notificationService.clearHistory()
             }
         }
@@ -149,6 +150,7 @@ Item {
                 text: "No recent notifications"
                 color: Config.Theme.colMuted
                 font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
             }
 
@@ -269,6 +271,7 @@ Item {
                                     text: groupDelegate.modelData.appName
                                     color: Config.Theme.colTextSec
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeCaption
                                     elide: Text.ElideRight
                                 }
@@ -278,6 +281,7 @@ Item {
                                         ? String(groupDelegate.modelData.notifications.length) : ""
                                     color: Config.Theme.colMuted
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeCaption
                                 }
 
@@ -374,7 +378,7 @@ Item {
                                             Rectangle {
                                                 Layout.preferredWidth: 6
                                                 Layout.preferredHeight: 6
-                                                radius: 3
+                                                radius: Config.Theme.scaledRadius(3)
                                                 color: Config.Theme.colHighlight
                                                 visible: modelData.unread
                                             }
@@ -384,6 +388,7 @@ Item {
                                                 text: modelData.appName
                                                 color: Config.Theme.colTextSec
                                                 font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
                                                 font.pixelSize: Config.Theme.fontSizeSmall
                                                 elide: Text.ElideRight
                                             }
@@ -392,13 +397,14 @@ Item {
                                                 text: new Date(modelData.timestamp).toLocaleTimeString(Qt.locale(), "HH:mm")
                                                 color: Config.Theme.colMuted
                                                 font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
                                                 font.pixelSize: Config.Theme.fontSizeCaption
                                             }
 
                                             Widgets.IconButton {
                                                 iconName: "close"
                                                 iconSize: Config.Theme.iconSizeXs
-                                                buttonRadius: 6
+                                                buttonRadius: Config.Theme.radiusSmall
                                                 implicitWidth: 23
                                                 implicitHeight: 23
                                                 Accessible.name: "Dismiss notification from " + modelData.appName
@@ -426,6 +432,7 @@ Item {
                                             text: modelData.body
                                             color: Config.Theme.colTextSec
                                             font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeight
                                             font.pixelSize: Config.Theme.fontSizeSmall
                                             wrapMode: Text.Wrap
                                             textFormat: Text.PlainText
@@ -450,7 +457,7 @@ Item {
                                                     implicitHeight: 25
                                                     labelFontSize: 9
                                                     contentHorizontalPadding: 8
-                                                    cornerRadius: 6
+                                                    cornerRadius: Config.Theme.radiusSmall
                                                     idleTextColor: Config.Theme.colFg
                                                     hoverTextColor: Config.Theme.colFg
                                                     idleBackgroundColor: Config.Theme.alpha(Config.Theme.colTextSec, 0.12)

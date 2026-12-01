@@ -89,7 +89,7 @@ Scope {
                             color: cardHover.hovered
                                 ? Qt.tint(Config.Theme.colBg, Config.Theme.alpha(Config.Theme.colHighlight, 0.06))
                                 : Config.Theme.colBg
-                            border.width: 1
+                            border.width: Config.Theme.borderWidth
                             border.color: modelData.urgency === NotificationUrgency.Critical
                                 ? Config.Theme.colRed
                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
@@ -174,6 +174,7 @@ Scope {
                                             text: modelData.appName || "Notification"
                                             color: Config.Theme.colTextSec
                                             font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeight
                                             font.pixelSize: Config.Theme.fontSizeCaption
                                             elide: Text.ElideRight
                                         }
@@ -193,7 +194,7 @@ Scope {
                                     Widgets.IconButton {
                                         iconName: "close"
                                         iconSize: Config.Theme.iconSizeSm
-                                        buttonRadius: 7
+                                        buttonRadius: Config.Theme.scaledRadius(7)
                                         implicitWidth: Config.Theme.controlMinSize
                                         implicitHeight: Config.Theme.controlMinSize
                                         Accessible.name: "Archive notification from " + (modelData.appName || "Notification")
@@ -211,6 +212,7 @@ Scope {
                                     maximumLineCount: 5
                                     elide: Text.ElideRight
                                     font.family: Config.Theme.fontFamily
+                                    font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeSmall
                                 }
 
@@ -255,7 +257,7 @@ Scope {
                                             implicitHeight: 27
                                             labelFontSize: 10
                                             contentHorizontalPadding: 9
-                                            cornerRadius: 7
+                                            cornerRadius: Config.Theme.scaledRadius(7)
                                             idleTextColor: Config.Theme.colFg
                                             hoverTextColor: Config.Theme.colFg
                                             idleBackgroundColor: Config.Theme.alpha(Config.Theme.colTextSec, 0.12)

@@ -109,9 +109,9 @@ Variants {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 40, cardContent.implicitWidth + 2 * Config.Theme.spaceLg + 8)
                 height: Math.min(parent.height - 40, cardContent.implicitHeight + 2 * Config.Theme.spaceLg + 8)
-                radius: 26
+                radius: Config.Theme.radiusFloating
                 color: Config.Theme.colBg
-                border.width: 1
+                border.width: Config.Theme.borderWidth
                 border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
                 opacity: panel.enterProgress
                 scale: 0.96 + 0.04 * panel.enterProgress
@@ -164,6 +164,7 @@ Variants {
                                 text: [Quickshell.env("USER"), Services.Uptime.text].filter(Boolean).join(" · ")
                                 color: Config.Theme.colTextSec
                                 font.family: Config.Theme.fontFamily
+                                font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
                                 elide: Text.ElideRight
                             }
@@ -174,6 +175,7 @@ Variants {
                             text: "ESC"
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
                         }
                     }
@@ -295,6 +297,7 @@ Variants {
                                         text: tile.modelData.text
                                         color: tile.highlighted ? tile.onContainerColor : Config.Theme.colFg
                                         font.family: Config.Theme.fontFamily
+                                        font.weight: Config.Theme.fontWeight
                                         font.pixelSize: Config.Theme.fontSize
                                     }
                                 }
@@ -315,6 +318,7 @@ Variants {
                         text: "← → ↑ ↓ navigate     ↵ select     letter = shortcut     ESC close"
                         color: Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
+                        font.weight: Config.Theme.fontWeight
                         font.pixelSize: Config.Theme.fontSizeSmall
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight

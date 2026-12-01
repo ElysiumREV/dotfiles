@@ -33,7 +33,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 10
             height: 10
-            radius: width / 2
+            radius: Config.Theme.scaledRadius(width / 2)
             color: Config.Theme.colRed
 
             SequentialAnimation on opacity {

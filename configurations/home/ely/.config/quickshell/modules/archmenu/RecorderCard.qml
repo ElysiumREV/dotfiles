@@ -25,7 +25,7 @@ Rectangle {
     implicitHeight: column.implicitHeight + 2 * Config.Theme.spaceMd
     radius: Config.Theme.radiusCard
     color: Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
-    border.width: 1
+    border.width: Config.Theme.borderWidth
     border.color: Config.Theme.alpha(Config.Theme.colBorder, 0.45)
 
     ColumnLayout {
@@ -94,6 +94,7 @@ Rectangle {
             text: "A picker opens to choose the window or monitor."
             color: Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeCaption
             wrapMode: Text.WordWrap
         }
@@ -140,6 +141,7 @@ Rectangle {
             color: card.recorder.checked && !card.recorder.available
                 ? Config.Theme.colRed : Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeCaption
             wrapMode: Text.WordWrap
             elide: Text.ElideMiddle

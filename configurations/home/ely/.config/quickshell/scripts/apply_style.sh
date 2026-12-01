@@ -13,6 +13,7 @@ XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_FILE="$XDG_STATE_HOME/quickshell/style"
 KITTY_DIR="$XDG_CONFIG_HOME/kitty"
+VENCORD_DIR="$XDG_CONFIG_HOME/Vencord"
 HYPR_STYLES="$XDG_CONFIG_HOME/hypr/styles"
 DEFAULT=material
 
@@ -44,7 +45,18 @@ if [ -d "$KITTY_DIR/styles" ]; then
     pkill -USR1 -x kitty >/dev/null 2>&1 || true
 fi
 
-# 3. Hyprland re-reads the state file on reload
+# 3. Vencord: themes/style.css points at styles/<id>.css. Vencord watches its
+#    themes directory, so an open Discord restyles itself without a restart.
+if [ -d "$VENCORD_DIR/styles" ] && [ -d "$VENCORD_DIR/themes" ]; then
+    preset="$STYLE"
+    if [ ! -f "$VENCORD_DIR/styles/$preset.css" ]; then
+        warn "No Vencord preset for '$STYLE'; using $DEFAULT."
+        preset=$DEFAULT
+    fi
+    ln -sfn "../styles/$preset.css" "$VENCORD_DIR/themes/style.css"
+fi
+
+# 4. Hyprland re-reads the state file on reload
 if [ ! -f "$HYPR_STYLES/$STYLE.lua" ]; then
     warn "No Hyprland preset for '$STYLE'; Hyprland falls back to $DEFAULT."
 fi

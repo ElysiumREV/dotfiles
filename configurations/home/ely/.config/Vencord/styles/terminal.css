@@ -1,0 +1,51 @@
+/**
+ * @name Style
+ * @description Visual style layer over Matugen M3 (shape and fonts). Keep it enabled after Matugen M3; ~/.config/quickshell/scripts/apply_style.sh points it at styles/<id>.css. Terminal: square, monospace, flat.
+ * @author ely
+ * @version 1.0.0
+ */
+
+/*
+ * Terminal (TUI-like) layer. Colors stay Matugen's (matugen-m3.css); this
+ * only changes shape, fonts and depth through Discord's semantic tokens and
+ * stable attributes (role=...), never hashed class names.
+ * :not(#mt):not(#tui) outranks the :not(#mt) blocks of matugen-m3.css.
+ */
+
+:is(.theme-dark, .theme-darker, .theme-midnight, .theme-light):not(#mt):not(#tui) {
+  /* Iosevka Term everywhere, like kitty and Quickshell */
+  --font-primary: "IosevkaTerm Nerd Font", "JetBrainsMono Nerd Font", monospace;
+  --font-display: "IosevkaTerm Nerd Font", "JetBrainsMono Nerd Font", monospace;
+  --font-headline: "IosevkaTerm Nerd Font", "JetBrainsMono Nerd Font", monospace;
+  --font-code: "IosevkaTerm Nerd Font", "JetBrainsMono Nerd Font", monospace;
+
+  /* Square */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+
+  /* Flat: no elevation shadows */
+  --elevation-stroke: none;
+  --elevation-low: none;
+  --elevation-medium: none;
+  --elevation-high: none;
+}
+
+/* Many components set their radius directly instead of using the tokens.
+   Avatars and status dots are SVG masks, so they keep their shape. */
+#app-mount *:not(svg *) {
+  border-radius: 0 !important;
+}
+
+/* Floating surfaces get the 2px outline used by windows and panels */
+#app-mount :is([role="menu"], [role="dialog"], [role="listbox"]) {
+  border: 2px solid var(--mt-outline-variant) !important;
+  box-shadow: none !important;
+}
+
+/* Semi-bold body text, like the shell */
+#app-mount {
+  font-weight: 600;
+}

@@ -39,9 +39,9 @@ Rectangle {
             spacing: Config.Theme.spaceSm
 
             Text {
-                text: "videocam"
+                text: Config.Icons.glyph("videocam")
                 color: card.recorder.recording ? Config.Theme.colRed : Config.Theme.colHighlight
-                font.family: "Material Symbols Rounded"
+                font.family: Config.Icons.familyFor(text)
                 font.pixelSize: Config.Theme.iconSizeMd
             }
 

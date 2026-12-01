@@ -256,8 +256,8 @@ PanelWindow {
                 spacing: 10
 
                 Text {
-                    text: "public"
-                    font.family: "Material Symbols Rounded"
+                    text: Config.Icons.glyph("public")
+                    font.family: Config.Icons.familyFor(text)
                     font.pixelSize: Config.Theme.iconSizeXl
                     color: Config.Theme.colHighlight
                 }
@@ -291,8 +291,8 @@ PanelWindow {
                     spacing: 10
 
                     Text {
-                        text: root.url !== "" ? "link" : "add"
-                        font.family: "Material Symbols Rounded"
+                        text: Config.Icons.glyph(root.url !== "" ? "link" : "add")
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeMd
                         color: Config.Theme.colTextSec
                     }
@@ -317,8 +317,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     implicitHeight: 56
                     radius: Config.Theme.radiusCard
-                    color: index === root.selectedIndex
-                           ? Config.Theme.alpha(Config.Theme.colHighlight, 0.16)
+                    readonly property bool rowSelected: index === root.selectedIndex
+                    color: rowSelected
+                           ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.16))
                            : rowMouse.containsMouse
                              ? Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
                              : "transparent"
@@ -340,7 +341,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData.label
-                                color: Config.Theme.colFg
+                                color: Config.Theme.onSelection(Config.Theme.colFg, rowSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSize
@@ -349,7 +350,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: modelData.detail
-                                color: Config.Theme.colTextSec
+                                color: Config.Theme.onSelection(Config.Theme.colTextSec, rowSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
@@ -359,7 +360,7 @@ PanelWindow {
                         Text {
                             visible: index < 9
                             text: String(index + 1)
-                            color: index === root.selectedIndex ? Config.Theme.colHighlight : Config.Theme.colMuted
+                            color: Config.Theme.onSelection(index === root.selectedIndex ? Config.Theme.colHighlight : Config.Theme.colMuted, rowSelected)
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeSmall
                             font.bold: true

@@ -62,9 +62,9 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        text: root.iconName
+        text: Config.Icons.glyph(root.iconName)
         color: root.iconColor
-        font.family: "Material Symbols Rounded"
+        font.family: Config.Icons.familyFor(text)
         font.pixelSize: root.iconSize
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter

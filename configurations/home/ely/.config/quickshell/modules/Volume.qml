@@ -56,8 +56,8 @@ Item {
         Text {
             id: volumeIcon
             Layout.alignment: Qt.AlignVCenter
-            text: root.icon
-            font.family: "Material Symbols Rounded"
+            text: Config.Icons.glyph(root.icon)
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
             verticalAlignment: Text.AlignVCenter
 

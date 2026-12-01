@@ -19,6 +19,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: "Resource usage: CPU " + Services.SystemStats.cpuUsage
         + " percent, memory " + Services.SystemStats.memoryUsage + " percent"
+        + (Services.SystemStats.gpuAvailable ? ", GPU " + Services.SystemStats.gpuUsage + " percent" : "")
 
     function togglePopup() {
         if (usagePopupLoader.activeAsync) {
@@ -53,15 +54,28 @@ Item {
         border.color: Config.Theme.colHighlight
     }
 
+    // Style token: "ring" (icon inside a usage ring) or "text" (label + percent)
+    readonly property bool textMode: Config.Theme.systemStatusStyle === "text"
+
     RowLayout {
         id: rowLayout
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        spacing: root.textMode ? 0 : 6
 
         RowLayout {
             spacing: 2
 
+            Text {
+                visible: root.textMode
+                text: "CPU " // one monospace cell before the value
+                font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
+                font.pixelSize: Config.Theme.fontSizeSmall
+                color: Config.Theme.colHighlight
+            }
+
             Widgets.CircularProgressIcon {
+                visible: !root.textMode
                 diameter: 26
                 iconSize: Config.Theme.iconSizeXs
                 iconName: "planner_review"
@@ -71,7 +85,9 @@ Item {
             }
 
             Text {
-                text: Services.SystemStats.cpuUsage
+                text: root.textMode
+                    ? (Services.SystemStats.cpuUsage + "%").padEnd(4, " ") // fixed width on the right: close to the label, the bar does not jump
+                    : Services.SystemStats.cpuUsage
                 font.family: Config.Theme.fontFamily
                 font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall
@@ -79,10 +95,29 @@ Item {
             }
         }
 
+        Text {
+            visible: root.textMode
+            text: "│ " // box-drawing bar, full cell height like tmux separators
+            font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
+            font.pixelSize: Config.Theme.fontSizeSmall
+            color: Config.Theme.colMuted
+        }
+
         RowLayout {
             spacing: 2
 
+            Text {
+                visible: root.textMode
+                text: "MEM " // one monospace cell before the value
+                font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
+                font.pixelSize: Config.Theme.fontSizeSmall
+                color: Config.Theme.colHighlight
+            }
+
             Widgets.CircularProgressIcon {
+                visible: !root.textMode
                 diameter: 26
                 iconSize: Config.Theme.iconSizeXs
                 iconName: "memory"
@@ -92,7 +127,53 @@ Item {
             }
 
             Text {
-                text: Services.SystemStats.memoryUsage
+                text: root.textMode
+                    ? (Services.SystemStats.memoryUsage + "%").padEnd(4, " ") // fixed width on the right: close to the label, the bar does not jump
+                    : Services.SystemStats.memoryUsage
+                font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
+                font.pixelSize: Config.Theme.fontSizeSmall
+                color: Config.Theme.colFg
+            }
+        }
+
+        // GPU: only when SystemStats found a source (amdgpu sysfs or nvidia-smi)
+        Text {
+            visible: root.textMode && Services.SystemStats.gpuAvailable
+            text: "│ " // box-drawing bar, full cell height like tmux separators
+            font.family: Config.Theme.fontFamily
+            font.weight: Config.Theme.fontWeight
+            font.pixelSize: Config.Theme.fontSizeSmall
+            color: Config.Theme.colMuted
+        }
+
+        RowLayout {
+            visible: Services.SystemStats.gpuAvailable
+            spacing: 2
+
+            Text {
+                visible: root.textMode
+                text: "GPU " // one monospace cell before the value
+                font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
+                font.pixelSize: Config.Theme.fontSizeSmall
+                color: Config.Theme.colHighlight
+            }
+
+            Widgets.CircularProgressIcon {
+                visible: !root.textMode
+                diameter: 26
+                iconSize: Config.Theme.iconSizeXs
+                iconName: "developer_board"
+                progress: Services.SystemStats.gpuUsage / 100
+                ringColor: Config.Theme.colHighlight
+                iconColor: Config.Theme.colFg
+            }
+
+            Text {
+                text: root.textMode
+                    ? (Services.SystemStats.gpuUsage + "%").padEnd(4, " ") // fixed width on the right: close to the label, the bar does not jump
+                    : Services.SystemStats.gpuUsage
                 font.family: Config.Theme.fontFamily
                 font.weight: Config.Theme.fontWeight
                 font.pixelSize: Config.Theme.fontSizeSmall

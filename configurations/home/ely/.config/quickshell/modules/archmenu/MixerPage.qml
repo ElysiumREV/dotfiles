@@ -16,9 +16,9 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Text {
-            text: Services.Volume.effectivelyMuted ? "volume_off" : "volume_up"
+            text: Config.Icons.glyph(Services.Volume.effectivelyMuted ? "volume_off" : "volume_up")
             color: Config.Theme.colHighlight
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeMd
         }
 
@@ -182,9 +182,9 @@ ColumnLayout {
         visible: Services.Volume.captureApplications.length > 0
         spacing: Config.Theme.spaceSm
         Text {
-            text: Services.Volume.microphoneMuted ? "mic_off" : "mic"
+            text: Config.Icons.glyph(Services.Volume.microphoneMuted ? "mic_off" : "mic")
             color: Services.Volume.microphoneMuted ? Config.Theme.colTextSec : Config.Theme.colRed
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
         }
 
@@ -217,9 +217,9 @@ ColumnLayout {
         visible: Services.PrivacyIndicators.cameraApplications.length > 0
         spacing: Config.Theme.spaceSm
         Text {
-            text: "videocam"
+            text: Config.Icons.glyph("videocam")
             color: Config.Theme.colRed
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
         }
 

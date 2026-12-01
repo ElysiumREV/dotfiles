@@ -77,9 +77,9 @@ Item {
             visible: root.showHeader
 
             Text {
-                text: "notifications"
+                text: Config.Icons.glyph("notifications")
                 color: Config.Theme.colHighlight
-                font.family: "Material Symbols Rounded"
+                font.family: Config.Icons.familyFor(text)
                 font.pixelSize: Config.Theme.iconSizeLg
             }
 
@@ -286,10 +286,10 @@ Item {
                                 }
 
                                 Text {
-                                    text: groupDelegate.expanded ? "expand_less" : "expand_more"
+                                    text: Config.Icons.glyph(groupDelegate.expanded ? "expand_less" : "expand_more")
                                     color: groupButton.activeFocus || groupButton.hovered
                                         ? Config.Theme.colHighlight : Config.Theme.colMuted
-                                    font.family: "Material Symbols Rounded"
+                                    font.family: Config.Icons.familyFor(text)
                                     font.pixelSize: Config.Theme.iconSizeSm
                                 }
                             }

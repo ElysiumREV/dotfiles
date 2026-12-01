@@ -53,9 +53,9 @@ PopupWindow {
         visible: label !== ""
 
         Text {
-            text: infoRow.icon
+            text: Config.Icons.glyph(infoRow.icon)
             color: Config.Theme.colHighlight
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeXs
         }
 
@@ -101,9 +101,9 @@ PopupWindow {
             spacing: Config.Theme.spaceSm
 
             Text {
-                text: root.isCharging ? "battery_charging_full" : "battery_android_full"
+                text: Config.Icons.glyph(root.isCharging ? "battery_charging_full" : "battery_android_full")
                 color: root.levelColor
-                font.family: "Material Symbols Rounded"
+                font.family: Config.Icons.familyFor(text)
                 font.pixelSize: Config.Theme.iconSizeXl
             }
 

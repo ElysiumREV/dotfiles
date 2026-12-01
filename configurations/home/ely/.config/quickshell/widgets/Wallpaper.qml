@@ -285,8 +285,8 @@ PanelWindow {
                     spacing: 10
 
                     Text {
-                        text: "wallpaper"
-                        font.family: "Material Symbols Rounded"
+                        text: Config.Icons.glyph("wallpaper")
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeXl
                         color: Config.Theme.colHighlight
                     }

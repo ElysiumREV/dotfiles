@@ -296,8 +296,8 @@ PanelWindow {
                     spacing: 10
 
                     Text {
-                        text: "apps"
-                        font.family: "Material Symbols Rounded"
+                        text: Config.Icons.glyph("apps")
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeXl
                         color: Config.Theme.colHighlight
                     }
@@ -333,8 +333,8 @@ PanelWindow {
                         spacing: 10
 
                         Text {
-                            text: "search"
-                            font.family: "Material Symbols Rounded"
+                            text: Config.Icons.glyph("search")
+                            font.family: Config.Icons.familyFor(text)
                             font.pixelSize: Config.Theme.iconSizeMd
                             color: Config.Theme.colTextSec
                         }
@@ -408,7 +408,7 @@ PanelWindow {
                     implicitHeight: 56
                     radius: Config.Theme.radiusCard
                     color: root.specialSelected
-                        ? Config.Theme.alpha(Config.Theme.colHighlight, 0.16)
+                        ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.16))
                         : (specialMouse.containsMouse ? Config.Theme.alpha(Config.Theme.colTextSec, 0.08) : "transparent")
                     border.width: Config.Theme.borderWidth
                     border.color: root.specialSelected
@@ -429,9 +429,9 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: root.specialKind === "command" ? "terminal" : "calculate"
+                                text: Config.Icons.glyph(root.specialKind === "command" ? "terminal" : "calculate")
                                 color: Config.Theme.colOnHighlightContainer
-                                font.family: "Material Symbols Rounded"
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeMd
                             }
                         }
@@ -445,7 +445,7 @@ PanelWindow {
                                 text: root.specialKind === "command"
                                     ? (root.commandText !== "" ? root.commandText : "Type a command after >")
                                     : "= " + root.calcText
-                                color: Config.Theme.colFg
+                                color: Config.Theme.onSelection(Config.Theme.colFg, root.specialSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.pixelSize: root.specialKind === "calc" ? Config.Theme.fontSizeLarge : Config.Theme.fontSize
                                 font.bold: root.specialKind === "calc"
@@ -457,7 +457,7 @@ PanelWindow {
                                 text: root.specialKind === "command"
                                     ? "↵ run in the background     ⇧↵ run in a terminal"
                                     : "↵ copy the result"
-                                color: Config.Theme.colTextSec
+                                color: Config.Theme.onSelection(Config.Theme.colTextSec, root.specialSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
@@ -491,8 +491,9 @@ PanelWindow {
                         width: appList.width
                         height: 56
                         radius: Config.Theme.radiusCard
-                        color: index === root.selectedIndex && !root.specialSelected
-                               ? Config.Theme.alpha(Config.Theme.colHighlight, 0.16)
+                        readonly property bool rowSelected: index === root.selectedIndex && !root.specialSelected
+                        color: rowSelected
+                               ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.16))
                                : rowMouse.containsMouse
                                  ? Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
                                  : "transparent"
@@ -513,7 +514,7 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: modelData.name
-                                    color: Config.Theme.colFg
+                                    color: Config.Theme.onSelection(Config.Theme.colFg, rowSelected)
                                     font.family: Config.Theme.fontFamily
                                     font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSize
@@ -522,7 +523,7 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: modelData.genericName || modelData.comment || "Application"
-                                    color: Config.Theme.colTextSec
+                                    color: Config.Theme.onSelection(Config.Theme.colTextSec, rowSelected)
                                     font.family: Config.Theme.fontFamily
                                     font.weight: Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSizeSmall
@@ -530,10 +531,10 @@ PanelWindow {
                                 }
                             }
                             Text {
-                                text: "arrow_forward"
-                                font.family: "Material Symbols Rounded"
+                                text: Config.Icons.glyph("arrow_forward")
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeSm
-                                color: Config.Theme.colTextSec
+                                color: Config.Theme.onSelection(Config.Theme.colTextSec, rowSelected)
                                 visible: index === root.selectedIndex && !root.specialSelected
                             }
                         }

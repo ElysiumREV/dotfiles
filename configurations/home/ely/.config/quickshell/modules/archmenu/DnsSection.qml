@@ -30,9 +30,9 @@ ColumnLayout {
         spacing: Config.Theme.spaceSm
 
         Text {
-            text: "dns"
+            text: Config.Icons.glyph("dns")
             color: Config.Theme.colHighlight
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
         }
 

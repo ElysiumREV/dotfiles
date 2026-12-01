@@ -57,11 +57,11 @@ Rectangle {
                 anchors.fill: parent
 
                 Text {
-                    text: Services.WifiControl.enabled ? "wifi" : "wifi_off"
+                    text: Config.Icons.glyph(Services.WifiControl.enabled ? "wifi" : "wifi_off")
                     color: Services.WifiControl.enabled ? Config.Theme.colHighlight : Config.Theme.colMuted
 
                     font {
-                        family: "Material Symbols Rounded"
+                        family: Config.Icons.familyFor(text)
                         pixelSize: Config.Theme.iconSizeLg
                     }
 
@@ -100,11 +100,11 @@ Rectangle {
                 }
 
                 Text {
-                    text: Services.WifiControl.enabled ? (Services.WifiControl.expanded ? "expand_less" : "expand_more") : ""
+                    text: Config.Icons.glyph(Services.WifiControl.enabled ? (Services.WifiControl.expanded ? "expand_less" : "expand_more") : "")
                     color: Config.Theme.colMuted
 
                     font {
-                        family: "Material Symbols Rounded"
+                        family: Config.Icons.familyFor(text)
                         pixelSize: Config.Theme.iconSizeMd
                     }
 
@@ -243,12 +243,12 @@ Rectangle {
                                 anchors.margins: 7
                                 spacing: Config.Theme.spaceSm
                                 Text {
-                                    text: modelData.stateChanging ? "sync"
-                                        : (modelData.connected ? "check_circle" : wifiSignalIcon(Math.round((modelData.signalStrength ?? 0) * 100)))
+                                    text: Config.Icons.glyph(modelData.stateChanging ? "sync"
+                                        : (modelData.connected ? "check_circle" : wifiSignalIcon(Math.round((modelData.signalStrength ?? 0) * 100))))
                                     color: modelData.connected ? Config.Theme.colHighlight : Config.Theme.colFg
 
                                     font {
-                                        family: "Material Symbols Rounded"
+                                        family: Config.Icons.familyFor(text)
                                         pixelSize: Config.Theme.iconSizeSm
                                     }
 
@@ -269,10 +269,10 @@ Rectangle {
                                 }
 
                                 Text {
-                                    text: wifiSecurityIcon(modelData.security)
+                                    text: Config.Icons.glyph(wifiSecurityIcon(modelData.security))
                                     visible: modelData.security !== WifiSecurityType.Open
                                     color: Config.Theme.colMuted
-                                    font.family: "Material Symbols Rounded"
+                                    font.family: Config.Icons.familyFor(text)
                                     font.pixelSize: Config.Theme.iconSizeXs
                                 }
 

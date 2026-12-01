@@ -31,10 +31,10 @@ Button {
             spacing: 6
 
             Text {
-                text: root.iconName
+                text: Config.Icons.glyph(root.iconName)
                 color: root.emphasized || root.hovered || root.activeFocus
                     ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
-                font.family: "Material Symbols Rounded"
+                font.family: Config.Icons.familyFor(text)
                 font.pixelSize: Config.Theme.iconSizeSm
             }
 

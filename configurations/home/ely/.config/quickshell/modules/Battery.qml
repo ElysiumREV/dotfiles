@@ -115,9 +115,9 @@ Item {
     Text {
         visible: !root.batteryPresent
         anchors.centerIn: parent
-        text: "computer"
+        text: Config.Icons.glyph("computer")
         color: root.groupHighlighted ? Config.Theme.colOnHighlightContainer : Config.Theme.colMuted
-        font.family: "Material Symbols Rounded"
+        font.family: Config.Icons.familyFor(text)
         font.pixelSize: Config.Theme.iconSizeSm
         verticalAlignment: Text.AlignVCenter
     }

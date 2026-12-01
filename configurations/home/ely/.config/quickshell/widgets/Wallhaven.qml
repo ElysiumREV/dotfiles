@@ -533,8 +533,8 @@ PanelWindow {
                     Layout.rightMargin: 44
                     spacing: 10
                     Text {
-                        text: "travel_explore"
-                        font.family: "Material Symbols Rounded"
+                        text: Config.Icons.glyph("travel_explore")
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeXl
                         color: Config.Theme.colHighlight
                     }

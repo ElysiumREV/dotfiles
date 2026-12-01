@@ -31,10 +31,10 @@ Rectangle {
 
             Text {
                 anchors.centerIn: parent
-                text: root.iconName
+                text: Config.Icons.glyph(root.iconName)
                 color: root.muted ? Config.Colors.md3.on_surface_variant
                                   : Config.Colors.md3.on_primary_container
-                font.family: "Material Symbols Rounded"
+                font.family: Config.Icons.familyFor(text)
                 font.pixelSize: Config.Theme.osdIconSize
             }
         }

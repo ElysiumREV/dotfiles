@@ -36,6 +36,18 @@ Singleton {
         return px * style.radiusScale;
     }
 
+    // Background of a selected list row: the caller's layer color, or the solid
+    // accent when the style inverts selections.
+    function selectionFill(layer) {
+        return style.selectionStyle === "invert" ? colHighlight : layer;
+    }
+
+    // Text/icon color inside a list row: unchanged unless the row is selected
+    // and the style inverts selections.
+    function onSelection(color, selected) {
+        return selected && style.selectionStyle === "invert" ? colOnHighlight : color;
+    }
+
     // Returns `color` with the given opacity (keeps bindings reactive to theme changes).
     function alpha(color, opacity) {
         return Qt.rgba(color.r, color.g, color.b, opacity);
@@ -70,6 +82,8 @@ Singleton {
     readonly property string fontFamily: style.fontFamily
     readonly property string fontFamilyDisplay: style.fontFamilyDisplay
     readonly property int fontWeight: style.fontWeight
+    readonly property string iconStyle: style.iconStyle
+    readonly property string selectionStyle: style.selectionStyle
     readonly property int fontSizeCaption: style.fontSizeCaption
     readonly property int fontSizeSmall: style.fontSizeSmall
     readonly property int fontSize: style.fontSize
@@ -127,6 +141,7 @@ Singleton {
     readonly property int moduleGroupRadius: style.moduleGroupRadius
     readonly property string workspaceIndicator: style.workspaceIndicator
     readonly property bool workspaceOccupiedBackground: style.workspaceOccupiedBackground
+    readonly property string systemStatusStyle: style.systemStatusStyle
 
     // Tray
     readonly property int trayItemSize: style.trayItemSize

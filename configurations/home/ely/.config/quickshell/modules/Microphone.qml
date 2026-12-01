@@ -30,7 +30,7 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        text: root.muted || !root.available ? "mic_off" : "mic"
+        text: Config.Icons.glyph(root.muted || !root.available ? "mic_off" : "mic")
         color: {
             if (root.groupHighlighted) return Config.Theme.colOnHighlightContainer;
             if (!root.available) return Config.Theme.colDisabled;
@@ -38,7 +38,7 @@ Item {
             if (root.isHovered) return Config.Theme.colHighlight;
             return Config.Theme.colFg;
         }
-        font.family: "Material Symbols Rounded"
+        font.family: Config.Icons.familyFor(text)
         font.pixelSize: Config.Theme.iconSizeSm
     }
 

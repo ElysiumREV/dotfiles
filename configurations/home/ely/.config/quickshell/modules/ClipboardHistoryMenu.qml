@@ -132,9 +132,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 10
                     Text {
-                        text: "content_paste"
+                        text: Config.Icons.glyph("content_paste")
                         color: Config.Theme.colHighlight
-                        font.family: "Material Symbols Rounded"
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeXl
                     }
                     Text {
@@ -258,7 +258,9 @@ PanelWindow {
                         }
                         background: Rectangle {
                             radius: Config.Theme.radiusControl
-                            color: itemDelegate.highlighted || itemDelegate.hovered || itemDelegate.activeFocus
+                            color: itemDelegate.highlighted
+                                ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.13))
+                                : itemDelegate.hovered || itemDelegate.activeFocus
                                 ? Config.Theme.alpha(Config.Theme.colHighlight, 0.13)
                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
                             border.width: itemDelegate.activeFocus ? 1 : 0
@@ -270,7 +272,7 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.rightMargin: Config.Theme.controlMinSize + Config.Theme.spaceXs
                             text: modelData.text.replace(/[\r\n\t]+/g, " ")
-                            color: Config.Theme.colFg
+                            color: Config.Theme.onSelection(Config.Theme.colFg, itemDelegate.highlighted)
                             font.family: Config.Theme.fontFamily
                             font.weight: Config.Theme.fontWeight
                             font.pixelSize: Config.Theme.fontSizeSmall
@@ -286,6 +288,7 @@ PanelWindow {
                             visible: itemDelegate.hovered || itemDelegate.highlighted || itemDelegate.activeFocus
                                 || hovered || activeFocus
                             iconName: "close"
+                            idleIconColor: Config.Theme.onSelection(Config.Theme.colTextSec, itemDelegate.highlighted)
                             iconSize: Config.Theme.iconSizeXs
                             implicitWidth: Config.Theme.controlMinSize
                             implicitHeight: Config.Theme.controlMinSize

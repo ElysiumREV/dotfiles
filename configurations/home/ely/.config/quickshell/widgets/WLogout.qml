@@ -140,9 +140,9 @@ Variants {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "power_settings_new"
+                                text: Config.Icons.glyph("power_settings_new")
                                 color: Config.Theme.colOnHighlightContainer
-                                font.family: "Material Symbols Rounded"
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeXl
                             }
                         }
@@ -285,10 +285,10 @@ Variants {
 
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        text: tile.modelData.icon
+                                        text: Config.Icons.glyph(tile.modelData.icon)
                                         color: tile.highlighted ? tile.onContainerColor
                                             : (tile.modelData.danger ? Config.Theme.colRed : Config.Theme.colHighlight)
-                                        font.family: "Material Symbols Rounded"
+                                        font.family: Config.Icons.familyFor(text)
                                         font.pixelSize: Config.Theme.iconSizeHero
                                     }
 

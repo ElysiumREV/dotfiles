@@ -225,9 +225,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: Config.Theme.spaceSm
                 Text {
-                    text: "timer"
+                    text: Config.Icons.glyph("timer")
                     color: Config.Theme.colHighlight
-                    font.family: "Material Symbols Rounded"
+                    font.family: Config.Icons.familyFor(text)
                     font.pixelSize: Config.Theme.iconSizeMd
                 }
 
@@ -328,9 +328,9 @@ PanelWindow {
                             spacing: 5
 
                             Text {
-                                text: Services.WifiControl.enabled ? "wifi" : "wifi_off"
+                                text: Config.Icons.glyph(Services.WifiControl.enabled ? "wifi" : "wifi_off")
                                 color: Services.WifiControl.enabled ? Config.Theme.colHighlight : Config.Theme.colMuted
-                                font.family: "Material Symbols Rounded"
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeSm
                             }
 
@@ -398,9 +398,9 @@ PanelWindow {
                             anchors.margins: Config.Theme.spaceSm
                             spacing: 5
                             Text {
-                                text: "bluetooth"
+                                text: Config.Icons.glyph("bluetooth")
                                 color: Services.BluetoothControl.enabled ? Config.Theme.colHighlight : Config.Theme.colMuted
-                                font.family: "Material Symbols Rounded"
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeSm
                             }
                             ColumnLayout {
@@ -461,11 +461,11 @@ PanelWindow {
                         Layout.fillWidth: true
 
                         Text {
-                            text: "brightness_6"
+                            text: Config.Icons.glyph("brightness_6")
                             color: Config.Theme.colHighlight
 
                             font {
-                                family: "Material Symbols Rounded"
+                                family: Config.Icons.familyFor(text)
                                 pixelSize: Config.Theme.iconSizeMd
                             }
 
@@ -577,9 +577,9 @@ PanelWindow {
                         Layout.fillWidth: true
 
                         Text {
-                            text: Services.Brightness.supported ? "contrast" : "brightness_6"
+                            text: Config.Icons.glyph(Services.Brightness.supported ? "contrast" : "brightness_6")
                             color: Config.Theme.colHighlight
-                            font.family: "Material Symbols Rounded"
+                            font.family: Config.Icons.familyFor(text)
                             font.pixelSize: Config.Theme.iconSizeMd
                         }
 
@@ -670,9 +670,9 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: Config.Theme.spaceSm
                             Text {
-                                text: Services.Volume.microphoneMuted ? "mic_off" : "mic"
+                                text: Config.Icons.glyph(Services.Volume.microphoneMuted ? "mic_off" : "mic")
                                 color: Services.Volume.microphoneMuted ? Config.Theme.colTextSec : Config.Theme.colRed
-                                font.family: "Material Symbols Rounded"
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeSm
                             }
                             Text {
@@ -722,9 +722,9 @@ PanelWindow {
                         color: Config.Theme.alpha(Config.Theme.colTextSec, 0.18)
                         Text {
                             anchors.centerIn: parent
-                            text: "music_note"
+                            text: Config.Icons.glyph("music_note")
                             color: Config.Theme.colTextSec
-                            font.family: "Material Symbols Rounded"
+                            font.family: Config.Icons.familyFor(text)
                             font.pixelSize: Config.Theme.iconSizeLg
                         }
                         Image {

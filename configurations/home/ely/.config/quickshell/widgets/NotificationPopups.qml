@@ -158,9 +158,9 @@ Scope {
                                             anchors.centerIn: parent
                                             // Placeholder when the app icon cannot be resolved and there is no avatar.
                                             visible: card.iconSource === "" && !isAvatar
-                                            text: "notifications"
+                                            text: Config.Icons.glyph("notifications")
                                             color: Config.Theme.colHighlight
-                                            font.family: "Material Symbols Rounded"
+                                            font.family: Config.Icons.familyFor(text)
                                             font.pixelSize: Config.Theme.iconSizeSm
                                         }
                                     }

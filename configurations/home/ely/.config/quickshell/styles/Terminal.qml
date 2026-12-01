@@ -11,6 +11,10 @@ Style {
     fontFamilyDisplay: "Departure Mono"
     // Semi-bold everywhere and one step larger (Iosevka is narrow)
     fontWeight: Font.DemiBold
+    // Nerd Font glyphs instead of the rounded Material Symbols
+    iconStyle: "nerd"
+    // fzf-like selected rows: solid accent background, text in on_primary
+    selectionStyle: "invert"
     fontSizeCaption: 12
     fontSizeSmall: 13
     fontSize: 15
@@ -28,6 +32,8 @@ Style {
     workspaceIndicator: "underline"
     // Just the app icon, no shape behind it
     workspaceOccupiedBackground: false
+    // htop-like "CPU 15%  MEM 59%" instead of icons in rings
+    systemStatusStyle: "text"
     trayHoverRadius: 0
     osdBarRadius: 0
     osdBorderWidth: 2

@@ -88,8 +88,8 @@ Item {
         Text {
             id: playIcon
             Layout.alignment: Qt.AlignVCenter
-            text: media.playing ? "pause" : "music_note"
-            font.family: "Material Symbols Rounded"
+            text: Config.Icons.glyph(media.playing ? "pause" : "music_note")
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
             color: media.playing ? Config.Theme.colGreen : Config.Theme.colMuted
             verticalAlignment: Text.AlignVCenter
@@ -131,8 +131,8 @@ Item {
         // Music icon
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: "music_note"
-            font.family: "Material Symbols Rounded"
+            text: Config.Icons.glyph("music_note")
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
             color: {
                 if (isHovered) return Config.Theme.colBlue

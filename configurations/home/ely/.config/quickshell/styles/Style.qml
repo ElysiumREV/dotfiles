@@ -56,6 +56,10 @@ QtObject {
     property string fontFamilyDisplay: fontFamily
     // Base weight of every text that does not set its own (font.bold/weight).
     property int fontWeight: Font.Normal
+    // Icon set: "material" (Material Symbols) or "nerd" (Nerd Font glyphs, see Icons.qml)
+    property string iconStyle: "material"
+    // Selected list row: "layer" (translucent accent) or "invert" (solid accent, text on it)
+    property string selectionStyle: "layer"
     property int fontSizeCaption: 11
     property int fontSizeSmall: 12
     property int fontSize: 14
@@ -119,6 +123,8 @@ QtObject {
     property string workspaceIndicator: "fill"
     // Subtle shape behind workspaces that have windows
     property bool workspaceOccupiedBackground: true
+    // CPU/memory in the bar: "ring" (icon inside a usage ring) or "text" (CPU 15%)
+    property string systemStatusStyle: "ring"
 
     // Tray
     property int trayItemSize: 18

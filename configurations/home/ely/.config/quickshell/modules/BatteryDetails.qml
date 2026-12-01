@@ -125,9 +125,9 @@ Item {
             spacing: Config.Theme.spaceMd
 
             Text {
-                text: root.batteryPresent ? "battery_full" : "battery_alert"
+                text: Config.Icons.glyph(root.batteryPresent ? "battery_full" : "battery_alert")
                 color: root.batteryPresent ? root.levelColor : Config.Theme.colMuted
-                font.family: "Material Symbols Rounded"
+                font.family: Config.Icons.familyFor(text)
                 font.pixelSize: Config.Theme.iconSizeHero
             }
 
@@ -283,10 +283,10 @@ Item {
                         contentItem: RowLayout {
                             spacing: Config.Theme.spaceXs
                             Text {
-                                text: Services.PowerProfiles.getProfileIcon(modelData)
+                                text: Config.Icons.glyph(Services.PowerProfiles.getProfileIcon(modelData))
                                 color: profileButton.selected
                                     ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
-                                font.family: "Material Symbols Rounded"
+                                font.family: Config.Icons.familyFor(text)
                                 font.pixelSize: Config.Theme.iconSizeXs
                             }
                             Text {

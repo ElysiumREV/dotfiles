@@ -358,11 +358,11 @@ Variants {
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: networkIndicator.iconName
+                                            text: Config.Icons.glyph(networkIndicator.iconName)
                                             color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
                                                 : (networkIndicator.wiredConnected || networkIndicator.connectedWifi
                                                     ? Config.Theme.colHighlight : Config.Theme.colMuted)
-                                            font.family: "Material Symbols Rounded"
+                                            font.family: Config.Icons.familyFor(text)
                                             font.pixelSize: Config.Theme.iconSizeSm
                                         }
 
@@ -388,11 +388,11 @@ Variants {
                                         Text {
                                             anchors.left: parent.left
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled"
+                                            text: Config.Icons.glyph(Bluetooth.defaultAdapter?.enabled ? "bluetooth" : "bluetooth_disabled")
                                             color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
                                                 : (bluetoothIndicator.connectedDevice
                                                     ? Config.Theme.colHighlight : Config.Theme.colMuted)
-                                            font.family: "Material Symbols Rounded"
+                                            font.family: Config.Icons.familyFor(text)
                                             font.pixelSize: Config.Theme.iconSizeSm
                                         }
 
@@ -401,10 +401,10 @@ Variants {
                                             anchors.leftMargin: 18 + Config.Theme.moduleSpacing
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: Services.Notifications.doNotDisturb
-                                            text: "notifications_off"
+                                            text: Config.Icons.glyph("notifications_off")
                                             color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
                                                 : Config.Theme.colHighlight
-                                            font.family: "Material Symbols Rounded"
+                                            font.family: Config.Icons.familyFor(text)
                                             font.pixelSize: Config.Theme.iconSizeSm
                                             Accessible.ignored: true
                                         }
@@ -420,10 +420,10 @@ Variants {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: Services.Caffeine.active
-                                        text: "coffee"
+                                        text: Config.Icons.glyph("coffee")
                                         color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
                                             : Config.Theme.colYellow
-                                        font.family: "Material Symbols Rounded"
+                                        font.family: Config.Icons.familyFor(text)
                                         font.pixelSize: Config.Theme.iconSizeSm
                                         Accessible.role: Accessible.Button
                                         Accessible.name: "Keep awake is on; turn it off"

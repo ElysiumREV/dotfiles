@@ -35,11 +35,11 @@ Rectangle {
                 anchors.fill: parent
 
                 Text {
-                    text: "bluetooth"
+                    text: Config.Icons.glyph("bluetooth")
                     color: Services.BluetoothControl.enabled ? Config.Theme.colHighlight : Config.Theme.colMuted
 
                     font {
-                        family: "Material Symbols Rounded"
+                        family: Config.Icons.familyFor(text)
                         pixelSize: Config.Theme.iconSizeLg
                     }
 
@@ -88,11 +88,11 @@ Rectangle {
                 }
 
                 Text {
-                    text: Services.BluetoothControl.enabled ? (Services.BluetoothControl.expanded ? "expand_less" : "expand_more") : ""
+                    text: Config.Icons.glyph(Services.BluetoothControl.enabled ? (Services.BluetoothControl.expanded ? "expand_less" : "expand_more") : "")
                     color: Config.Theme.colMuted
 
                     font {
-                        family: "Material Symbols Rounded"
+                        family: Config.Icons.familyFor(text)
                         pixelSize: Config.Theme.iconSizeMd
                     }
 
@@ -340,11 +340,11 @@ Rectangle {
                                 anchors.margins: 7
                                 spacing: Config.Theme.spaceSm
                                 Text {
-                                    text: Services.BluetoothControl.isConnected(modelData.address) ? "bluetooth_connected" : "bluetooth"
+                                    text: Config.Icons.glyph(Services.BluetoothControl.isConnected(modelData.address) ? "bluetooth_connected" : "bluetooth")
                                     color: Services.BluetoothControl.isConnected(modelData.address) ? Config.Theme.colHighlight : Config.Theme.colFg
 
                                     font {
-                                        family: "Material Symbols Rounded"
+                                        family: Config.Icons.familyFor(text)
                                         pixelSize: Config.Theme.iconSizeSm
                                     }
 
@@ -398,13 +398,13 @@ Rectangle {
 
                                 Text {
                                     id: bluetoothForgetIcon
-                                    text: "delete_outline"
+                                    text: Config.Icons.glyph("delete_outline")
                                     visible: modelData.paired && (bluetoothDeviceDelegate.activeFocus
                                         || bluetoothDeviceMouse.containsMouse || bluetoothForgetMouse.containsMouse
                                         || activeFocus)
                                     color: activeFocus || bluetoothForgetMouse.containsMouse
                                         ? Config.Theme.colRed : Config.Theme.colMuted
-                                    font.family: "Material Symbols Rounded"
+                                    font.family: Config.Icons.familyFor(text)
                                     font.pixelSize: Config.Theme.iconSizeSm
                                     activeFocusOnTab: modelData.paired
                                     Accessible.role: Accessible.Button
@@ -428,12 +428,12 @@ Rectangle {
                                 }
 
                                 Text {
-                                    text: Services.BluetoothControl.busyAddress === modelData.address ? "sync"
-                                        : (Services.BluetoothControl.isConnected(modelData.address) ? "link_off" : "link")
+                                    text: Config.Icons.glyph(Services.BluetoothControl.busyAddress === modelData.address ? "sync"
+                                        : (Services.BluetoothControl.isConnected(modelData.address) ? "link_off" : "link"))
                                     color: Config.Theme.colMuted
 
                                     font {
-                                        family: "Material Symbols Rounded"
+                                        family: Config.Icons.familyFor(text)
                                         pixelSize: Config.Theme.iconSizeSm
                                     }
 

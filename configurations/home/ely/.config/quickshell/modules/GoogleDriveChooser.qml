@@ -193,8 +193,8 @@ PanelWindow {
                 spacing: 10
 
                 Text {
-                    text: "add_to_drive"
-                    font.family: "Material Symbols Rounded"
+                    text: Config.Icons.glyph("add_to_drive")
+                    font.family: Config.Icons.familyFor(text)
                     font.pixelSize: Config.Theme.iconSizeXl
                     color: Config.Theme.colHighlight
                 }
@@ -236,8 +236,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     implicitHeight: isAccount ? 56 : 44
                     radius: Config.Theme.radiusCard
-                    color: index === root.selectedIndex
-                           ? Config.Theme.alpha(Config.Theme.colHighlight, 0.16)
+                    readonly property bool rowSelected: index === root.selectedIndex
+                    color: rowSelected
+                           ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.16))
                            : rowMouse.containsMouse
                              ? Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
                              : "transparent"
@@ -266,10 +267,10 @@ PanelWindow {
                             visible: !row.isAccount
                             Layout.preferredWidth: 32
                             horizontalAlignment: Text.AlignHCenter
-                            text: row.modelData.kind === "add" ? "person_add" : "eject"
-                            font.family: "Material Symbols Rounded"
+                            text: Config.Icons.glyph(row.modelData.kind === "add" ? "person_add" : "eject")
+                            font.family: Config.Icons.familyFor(text)
                             font.pixelSize: Config.Theme.iconSizeMd
-                            color: Config.Theme.colTextSec
+                            color: Config.Theme.onSelection(Config.Theme.colTextSec, rowSelected)
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -278,7 +279,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: row.isAccount ? row.modelData.name
                                       : row.modelData.kind === "add" ? "Add account" : "Unmount all"
-                                color: Config.Theme.colFg
+                                color: Config.Theme.onSelection(Config.Theme.colFg, rowSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSize
@@ -288,7 +289,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 visible: row.isAccount
                                 text: row.modelData.mounted ? "Mounted · ~/GoogleDrive/" + row.modelData.name : "Not mounted"
-                                color: Config.Theme.colTextSec
+                                color: Config.Theme.onSelection(Config.Theme.colTextSec, rowSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.weight: Config.Theme.fontWeight
                                 font.pixelSize: Config.Theme.fontSizeSmall
@@ -298,10 +299,10 @@ PanelWindow {
                         // Unmount just this account.
                         Text {
                             visible: row.isAccount && row.modelData.mounted
-                            text: "eject"
-                            font.family: "Material Symbols Rounded"
+                            text: Config.Icons.glyph("eject")
+                            font.family: Config.Icons.familyFor(text)
                             font.pixelSize: Config.Theme.iconSizeMd
-                            color: ejectMouse.containsMouse ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                            color: Config.Theme.onSelection(ejectMouse.containsMouse ? Config.Theme.colHighlight : Config.Theme.colTextSec, rowSelected)
 
                             MouseArea {
                                 id: ejectMouse
@@ -314,7 +315,7 @@ PanelWindow {
                         Text {
                             visible: row.index < 9
                             text: String(row.index + 1)
-                            color: row.index === root.selectedIndex ? Config.Theme.colHighlight : Config.Theme.colMuted
+                            color: Config.Theme.onSelection(row.index === root.selectedIndex ? Config.Theme.colHighlight : Config.Theme.colMuted, rowSelected)
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeSmall
                             font.bold: true

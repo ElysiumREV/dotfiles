@@ -429,7 +429,7 @@ Scope {
                                                 height: 48
                                                 radius: Config.Theme.radiusControl
                                                 color: shortcutList.currentIndex === index
-                                                    ? Config.Theme.colHighlightContainer
+                                                    ? Config.Theme.selectionFill(Config.Theme.colHighlightContainer)
                                                     : rowMouse.containsMouse
                                                         ? Config.Theme.colSurface : "transparent"
 
@@ -442,9 +442,9 @@ Scope {
                                                         Layout.minimumWidth: 0
                                                         Layout.preferredWidth: Math.min(250, shortcutList.width * 0.42)
                                                         text: modelData.shortcut
-                                                        color: shortcutList.currentIndex === index
+                                                        color: Config.Theme.onSelection(shortcutList.currentIndex === index
                                                             ? Config.Theme.colOnHighlightContainer
-                                                            : Config.Theme.colFg
+                                                            : Config.Theme.colFg, shortcutList.currentIndex === index)
                                                         font.family: Config.Theme.fontFamily
                                                         font.pixelSize: Config.Theme.fontSizeSmall
                                                         font.bold: true
@@ -455,9 +455,9 @@ Scope {
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: modelData.action
-                                                        color: shortcutList.currentIndex === index
+                                                        color: Config.Theme.onSelection(shortcutList.currentIndex === index
                                                             ? Config.Theme.colOnHighlightContainer
-                                                            : Config.Theme.colTextSec
+                                                            : Config.Theme.colTextSec, shortcutList.currentIndex === index)
                                                         font.family: Config.Theme.fontFamily
                                                         font.weight: Config.Theme.fontWeight
                                                         font.pixelSize: Config.Theme.fontSizeSmall

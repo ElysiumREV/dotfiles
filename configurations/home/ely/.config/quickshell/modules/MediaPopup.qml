@@ -140,9 +140,9 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "music_note"
+                        text: Config.Icons.glyph("music_note")
                         color: Config.Theme.colTextSec
-                        font.family: "Material Symbols Rounded"
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeHero
                         visible: cover.status !== Image.Ready
                     }
@@ -331,10 +331,13 @@ PanelWindow {
 
         Text {
             anchors.centerIn: parent
-            text: control.iconName
+            // Material Symbols fills the heart with the FILL axis; Nerd Font has
+            // separate filled and outline glyphs.
+            text: Config.Icons.glyph(Config.Icons.nerd && control.iconName === "favorite" && !control.filledIcon
+                                     ? "favorite_outline" : control.iconName)
             color: control.emphasized ? Config.Theme.colBg
                 : (control.active ? Config.Theme.colHighlight : Config.Theme.colFg)
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: control.emphasized ? 22 : (control.small ? 18 : 20)
             // Material Symbols variable fill axis: a solid heart when liked.
             font.variableAxes: ({ "FILL": control.filledIcon ? 1 : 0 })

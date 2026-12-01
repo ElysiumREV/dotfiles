@@ -19,10 +19,10 @@ Button {
         spacing: Config.Theme.spaceXs
 
         Text {
-            text: root.iconName
+            text: Config.Icons.glyph(root.iconName)
             color: root.selected || root.activeFocus || root.hovered
                 ? Config.Theme.colHighlight : Config.Theme.colTextSec
-            font.family: "Material Symbols Rounded"
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
         }
 

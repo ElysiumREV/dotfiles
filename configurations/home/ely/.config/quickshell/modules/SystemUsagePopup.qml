@@ -92,8 +92,8 @@ PanelWindow {
                 topMargin: 14
                 rightMargin: 14
             }
-            text: "close"
-            font.family: "Material Symbols Rounded"
+            text: Config.Icons.glyph("close")
+            font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeMd
             color: closeMouse.containsMouse ? Config.Theme.colHighlight : Config.Theme.colTextSec
             z: 10
@@ -131,8 +131,8 @@ PanelWindow {
                     spacing: 10
 
                     Text {
-                        text: "monitoring"
-                        font.family: "Material Symbols Rounded"
+                        text: Config.Icons.glyph("monitoring")
+                        font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeLg
                         color: Config.Theme.colHighlight
                     }
@@ -167,7 +167,7 @@ PanelWindow {
                     spacing: Config.Theme.spaceSm
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "developer_board"; font.family: "Material Symbols Rounded"; font.pixelSize: Config.Theme.iconSizeSm; color: Config.Theme.colHighlight }
+                        Text { text: Config.Icons.glyph("developer_board"); font.family: Config.Icons.familyFor(text); font.pixelSize: Config.Theme.iconSizeSm; color: Config.Theme.colHighlight }
                         Text { Layout.fillWidth: true; text: "Processor"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
                         Text { text: Services.SystemStats.cpuUsage + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
                     }
@@ -226,6 +226,24 @@ PanelWindow {
 
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25) }
 
+                // GPU: only when SystemStats found a source (amdgpu sysfs or nvidia-smi)
+                UsageSection {
+                    Layout.fillWidth: true
+                    visible: Services.SystemStats.gpuAvailable
+                    icon: "developer_board"
+                    title: "Graphics"
+                    percent: Services.SystemStats.gpuUsage
+                    details: Services.SystemStats.gpuSource === "nvidia" ? "NVIDIA GPU · nvidia-smi" : "AMD GPU · amdgpu"
+                    footnote: "current load"
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    visible: Services.SystemStats.gpuAvailable
+                    implicitHeight: 1
+                    color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
+                }
+
                 UsageSection {
                     Layout.fillWidth: true
                     icon: "memory"
@@ -283,7 +301,7 @@ PanelWindow {
 
         RowLayout {
             Layout.fillWidth: true
-            Text { text: parent.parent.icon; font.family: "Material Symbols Rounded"; font.pixelSize: Config.Theme.iconSizeSm; color: Config.Theme.colHighlight }
+            Text { text: Config.Icons.glyph(parent.parent.icon); font.family: Config.Icons.familyFor(text); font.pixelSize: Config.Theme.iconSizeSm; color: Config.Theme.colHighlight }
             Text { Layout.fillWidth: true; text: parent.parent.title; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
             Text { text: parent.parent.percent + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
         }

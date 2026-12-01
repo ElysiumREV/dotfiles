@@ -24,13 +24,13 @@ Button {
     Accessible.name: iconName
 
     contentItem: Text {
-        text: root.iconName
+        text: Config.Icons.glyph(root.iconName)
         color: !root.enabled ? Config.Theme.colMuted
             : (root.prominent && (root.hovered || root.activeFocus)
                 ? Config.Theme.colOnHighlight
                 : (root.selected ? root.selectedIconColor
                     : ((root.hovered || root.activeFocus) ? Config.Theme.colHighlight : root.idleIconColor)))
-        font.family: "Material Symbols Rounded"
+        font.family: Config.Icons.familyFor(text)
         font.pixelSize: root.iconSize
         rotation: root.iconRotation
         scale: root.hovered || root.activeFocus ? 1.08 : 1

@@ -44,10 +44,10 @@ ComboBox {
     indicator: Text {
         x: root.width - width - 8
         y: (root.height - height) / 2
-        text: root.popup.visible ? "expand_less" : "expand_more"
+        text: Config.Icons.glyph(root.popup.visible ? "expand_less" : "expand_more")
         color: root.popup.visible || root.activeFocus
             ? Config.Theme.colHighlight : Config.Theme.colTextSec
-        font.family: "Material Symbols Rounded"
+        font.family: Config.Icons.familyFor(text)
         font.pixelSize: Config.Theme.iconSizeSm
         verticalAlignment: Text.AlignVCenter
     }
@@ -61,7 +61,8 @@ ComboBox {
         padding: 9
         contentItem: Text {
             text: modelData
-            color: parent.highlighted ? Config.Theme.colFg : Config.Theme.colTextSec
+            color: Config.Theme.onSelection(parent.highlighted ? Config.Theme.colFg : Config.Theme.colTextSec,
+                                            parent.highlighted)
             font.family: Config.Theme.fontFamily
             font.weight: Config.Theme.fontWeight
             font.pixelSize: Config.Theme.fontSizeSmall
@@ -71,7 +72,7 @@ ComboBox {
         background: Rectangle {
             radius: Config.Theme.radiusSmall
             color: parent.highlighted
-                ? Config.Theme.alpha(Config.Theme.colHighlight, 0.2)
+                ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.2))
                 : "transparent"
         }
     }

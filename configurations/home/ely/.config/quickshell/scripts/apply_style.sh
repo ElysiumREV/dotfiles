@@ -15,6 +15,8 @@ STATE_FILE="$XDG_STATE_HOME/quickshell/style"
 KITTY_DIR="$XDG_CONFIG_HOME/kitty"
 VENCORD_DIR="$XDG_CONFIG_HOME/Vencord"
 HYPR_STYLES="$XDG_CONFIG_HOME/hypr/styles"
+HYPRLOCK_STYLES="$XDG_CONFIG_HOME/hypr/hyprlock/styles"
+ZED_DIR="$XDG_CONFIG_HOME/zed"
 DEFAULT=material
 
 log()  { echo "[Style] $*"; }
@@ -56,7 +58,49 @@ if [ -d "$VENCORD_DIR/styles" ] && [ -d "$VENCORD_DIR/themes" ]; then
     ln -sfn "../styles/$preset.css" "$VENCORD_DIR/themes/style.css"
 fi
 
-# 4. Hyprland re-reads the state file on reload
+# 4. Hyprlock: hyprlock-style.conf points at hyprlock/styles/<id>.conf
+#    (read on every lock, nothing to reload)
+if [ -d "$HYPRLOCK_STYLES" ]; then
+    preset="$STYLE"
+    if [ ! -f "$HYPRLOCK_STYLES/$preset.conf" ]; then
+        warn "No Hyprlock preset for '$STYLE'; using $DEFAULT."
+        preset=$DEFAULT
+    fi
+    ln -sfn "hyprlock/styles/$preset.conf" "$XDG_CONFIG_HOME/hypr/hyprlock-style.conf"
+fi
+
+# 5. Zed has no include, so the style's lines are managed in place: drop the
+#    previously inserted ones (marked) and add the preset's after the opening
+#    brace. Zed reloads settings.json on change.
+ZED_MARK="// managed by apply_style.sh"
+if [ -f "$ZED_DIR/settings.json" ] && [ -d "$ZED_DIR/styles" ]; then
+    preset="$STYLE"
+    if [ ! -f "$ZED_DIR/styles/$preset.jsonc" ]; then
+        warn "No Zed preset for '$STYLE'; using $DEFAULT."
+        preset=$DEFAULT
+    fi
+    tmp=$(mktemp "$ZED_DIR/.settings.json.XXXXXX")
+    if awk -v mark="$ZED_MARK" -v preset="$ZED_DIR/styles/$preset.jsonc" '
+        index($0, mark) { next }
+        { print }
+        !done && /^[[:space:]]*\{[[:space:]]*$/ {
+            while ((getline line < preset) > 0)
+                if (line !~ /^[[:space:]]*(\/\/|$)/) print "  " line " " mark
+            done = 1
+        }' "$ZED_DIR/settings.json" > "$tmp"; then
+        if cmp -s "$tmp" "$ZED_DIR/settings.json"; then
+            rm -f "$tmp"
+        else
+            cat "$tmp" > "$ZED_DIR/settings.json"
+            rm -f "$tmp"
+        fi
+    else
+        rm -f "$tmp"
+        warn "Updating Zed settings failed."
+    fi
+fi
+
+# 6. Hyprland re-reads the state file on reload
 if [ ! -f "$HYPR_STYLES/$STYLE.lua" ]; then
     warn "No Hyprland preset for '$STYLE'; Hyprland falls back to $DEFAULT."
 fi

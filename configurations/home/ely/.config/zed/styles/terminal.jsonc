@@ -1,0 +1,5 @@
+// Zed style: Terminal (TUI-like). Iosevka Term in the UI and the editor,
+// semi-bold UI like the shell. One "key": value, per line.
+"ui_font_family": "IosevkaTerm Nerd Font",
+"ui_font_weight": 600,
+"buffer_font_family": "IosevkaTerm Nerd Font",

@@ -205,6 +205,7 @@ PKGS_THEME=(
 
 PKGS_FONTS=(
   ttf-jetbrains-mono-nerd
+  ttf-iosevkaterm-nerd # terminal style: Nerd Font icons take exactly one cell
   ttf-material-symbols-variable
   noto-fonts
   noto-fonts-emoji
@@ -320,6 +321,7 @@ AUR_PKGS=(
   breeze-plus
   darkly-bin
   kde-material-you-colors
+  otf-departure-mono # terminal style: pixel display font (clock, panel titles)
   spotifast-bin
   zapfast-bin
 )

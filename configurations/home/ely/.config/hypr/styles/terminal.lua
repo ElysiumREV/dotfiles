@@ -23,4 +23,6 @@ return {
 	-- ~0.3x the Material durations: windows open in ~120ms
 	animation_scale = 0.3,
 	window_style = "slide",
+	-- Workspaces slide too, in bar order, so switching reads as moving sideways
+	workspace_style = "slide",
 }

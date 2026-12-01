@@ -46,4 +46,6 @@ return {
 	animation_scale = 1.0,
 	-- Style of windows opening/closing: "popin <percent>", "slide", "gnomed"...
 	window_style = "popin 87%",
+	-- Workspace switch effect: "fade", "slide", "slidevert", "slidefade 20%"...
+	workspace_style = "fade",
 }

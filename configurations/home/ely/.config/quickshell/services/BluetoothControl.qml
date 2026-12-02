@@ -6,9 +6,10 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 
 // State and operations behind the Bluetooth section of the Arch Menu.
-// Devices, connections and pairing go through the native Quickshell/BlueZ API,
-// which updates by events (no polling). bluetoothctl is only used by
-// BluetoothPairingAgent to answer PIN/confirmation requests.
+// Device state, disconnecting and forgetting use the native Quickshell/BlueZ API,
+// which updates by events (no polling). Pairing and connecting call BlueZ through
+// busctl (see deviceProcess). bluetoothctl is only used by BluetoothPairingAgent
+// to answer PIN/confirmation requests.
 Singleton {
     id: root
 
@@ -49,8 +50,11 @@ Singleton {
     property string busyAddress: ""
     property string busyAction: ""
     property var busyDevice: null
-    // True once BlueZ reported the operation in progress, so a later idle state means failure.
-    property bool busyStarted: false
+    // The current "connect" follows a pairing (changes the failure message).
+    property bool connectAfterPair: false
+    // The kernel refused to pair because it still holds a key BlueZ does not know.
+    property bool staleKey: false
+    property bool connectRetried: false
     property string pendingForgetAddress: ""
     // Power changes go through busctl so a failed write is visible: Quickshell keeps
     // the value it tried to write even when BlueZ rejects it, which left the panel
@@ -75,6 +79,7 @@ Singleton {
             BluetoothPairingAgent.release();
         } else if (expanded) {
             BluetoothPairingAgent.ensureStarted();
+            startScan();
         }
     }
 
@@ -180,7 +185,9 @@ Singleton {
         busyDevice = device;
         busyAddress = device.address;
         busyAction = action;
-        busyStarted = false;
+        connectAfterPair = false;
+        staleKey = false;
+        connectRetried = false;
         actionTimeout.interval = timeoutMs;
         actionTimeout.restart();
     }
@@ -188,33 +195,114 @@ Singleton {
     // message === "" means success (or nothing to report).
     function finishAction(message) {
         actionTimeout.stop();
+        pairStartTimer.stop();
+        connectRetryTimer.stop();
         busyDevice = null;
         busyAddress = "";
         busyAction = "";
-        busyStarted = false;
+        // Ending busctl early also makes BlueZ cancel a pairing it requested.
+        deviceProcess.running = false;
         actionMessage = message;
         if (!menuVisible)
             releaseAgentIfIdle();
     }
 
     function failureMessage(action) {
-        return action === "pair" ? "Could not pair. Check that the device is in pairing mode."
+        return action === "pair" ? "Could not pair: no answer from the device. Check that it is in pairing mode."
             : action === "connect" ? "Could not connect to the device."
             : action === "disconnect" ? "Could not disconnect the device."
             : "Could not remove the paired device.";
     }
 
+    // Turns a BlueZ error into something useful; unknown ones are shown as they are.
+    function describeError(reason) {
+        if (/page.?timeout|host is down|connection-timeout/i.test(reason))
+            return "the device did not answer. Check that it is on, nearby and not connected elsewhere.";
+        if (/key-missing/i.test(reason))
+            return "the device no longer has this pairing. Forget it and pair again.";
+        if (/authentication timeout/i.test(reason))
+            return "the confirmation took too long.";
+        if (/authentication (failed|rejected|canceled)/i.test(reason))
+            return "the device refused or canceled it. Check that it is in pairing mode.";
+        if (/profile-unavailable|not-supported|not available/i.test(reason))
+            return "it offers no service this computer can use.";
+        if (/in progress|busy/i.test(reason))
+            return "Bluetooth is still busy with this device. Wait a moment and try again.";
+        return reason !== "" ? reason : "unknown error.";
+    }
+
+    // Runs Pair or Connect on the busy device; deviceProcess.onExited handles the result.
+    function callDevice(method, timeoutSeconds) {
+        deviceProcess.method = method;
+        deviceProcess.address = busyAddress;
+        deviceProcess.lastError = "";
+        deviceProcess.command = ["busctl", "--timeout=" + timeoutSeconds, "call", "org.bluez",
+            busyDevice.dbusPath, "org.bluez.Device1", method];
+        // A little after busctl's own limit, which reports the error better.
+        actionTimeout.interval = (timeoutSeconds + 5) * 1000;
+        actionTimeout.restart();
+        deviceProcess.running = true;
+    }
+
     function connectDevice(address) {
         const device = deviceFor(address);
-        if (busyAction !== "" || !device)
+        if (busyAction !== "" || deviceProcess.running || !device)
             return;
-        beginAction("connect", device, 20000);
+        beginAction("connect", device, 35000);
         // Untrusted devices that reconnect on their own need an agent to authorize
         // each audio profile; with none running BlueZ rejects them. Trusting a device
         // the user chose to connect lets it come back without the panel open.
         if (device.paired && !device.trusted)
             device.trusted = true;
-        device.connect();
+        callDevice("Connect", 30);
+    }
+
+    // Pairing alone does not bring up the audio profiles, so it is followed by Connect.
+    function connectPaired(stale) {
+        busyAction = "connect";
+        connectAfterPair = true;
+        staleKey = stale;
+        // Trusted devices reconnect on their own later; without a saved key they cannot.
+        if (!stale)
+            busyDevice.trusted = true;
+        callDevice("Connect", 30);
+    }
+
+    function deviceCallFinished(code, method, reason) {
+        // Ended in the meantime (e.g. the adapter was turned off).
+        if (busyAction === "")
+            return;
+        if (!busyDevice) {
+            finishAction("The device is no longer available. Scan again.");
+            return;
+        }
+        if (method === "Pair") {
+            if (code === 0)
+                connectPaired(false);
+            else if (/already (paired|exists)/i.test(reason))
+                // "Already Paired" comes from the kernel: it kept a key that BlueZ lost,
+                // so pairing can never succeed, but connecting with that key still works.
+                connectPaired(!busyDevice.bonded);
+            else
+                finishAction("Could not pair: " + describeError(reason));
+            return;
+        }
+
+        if (code === 0 || /already.?connected/i.test(reason)) {
+            finishAction(staleKey && !busyDevice.bonded
+                ? "Connected, but the pairing is not saved (leftover key in the kernel). To fix it, run "
+                  + "\"systemctl restart bluetooth\" and pair again."
+                : "");
+        } else if (!connectRetried && /in progress|busy/i.test(reason)) {
+            connectRetried = true;
+            connectRetryTimer.restart();
+        } else if (staleKey) {
+            finishAction("Could not pair: the kernel holds an old key for this device. Run "
+                + "\"systemctl restart bluetooth\" and pair again.");
+        } else {
+            finishAction((connectAfterPair ? "Paired, but could not connect: " : "Could not connect: ")
+                + describeError(reason));
+        }
     }
 
     function disconnectDevice(address) {
@@ -227,9 +315,9 @@ Singleton {
 
     function pairDevice(address) {
         const device = deviceFor(address);
-        if (busyAction !== "" || !device)
+        if (busyAction !== "" || deviceProcess.running || !device)
             return;
-        beginAction("pair", device, 60000);
+        beginAction("pair", device, 65000);
         BluetoothPairingAgent.ensureStarted();
         // Give the agent a moment to register before BlueZ asks it anything.
         pairStartTimer.restart();
@@ -282,45 +370,20 @@ Singleton {
         return device?.batteryAvailable ? Math.round(device.battery * 100) + "%" : "";
     }
 
-    // Follows the device being operated on to know when the operation ends.
+    // Follows the device being disconnected or forgotten to know when that ends.
     Connections {
         target: root.busyDevice
         ignoreUnknownSignals: true
 
         function onStateChanged() {
             const device = root.busyDevice;
-            if (root.busyAction === "connect") {
-                if (device.state === BluetoothDeviceState.Connecting)
-                    root.busyStarted = true;
-                else if (device.state === BluetoothDeviceState.Connected)
-                    root.finishAction("");
-                else if (device.state === BluetoothDeviceState.Disconnected && root.busyStarted)
-                    root.finishAction(root.failureMessage("connect"));
-            } else if (root.busyAction === "disconnect") {
-                if (device.state === BluetoothDeviceState.Disconnected)
-                    root.finishAction("");
-            }
-        }
-
-        function onPairingChanged() {
-            const device = root.busyDevice;
-            if (root.busyAction !== "pair")
-                return;
-            if (device.pairing)
-                root.busyStarted = true;
-            else if (root.busyStarted && !device.paired)
-                root.finishAction(root.failureMessage("pair"));
+            if (root.busyAction === "disconnect" && device.state === BluetoothDeviceState.Disconnected)
+                root.finishAction("");
         }
 
         function onPairedChanged() {
-            const device = root.busyDevice;
-            if (root.busyAction === "pair" && device.paired) {
-                // Trusted devices reconnect on their own later.
-                device.trusted = true;
+            if (root.busyAction === "forget" && !root.busyDevice.paired)
                 root.finishAction("");
-            } else if (root.busyAction === "forget" && !device.paired) {
-                root.finishAction("");
-            }
         }
     }
 
@@ -337,8 +400,6 @@ Singleton {
                 root.finishAction("");
                 return;
             }
-            if (action === "pair" && device?.pairing)
-                device.cancelPair();
             root.finishAction(root.failureMessage(action));
         }
     }
@@ -358,10 +419,51 @@ Singleton {
         repeat: false
         onTriggered: {
             if (BluetoothPairingAgent.ready && root.busyDevice) {
-                root.busyDevice.pair();
+                root.callDevice("Pair", 60);
             } else {
                 root.finishAction(BluetoothPairingAgent.status || "Pairing agent unavailable.");
             }
+        }
+    }
+
+    Timer {
+        id: connectRetryTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            if (root.busyAction === "connect" && root.busyDevice)
+                root.callDevice("Connect", 30);
+        }
+    }
+
+    // Pair/Connect on a device. Not the native calls because those hide the error,
+    // give up after 25 s (BlueZ kept pairing in the background and refused retries),
+    // and connect() does nothing right after pairing, when the link is already up
+    // but no audio profile is.
+    Process {
+        id: deviceProcess
+
+        property string method: ""
+        property string address: ""
+        property string lastError: ""
+
+        stderr: SplitParser {
+            onRead: data => {
+                if (data.trim() !== "")
+                    deviceProcess.lastError = data.trim();
+            }
+        }
+
+        onExited: code => {
+            // Ignore a call that finishAction() already ended.
+            if (root.busyAddress !== address || (root.busyAction !== "pair" && root.busyAction !== "connect"))
+                return;
+            const reason = lastError.replace(/^Call failed:\s*/, "");
+            if (code !== 0)
+                console.warn(`[Bluetooth] ${method} ${address} failed: ${reason}`);
+            // Next turn: a follow-up call cannot restart this Process from its own exit handler.
+            const finishedMethod = method;
+            Qt.callLater(() => root.deviceCallFinished(code, finishedMethod, reason));
         }
     }
 

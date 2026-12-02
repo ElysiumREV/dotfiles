@@ -371,7 +371,7 @@ PanelWindow {
                                 implicitWidth: Config.Theme.controlMinSize
                                 implicitHeight: 34
                                 id: wifiDetailsButton
-                                iconName: Services.WifiControl.expanded ? "expand_less" : "chevron_right"
+                                iconName: Services.WifiControl.expanded ? "expand_less" : "expand_more"
                                 Accessible.name: Services.WifiControl.expanded ? "Hide Wi-Fi networks" : "Show Wi-Fi networks"
                                 onClicked: Services.WifiControl.toggleDetails()
                             }
@@ -444,13 +444,24 @@ PanelWindow {
                                 id: bluetoothDetailsButton
                                 implicitWidth: Config.Theme.controlMinSize
                                 implicitHeight: 34
-                                iconName: Services.BluetoothControl.expanded ? "expand_less" : "chevron_right"
+                                iconName: Services.BluetoothControl.expanded ? "expand_less" : "expand_more"
                                 Accessible.name: Services.BluetoothControl.expanded ? "Hide Bluetooth devices" : "Show Bluetooth devices"
                                 onClicked: Services.BluetoothControl.toggleDetails()
                             }
                         }
                     }
 
+                }
+
+                // Details expand right below the Wi-Fi and Bluetooth tiles.
+                ArchParts.WifiPanel {
+                    id: wifiPanel
+                    menu: root
+                }
+
+                ArchParts.BluetoothPanel {
+                    id: bluetoothPanel
+                    menu: root
                 }
 
                 ColumnLayout {
@@ -808,18 +819,6 @@ PanelWindow {
                     }
                 }
             }
-
-            ArchParts.WifiPanel {
-                id: wifiPanel
-                menu: root
-            }
-
-            ArchParts.BluetoothPanel {
-                id: bluetoothPanel
-                menu: root
-            }
-
-
 
             RowLayout {
                 Layout.fillWidth: true

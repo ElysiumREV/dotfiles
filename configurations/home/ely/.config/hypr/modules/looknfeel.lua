@@ -133,3 +133,8 @@ hl.animation({ leaf = "fadeLayersOut", enabled = animate, speed = speed(1.39), b
 hl.animation({ leaf = "workspaces", enabled = animate, speed = speed(1.94), bezier = "almostLinear", style = style.workspace_style })
 hl.animation({ leaf = "workspacesIn", enabled = animate, speed = speed(1.21), bezier = "almostLinear", style = style.workspace_style })
 hl.animation({ leaf = "workspacesOut", enabled = animate, speed = speed(1.94), bezier = "almostLinear", style = style.workspace_style })
+
+-- Scratchpad: its own style and durations, independent from workspace switching
+local scratchpad = style.scratchpad
+hl.animation({ leaf = "specialWorkspaceIn", enabled = animate, speed = scratchpad.time_in, bezier = "easeOutQuint", style = scratchpad.style })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = animate, speed = scratchpad.time_out, bezier = "easeOutQuint", style = scratchpad.style })

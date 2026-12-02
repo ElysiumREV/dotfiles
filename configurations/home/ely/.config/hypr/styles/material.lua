@@ -48,4 +48,12 @@ return {
 	window_style = "popin 87%",
 	-- Workspace switch effect: "fade", "slide", "slidevert", "slidefade 20%"...
 	workspace_style = "fade",
+	-- Scratchpad (special workspace) opening/closing. Durations in deciseconds,
+	-- not multiplied by animation_scale: it covers the whole screen, so scaled
+	-- down it would just pop in.
+	scratchpad = {
+		style = "slidefadevert 20%",
+		time_in = 3.5,
+		time_out = 2,
+	},
 }

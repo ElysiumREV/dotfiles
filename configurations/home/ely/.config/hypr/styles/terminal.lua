@@ -25,4 +25,10 @@ return {
 	window_style = "slide",
 	-- Workspaces slide too, in bar order, so switching reads as moving sideways
 	workspace_style = "slide",
+	-- Drop-down terminal feel: full vertical slide, no fade
+	scratchpad = {
+		style = "slidevert",
+		time_in = 1.8,
+		time_out = 1.2,
+	},
 }

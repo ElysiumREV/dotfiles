@@ -46,29 +46,13 @@ hl.window_rule({
 -- Lua layouts are referenced with the "lua:" prefix
 hl.workspace_rule({ workspace = "4", layout = "lua:socials" })
 
--- YouTube Music → workspace 5
+-- Music players → scratchpad (special:scratch, toggled in modules/keybinds.lua).
+-- Not silent: opening a player also shows the scratchpad.
 hl.window_rule({
-	name = "Youtube Music",
-	match = {
-		class = "^com.github.th_ch.youtube_music$",
-	},
-	workspace = 5,
-})
-
-hl.window_rule({
-	name = "Spotify",
-	match = {
-		class = "Spotify",
-	},
-	workspace = 5,
-})
-
-hl.window_rule({
-	name = "Spotifast",
-	match = {
-		class = "spotifast",
-	},
-	workspace = 5,
+	name = "music",
+	-- Spotify's class is "Spotify" or "spotify" depending on X11/Wayland
+	match = { class = "^(com.github.th_ch.youtube_music|[Ss]potify|spotifast)$" },
+	workspace = "special:scratch",
 })
 
 -- Steam → workspace 9

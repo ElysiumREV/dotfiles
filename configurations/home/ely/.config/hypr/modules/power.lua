@@ -1,13 +1,15 @@
 --------------------
 -- POWER STATE
 --------------------
--- Decides whether the session should run in "eco" mode (no blur, shadows,
--- dim, transparency or animations). Only applies to machines with a battery,
--- so the desktop always keeps the full visuals.
+-- Decides how much eye candy the session gets from the power profile. Only
+-- applies to machines with a battery, so the desktop always keeps the full
+-- visuals.
 --
--- Eco is on unless the power profile is "performance" (balanced and
--- power-saver both use eco). scripts/power-watch.sh reloads the config when
--- the profile changes.
+--   performance: everything
+--   balanced:    M.eco (no blur, shadows, dim or transparency), animations stay
+--   power-saver: M.eco and M.saver (no animations either)
+--
+-- scripts/power-watch.sh reloads the config when the profile changes.
 
 local M = {}
 
@@ -34,11 +36,12 @@ end
 
 M.has_battery = first_supply("BAT") ~= nil
 
-local function performance()
-	-- power-profiles-daemon sets EPP to "performance" only in the performance profile
-	return read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference") == "performance"
-end
+-- power-profiles-daemon writes the profile to EPP: "performance", "balance_*"
+-- (balance_power or balance_performance) for balanced, "power" for power-saver.
+-- Keep in sync with state() in scripts/power-watch.sh.
+local epp = read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference") or ""
 
-M.eco = M.has_battery and not performance()
+M.eco = M.has_battery and epp ~= "performance"
+M.saver = M.eco and not epp:match("^balance")
 
 return M

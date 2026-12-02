@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 # Reloads the Hyprland config when the power profile changes, so
-# modules/power.lua can switch the eco visuals (eco unless "performance").
-# Also makes apps with their own translucency opaque in eco, since without
-# blur a see-through background is hard to read.
+# modules/power.lua can switch the visuals: "performance" has everything,
+# balanced drops blur/shadows/transparency, power-saver also drops animations.
+# Also makes apps with their own translucency opaque outside "performance",
+# since without blur a see-through background is hard to read.
 # Exits right away on machines without a battery (desktop).
 
 ls /sys/class/power_supply/BAT* >/dev/null 2>&1 || exit 0
 
 epp=/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
-state() { [[ $(<"$epp") == performance ]] && echo full || echo eco; }
+# Same mapping as modules/power.lua
+state() {
+  case $(<"$epp") in
+    performance) echo full ;;
+    balance*) echo balanced ;;
+    *) echo saver ;;
+  esac
+}
 
 kitty_override=~/.config/kitty/power-eco.conf
 
 apply_apps() {
-  if [[ $1 == eco ]]; then
+  if [[ $1 != full ]]; then
     echo "background_opacity 1.0" >"$kitty_override"
   else
     rm -f "$kitty_override"

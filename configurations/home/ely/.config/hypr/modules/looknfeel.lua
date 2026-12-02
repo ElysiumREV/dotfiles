@@ -3,7 +3,8 @@ local power = require("modules.power")
 -- Geometry and effects of the active visual style (see modules/style.lua)
 local style = require("modules.style")
 
--- eco = laptop in the balanced or power-saver profile (see modules/power.lua)
+-- eco = laptop in the balanced or power-saver profile (see modules/power.lua);
+-- power.saver = power-saver only, which also turns animations off
 local eco = power.eco
 
 --------------------
@@ -108,8 +109,8 @@ hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1.0 } } })
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
 
--- Off in eco mode or when the style disables them
-local animate = style.animations and not eco
+-- Off in the power-saver profile or when the style disables them
+local animate = style.animations and not power.saver
 
 -- Duration scaled by the style (speed = duration in deciseconds)
 local function speed(value)

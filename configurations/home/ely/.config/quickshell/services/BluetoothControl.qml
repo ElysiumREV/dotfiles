@@ -108,15 +108,25 @@ Singleton {
         releaseAgentIfIdle();
     }
 
-    function setPowered(on) {
+    // resync: the user asked for power while the panel shows "off". After a resume
+    // BlueZ recreates the adapter and Quickshell can miss its Powered change; writing
+    // "true" again would then change nothing, so power-cycle to get a new signal.
+    function setPowered(on, resync = false) {
         if (!adapter || powerProcess.running)
             return;
         actionMessage = "";
         powerFailed = false;
         powerProcess.target = on;
         powerProcess.lastError = "";
-        powerProcess.command = ["busctl", "set-property", "org.bluez", adapter.dbusPath,
-            "org.bluez.Adapter1", "Powered", "b", on ? "true" : "false"];
+        const property = ["org.bluez", adapter.dbusPath, "org.bluez.Adapter1", "Powered"];
+        if (on && resync)
+            powerProcess.command = ["sh", "-c",
+                "if [ \"$(busctl get-property \"$@\")\" = 'b true' ]; then "
+                + "busctl set-property \"$@\" b false || exit; fi; "
+                + "exec busctl set-property \"$@\" b true",
+                "sh", ...property];
+        else
+            powerProcess.command = ["busctl", "set-property", ...property, "b", on ? "true" : "false"];
         powerProcess.running = true;
     }
 
@@ -148,7 +158,7 @@ Singleton {
             unblockProcess.running = true;
             return;
         }
-        setPowered(!enabled);
+        setPowered(!enabled, !enabled);
     }
 
     function toggleDetails() {

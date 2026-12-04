@@ -21,6 +21,9 @@ Style {
     fontSizeSmall: 13
     fontSize: 15
     fontSizeLarge: 20
+    fontAxesDisplay: ({})
+    // Translucent wash, as before the token existed
+    fieldStyle: "layer"
 
     // Square everything
     radiusSmall: 0

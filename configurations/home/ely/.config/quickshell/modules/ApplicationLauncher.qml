@@ -308,6 +308,7 @@ PanelWindow {
                         color: Config.Theme.colFg
                         font.family: Config.Theme.fontFamily
                         font.pixelSize: Config.Theme.fontSizeLarge
+                        font.variableAxes: Config.Theme.fontAxesDisplay
                         font.weight: Config.Theme.fontWeightStrong
                     }
                     Text {
@@ -323,7 +324,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     height: 48
                     radius: Config.Theme.radiusField
-                    color: Config.Theme.alpha(Config.Theme.colTextSec, 0.10)
+                    color: Config.Theme.fieldFill(0.10)
                     border.width: searchField.activeFocus ? 1 : 0
                     border.color: Config.Theme.colHighlight
 

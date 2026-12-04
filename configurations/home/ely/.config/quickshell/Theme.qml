@@ -36,6 +36,14 @@ Singleton {
         return px * style.radiusScale;
     }
 
+    // Fill of a search/text field; `opacity` is the translucent wash used by
+    // styles with the "layer" field style.
+    function fieldFill(opacity) {
+        if (style.fieldStyle === "container")
+            return Colors.md3.surface_container_high;
+        return alpha(colTextSec, opacity);
+    }
+
     // Background of a selected list row: the caller's layer color, the solid
     // accent when the style inverts selections, or the M3 secondary container.
     function selectionFill(layer) {
@@ -99,6 +107,8 @@ Singleton {
     readonly property int fontSizeSmall: style.fontSizeSmall
     readonly property int fontSize: style.fontSize
     readonly property int fontSizeLarge: style.fontSizeLarge
+    readonly property var fontAxesDisplay: style.fontAxesDisplay
+    readonly property string fieldStyle: style.fieldStyle
 
     // Spacing, corners and interactive states
     readonly property int spaceXs: style.spaceXs

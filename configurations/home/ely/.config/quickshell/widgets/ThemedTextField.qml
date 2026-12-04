@@ -20,7 +20,7 @@ TextField {
     background: Rectangle {
         visible: !root.flat
         radius: root.fieldRadius
-        color: Config.Theme.alpha(Config.Theme.colTextSec, root.fillOpacity)
+        color: Config.Theme.fieldFill(root.fillOpacity)
         border.width: root.activeFocus ? 1 : 0
         border.color: Config.Theme.colHighlight
     }

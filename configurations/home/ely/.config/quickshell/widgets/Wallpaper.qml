@@ -299,6 +299,7 @@ PanelWindow {
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeLarge
+                            font.variableAxes: Config.Theme.fontAxesDisplay
                             font.weight: Config.Theme.fontWeightStrong
                         }
                         Text {

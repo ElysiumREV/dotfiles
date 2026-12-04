@@ -54,6 +54,7 @@ Item {
                 family: Config.Theme.fontFamily
                 weight: Config.Theme.fontWeight
                 pixelSize: Config.Theme.fontSize
+                variableAxes: Config.Theme.fontAxesDisplay
             }
             verticalAlignment: Text.AlignVCenter
         }

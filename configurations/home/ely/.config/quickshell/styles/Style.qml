@@ -69,7 +69,16 @@ QtObject {
     property int fontSizeCaption: 11
     property int fontSizeSmall: 12
     property int fontSize: 14
-    property int fontSizeLarge: 18
+    // M3 type scale: label small 11, body small 12, body medium 14,
+    // title large 22 (panel titles and big values)
+    property int fontSizeLarge: 22
+    // Variable-font axes for display text (titles, clock): Google Sans Flex
+    // at full roundness, the M3 Expressive look. Fonts without the axis
+    // ignore it.
+    property var fontAxesDisplay: ({ "ROND": 100 })
+    // Search/text field fill: "container" (M3 surface_container_high) or
+    // "layer" (translucent on_surface_variant)
+    property string fieldStyle: "container"
 
     // Spacing, corners and interactive states
     property int spaceXs: 4

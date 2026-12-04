@@ -22,10 +22,12 @@ return {
 
 	rounding = 10,
 	rounding_power = 2,
-	inactive_opacity = 0.9,
+	-- Material 3 surfaces are opaque: hierarchy comes from tone and elevation
+	-- (shadow), not from translucency
+	inactive_opacity = 1.0,
 
 	blur = {
-		enabled = true,
+		enabled = false,
 		size = 5,
 		passes = 3,
 	},

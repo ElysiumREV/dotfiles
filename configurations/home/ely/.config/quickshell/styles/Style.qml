@@ -50,16 +50,19 @@ QtObject {
     property color colSurfaceRaised: md3.surface_container_high
     property color colBorderSubtle: md3.outline_variant
 
-    // Fonts
-    property string fontFamily: "JetBrainsMono Nerd Font"
+    // Fonts. Material 3 Expressive typeface (variable: weight, width,
+    // optical size and roundness axes); monospace stays for terminals/editors.
+    property string fontFamily: "Google Sans Flex"
     // Accent font for a few spots (clock, panel titles); same as fontFamily here.
     property string fontFamilyDisplay: fontFamily
     // Base weight of every text that does not set its own (font.bold/weight).
     property int fontWeight: Font.Normal
     // Icon set: "material" (Material Symbols) or "nerd" (Nerd Font glyphs, see Icons.qml)
     property string iconStyle: "material"
-    // Selected list row: "layer" (translucent accent) or "invert" (solid accent, text on it)
-    property string selectionStyle: "layer"
+    // Selected list row: "container" (M3: secondary_container, text in
+    // on_secondary_container), "layer" (translucent accent) or "invert"
+    // (solid accent, text in on_primary)
+    property string selectionStyle: "container"
     property int fontSizeCaption: 11
     property int fontSizeSmall: 12
     property int fontSize: 14
@@ -70,19 +73,22 @@ QtObject {
     property int spaceSm: 8
     property int spaceMd: 12
     property int spaceLg: 16
-    property int radiusSmall: 6
+    // Corners follow the M3 shape scale: 4/8/12/16/20/28, plus "full" (pill)
+    property int radiusSmall: 8
     property int radiusControl: 8
     property int radiusCard: 12
     property int radiusPanel: 16
     // Floating launchers/choosers, OSD cards and search fields
-    property int radiusFloating: 26
+    property int radiusFloating: 28
     property int radiusOsd: 20
-    property int radiusField: 11
+    // Pill: Qt clamps a radius to half the item's height
+    property int radiusField: 999
     // Multiplier for one-off radii and pill/circle shapes (Theme.scaledRadius)
     property real radiusScale: 1.0
     // Outline of panels, popups and cards (not focus rings)
     property int borderWidth: 1
-    property real cardOutlineOpacity: 0.36
+    // M3 filled cards: tone alone separates them from the panel, no outline
+    property real cardOutlineOpacity: 0
     property int iconSizeXs: 16
     property int iconSizeSm: 18
     property int iconSizeMd: 20
@@ -118,7 +124,7 @@ QtObject {
     property int moduleTightSpacing: 3
     property int mediaMaxWidth: 350
     property int moduleGroupHeight: 32
-    property int moduleGroupRadius: 12
+    property int moduleGroupRadius: moduleGroupHeight / 2
     // Active workspace marker: "fill" (shape behind the icon) or "underline"
     property string workspaceIndicator: "fill"
     // Subtle shape behind workspaces that have windows
@@ -129,7 +135,7 @@ QtObject {
     // Tray
     property int trayItemSize: 18
     property int trayHoverPadding: 8
-    property int trayHoverRadius: 6
+    property int trayHoverRadius: 999
     property int trayIconSourceSize: 32
 
     // OSD

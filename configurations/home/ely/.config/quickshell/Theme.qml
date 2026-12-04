@@ -36,16 +36,26 @@ Singleton {
         return px * style.radiusScale;
     }
 
-    // Background of a selected list row: the caller's layer color, or the solid
-    // accent when the style inverts selections.
+    // Background of a selected list row: the caller's layer color, the solid
+    // accent when the style inverts selections, or the M3 secondary container.
     function selectionFill(layer) {
-        return style.selectionStyle === "invert" ? colHighlight : layer;
+        if (style.selectionStyle === "invert")
+            return colHighlight;
+        if (style.selectionStyle === "container")
+            return Colors.md3.secondary_container;
+        return layer;
     }
 
     // Text/icon color inside a list row: unchanged unless the row is selected
-    // and the style inverts selections.
+    // and the style puts it on a solid fill.
     function onSelection(color, selected) {
-        return selected && style.selectionStyle === "invert" ? colOnHighlight : color;
+        if (!selected)
+            return color;
+        if (style.selectionStyle === "invert")
+            return colOnHighlight;
+        if (style.selectionStyle === "container")
+            return Colors.md3.on_secondary_container;
+        return color;
     }
 
     // Returns `color` with the given opacity (keeps bindings reactive to theme changes).

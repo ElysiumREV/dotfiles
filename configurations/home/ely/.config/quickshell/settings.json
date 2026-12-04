@@ -30,7 +30,8 @@
         "systemAudio": true
     },
     "theme": {
-        "mode": "dark"
+        "mode": "dark",
+        "style": "material"
     },
     "wallpaper": {
         "directory": "/home/ely/Pictures/Wallpapers"

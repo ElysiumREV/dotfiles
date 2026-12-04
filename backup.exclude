@@ -11,3 +11,4 @@
 .config/kitty/current-theme.conf
 .config/kdeglobals
 .config/hypr/hyprlock-colors.conf
+.config/hypr/hyprtoolkit.conf

@@ -11,3 +11,5 @@ end
 
 test -f /usr/share/aur-scan/integration.fish; and source /usr/share/aur-scan/integration.fish
 
+# Added by Antigravity CLI installer
+set -gx PATH "/home/ely/.local/bin" $PATH

@@ -47,12 +47,13 @@ hl.window_rule({
 hl.workspace_rule({ workspace = "4", layout = "lua:socials" })
 
 -- Music players → scratchpad (special:scratch, toggled in modules/keybinds.lua).
--- Not silent: opening a player also shows the scratchpad.
+-- Silent: a player starting (autostart, launcher) stays hidden in the
+-- scratchpad without taking focus; the bind shows it.
 hl.window_rule({
 	name = "music",
 	-- Spotify's class is "Spotify" or "spotify" depending on X11/Wayland
 	match = { class = "^(com.github.th_ch.youtube_music|[Ss]potify|spotifast)$" },
-	workspace = "special:scratch",
+	workspace = "special:scratch silent",
 })
 
 -- Steam → workspace 9

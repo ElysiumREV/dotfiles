@@ -26,10 +26,10 @@
   "omnisharp.enableMsBuildLoadProjectsOnDemand": true,
   "omnisharp.enableRoslynAnalyzers": true,
 
-  "debug.console.fontFamily": "JetBrainsMono",
-  "terminal.integrated.fontFamily": "JetBrainsMono Nerd Font",
+  "debug.console.fontFamily": "OpenMono",
+  "terminal.integrated.fontFamily": "OpenMono Nerd",
   "editor.fontLigatures": false,
-  "editor.fontFamily": "JetBrainsMono Nerd Font",
+  "editor.fontFamily": "OpenMono",
 
   "makefile.configureOnOpen": true,
   "redhat.telemetry.enabled": false,

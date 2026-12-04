@@ -1,3 +1,5 @@
-// Zed style: Material. No overrides: Zed's default fonts.
+// Zed style: Material. Zed's default UI font; OpenMono in the editor, like
+// the shell and kitty in this style.
 // Lines here are inserted at the top of settings.json by
 // quickshell/scripts/apply_style.sh, marked "// managed by apply_style.sh".
+"buffer_font_family": "OpenMono",

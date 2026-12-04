@@ -36,6 +36,14 @@ Singleton {
         return px * style.radiusScale;
     }
 
+    // Corner radius of a button `height` tall: a pill that tightens while
+    // pressed when the style uses pill buttons, else the button's own radius.
+    function buttonRadius(height, fallback, pressed) {
+        if (!style.buttonPill)
+            return fallback;
+        return pressed ? Math.min(style.radiusButtonPressed, height / 2) : height / 2;
+    }
+
     // Fill of a search/text field; `opacity` is the translucent wash used by
     // styles with the "layer" field style.
     function fieldFill(opacity) {
@@ -132,6 +140,10 @@ Singleton {
     readonly property int iconSizeXl: style.iconSizeXl
     readonly property int iconSizeHero: style.iconSizeHero
     readonly property int controlMinSize: style.controlMinSize
+    readonly property bool buttonPill: style.buttonPill
+    readonly property int radiusButtonPressed: style.radiusButtonPressed
+    readonly property bool pressRipple: style.pressRipple
+    readonly property bool iconFillActive: style.iconFillActive
     readonly property real stateHoverOpacity: style.stateHoverOpacity
     readonly property real stateSelectedOpacity: style.stateSelectedOpacity
 

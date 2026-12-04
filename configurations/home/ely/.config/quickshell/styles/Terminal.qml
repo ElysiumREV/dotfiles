@@ -40,6 +40,11 @@ Style {
     // htop-like "CPU 15%  MEM 59%" instead of icons in rings
     systemStatusStyle: "text"
     trayHoverRadius: 0
+    // Square buttons, no ink, outline icons: the TUI has no touch feedback
+    buttonPill: false
+    radiusButtonPressed: 0
+    pressRipple: false
+    iconFillActive: false
     osdBarRadius: 0
     osdBorderWidth: 2
     radiusFloating: 0

@@ -32,6 +32,8 @@ Button {
                     : ((root.hovered || root.activeFocus) ? Config.Theme.colHighlight : root.idleIconColor)))
         font.family: Config.Icons.familyFor(text)
         font.pixelSize: root.iconSize
+        font.variableAxes: Config.Icons.axes(root.selected)
+        renderType: Config.Icons.renderType(root.selected)
         rotation: root.iconRotation
         scale: root.hovered || root.activeFocus ? 1.08 : 1
         horizontalAlignment: Text.AlignHCenter
@@ -62,7 +64,7 @@ Button {
     }
 
     background: Rectangle {
-        radius: root.buttonRadius
+        radius: Config.Theme.buttonRadius(height, root.buttonRadius, root.down)
         color: root.prominent && (root.hovered || root.activeFocus)
             ? Config.Theme.colHighlight
             : (root.prominent && root.filled
@@ -83,5 +85,14 @@ Button {
         Behavior on border.width {
             NumberAnimation { duration: Config.Theme.motionFast; easing.type: Easing.OutCubic }
         }
+        Behavior on radius {
+            NumberAnimation {
+                duration: Config.Theme.motionFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveSpatialFast
+            }
+        }
+
+        PressRipple { control: root }
     }
 }

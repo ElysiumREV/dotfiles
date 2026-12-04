@@ -111,6 +111,15 @@ QtObject {
     property int iconSizeXl: 24
     property int iconSizeHero: 32
     property int controlMinSize: 32
+    // Buttons (M3 Expressive): pill at rest, corners tighten to
+    // radiusButtonPressed while pressed (shape morph). Off: buttons use their
+    // own radius tokens, as in the terminal style.
+    property bool buttonPill: true
+    property int radiusButtonPressed: 8
+    // Ink ripple from the press point on buttons (Material touch feedback)
+    property bool pressRipple: true
+    // Active/selected icons switch to the filled Material Symbols glyph
+    property bool iconFillActive: true
     property real stateHoverOpacity: 0.10
     property real stateSelectedOpacity: 0.18
 

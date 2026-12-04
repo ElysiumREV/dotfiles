@@ -40,8 +40,10 @@ Rectangle {
 
                     font {
                         family: Config.Icons.familyFor(text)
+                        variableAxes: Config.Icons.axes(Services.BluetoothControl.enabled)
                         pixelSize: Config.Theme.iconSizeLg
                     }
+                    renderType: Config.Icons.renderType(Services.BluetoothControl.enabled)
 
                 }
 
@@ -345,8 +347,10 @@ Rectangle {
 
                                     font {
                                         family: Config.Icons.familyFor(text)
+                                        variableAxes: Config.Icons.axes(Services.BluetoothControl.isConnected(modelData.address))
                                         pixelSize: Config.Theme.iconSizeSm
                                     }
+                                    renderType: Config.Icons.renderType(Services.BluetoothControl.isConnected(modelData.address))
 
                                 }
 

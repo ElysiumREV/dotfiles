@@ -24,6 +24,8 @@ Button {
                 ? Config.Theme.colHighlight : Config.Theme.colTextSec
             font.family: Config.Icons.familyFor(text)
             font.pixelSize: Config.Theme.iconSizeSm
+            font.variableAxes: Config.Icons.axes(root.selected)
+            renderType: Config.Icons.renderType(root.selected)
         }
 
         Text {
@@ -48,6 +50,8 @@ Button {
 
     background: Rectangle {
         radius: Config.Theme.radiusControl
+
+        PressRipple { control: root }
         color: root.selected
             ? Config.Theme.alpha(Config.Theme.colHighlight, Config.Theme.stateSelectedOpacity)
             : (root.hovered || root.activeFocus

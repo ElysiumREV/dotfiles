@@ -39,10 +39,20 @@ Button {
     }
 
     background: Rectangle {
-        radius: root.cornerRadius
+        radius: Config.Theme.buttonRadius(height, root.cornerRadius, root.down)
         color: root.hovered || root.activeFocus
             ? root.hoverBackgroundColor : root.idleBackgroundColor
         border.width: root.outlineOnFocus && root.activeFocus ? 1 : 0
         border.color: Config.Theme.colHighlight
+
+        Behavior on radius {
+            NumberAnimation {
+                duration: Config.Theme.motionFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveSpatialFast
+            }
+        }
+
+        PressRipple { control: root }
     }
 }

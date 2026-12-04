@@ -62,8 +62,10 @@ Rectangle {
 
                     font {
                         family: Config.Icons.familyFor(text)
+                        variableAxes: Config.Icons.axes(Services.WifiControl.enabled)
                         pixelSize: Config.Theme.iconSizeLg
                     }
+                    renderType: Config.Icons.renderType(Services.WifiControl.enabled)
 
                 }
 
@@ -249,8 +251,10 @@ Rectangle {
 
                                     font {
                                         family: Config.Icons.familyFor(text)
+                                        variableAxes: Config.Icons.axes(modelData.connected)
                                         pixelSize: Config.Theme.iconSizeSm
                                     }
+                                    renderType: Config.Icons.renderType(modelData.connected)
 
                                 }
 

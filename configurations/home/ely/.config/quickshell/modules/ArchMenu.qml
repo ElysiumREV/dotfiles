@@ -331,6 +331,8 @@ PanelWindow {
                                 text: Config.Icons.glyph(Services.WifiControl.enabled ? "wifi" : "wifi_off")
                                 color: Services.WifiControl.enabled ? Config.Theme.colHighlight : Config.Theme.colMuted
                                 font.family: Config.Icons.familyFor(text)
+                                font.variableAxes: Config.Icons.axes(Services.WifiControl.enabled)
+                                renderType: Config.Icons.renderType(Services.WifiControl.enabled)
                                 font.pixelSize: Config.Theme.iconSizeSm
                             }
 
@@ -401,6 +403,8 @@ PanelWindow {
                                 text: Config.Icons.glyph("bluetooth")
                                 color: Services.BluetoothControl.enabled ? Config.Theme.colHighlight : Config.Theme.colMuted
                                 font.family: Config.Icons.familyFor(text)
+                                font.variableAxes: Config.Icons.axes(Services.BluetoothControl.enabled)
+                                renderType: Config.Icons.renderType(Services.BluetoothControl.enabled)
                                 font.pixelSize: Config.Theme.iconSizeSm
                             }
                             ColumnLayout {

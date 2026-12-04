@@ -131,6 +131,19 @@ Singleton {
         return code !== undefined ? String.fromCodePoint(code) : (name ?? "");
     }
 
+    // Variable axes for an icon Text: Material Symbols' FILL axis draws the
+    // solid glyph for active/selected icons when the style asks for it (M3).
+    // Fonts without the axis (Nerd glyphs) ignore it.
+    function axes(active) {
+        return { "FILL": active && Theme.iconFillActive && !root.nerd ? 1 : 0 };
+    }
+
+    // Filled Material Symbols glyphs have overlapping contours that the
+    // distance-field renderer fills even-odd (holes); FreeType draws them right.
+    function renderType(active) {
+        return active && Theme.iconFillActive && !root.nerd ? Text.NativeRendering : Text.QtRendering;
+    }
+
     // Font for a Text whose text came from glyph(): Nerd glyphs live in the
     // Private Use Area and are drawn with the style's text font.
     function familyFor(text) {

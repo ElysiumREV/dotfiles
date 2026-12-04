@@ -17,6 +17,37 @@ ToolTip {
     padding: Config.Theme.spaceSm
     contentWidth: Math.min(hintText.implicitWidth, maxTextWidth)
 
+    // Fades and grows in from its center; fades out
+    enter: Transition {
+        ParallelAnimation {
+            NumberAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: Config.Theme.motionFast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveEnter
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 0.94
+                to: 1
+                duration: Math.round(Config.Theme.motionFast * 1.3)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveEnter
+            }
+        }
+    }
+    exit: Transition {
+        NumberAnimation {
+            property: "opacity"
+            to: 0
+            duration: Config.Theme.motionExit
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Config.Theme.curveExit
+        }
+    }
+
     contentItem: Text {
         id: hintText
         text: root.text

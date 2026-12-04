@@ -485,6 +485,26 @@ PanelWindow {
                     model: root.filteredApplications
                     currentIndex: root.selectedIndex
                     spacing: Config.Theme.spaceXs
+                    // One selection highlight that slides between rows (same
+                    // motion as the ArchMenu tab indicator); the rows themselves
+                    // stay transparent when selected
+                    highlightFollowsCurrentItem: false
+                    highlight: Rectangle {
+                        width: appList.width
+                        height: appList.currentItem?.height ?? 0
+                        y: appList.currentItem?.y ?? 0
+                        radius: Config.Theme.radiusCard
+                        visible: appList.currentItem !== null && !root.specialSelected
+                        color: Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.16))
+
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: Math.round(Config.Theme.motionFast * 1.3)
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Config.Theme.curveEnter
+                            }
+                        }
+                    }
                     ScrollBar.vertical: Widgets.ThemeScrollBar { }
 
                     delegate: Rectangle {
@@ -495,7 +515,7 @@ PanelWindow {
                         radius: Config.Theme.radiusCard
                         readonly property bool rowSelected: index === root.selectedIndex && !root.specialSelected
                         color: rowSelected
-                               ? Config.Theme.selectionFill(Config.Theme.alpha(Config.Theme.colHighlight, 0.16))
+                               ? "transparent"
                                : rowMouse.containsMouse
                                  ? Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
                                  : "transparent"

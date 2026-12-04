@@ -14,6 +14,17 @@ Item {
 
     // Hidden groups stop reserving width in the Row and in anchor relations.
     width: visible ? contentWidth + 10 : 0
+    // Grows/shrinks smoothly when its content changes size (track or window
+    // title, a new workspace icon...) instead of making the bar jump. The
+    // content is clipped to the pill while it catches up.
+    clip: true
+    Behavior on width {
+        NumberAnimation {
+            duration: Math.round(Config.Theme.motionFast * 1.3)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Config.Theme.curveEnter
+        }
+    }
 
     Rectangle {
         id: background

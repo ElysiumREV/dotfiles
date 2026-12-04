@@ -1,6 +1,7 @@
 import "../.." as Config
 import "../../services" as Services
 import "../../widgets" as Widgets
+import "../ListSync.js" as ListSync
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -8,6 +9,14 @@ import QtQuick.Layouts
 Rectangle {
     id: bluetoothPanel
     required property var menu
+
+    // Device rows mirror the list incrementally (see ListSync.js), so a device
+    // appearing or connecting adds/moves rows instead of rebuilding them all
+    ListModel { id: deviceModel }
+    property var deviceCache: ({})
+    readonly property var shownDevices: Services.BluetoothControl.devices
+    onShownDevicesChanged: ListSync.sync(deviceModel, deviceCache, shownDevices, device => device.address)
+    Component.onCompleted: ListSync.sync(deviceModel, deviceCache, shownDevices, device => device.address)
     // Expands from the tile instead of popping in: height grows from 0 with
     // the content clipped, then shrinks back before hiding
     readonly property bool open: Services.BluetoothControl.expanded
@@ -308,12 +317,35 @@ Rectangle {
                     width: bluetoothDevicesFlickable.width
                     spacing: 2
 
+                    // Rows arriving from a scan fade in; the others slide to
+                    // their new place when the order changes (signal, connect)
+                    add: Transition {
+                        NumberAnimation {
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Config.Theme.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+                    move: Transition {
+                        NumberAnimation {
+                            property: "y"
+                            duration: Math.round(Config.Theme.motionFast * 1.3)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+
                     Repeater {
-                        model: Services.BluetoothControl.devices
+                        model: deviceModel
 
                         delegate: Rectangle {
                             id: bluetoothDeviceDelegate
-                            required property var modelData
+                            required property string key
+                            required property int rev
+                            readonly property var modelData: { rev; return bluetoothPanel.deviceCache[key]; }
 
                             width: bluetoothDeviceRows.width
                             implicitHeight: Math.max(46, bluetoothDeviceRow.implicitHeight + 14)

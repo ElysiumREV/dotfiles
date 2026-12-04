@@ -81,6 +81,38 @@ ComboBox {
         y: root.popupAbove ? -height - 5 : root.height + 5
         width: root.width
         padding: 4
+        transformOrigin: root.popupAbove ? Popup.Bottom : Popup.Top
+
+        // Fades and grows in from the edge next to the field; fades out
+        enter: Transition {
+            ParallelAnimation {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Config.Theme.motionFast
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveEnter
+                }
+                NumberAnimation {
+                    property: "scale"
+                    from: 0.94
+                    to: 1
+                    duration: Math.round(Config.Theme.motionFast * 1.3)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveEnter
+                }
+            }
+        }
+        exit: Transition {
+            NumberAnimation {
+                property: "opacity"
+                to: 0
+                duration: Config.Theme.motionExit
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveExit
+            }
+        }
         implicitHeight: Math.min(listView.contentHeight + topPadding + bottomPadding, root.popupMaxHeight)
         background: Rectangle {
             radius: Config.Theme.scaledRadius(Config.Theme.radiusControl + 2)

@@ -81,6 +81,32 @@ PopupWindow {
     implicitHeight: content.implicitHeight + 2 * Config.Theme.spaceMd
     color: "transparent"
 
+    // Fades and grows in from the bar each time it opens. No exit: the window
+    // closes right away when the pointer leaves.
+    onVisibleChanged: if (visible) popupEnter.restart()
+    ParallelAnimation {
+        id: popupEnter
+        NumberAnimation {
+            target: root.contentItem
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Config.Theme.motionFast
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Config.Theme.curveEnter
+        }
+        NumberAnimation {
+            target: root.contentItem
+            property: "scale"
+            from: 0.94
+            to: 1
+            duration: Math.round(Config.Theme.motionFast * 1.3)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Config.Theme.curveEnter
+        }
+    }
+    Component.onCompleted: contentItem.transformOrigin = Item.Top
+
     Rectangle {
         anchors.fill: parent
         radius: Config.Theme.radiusCard

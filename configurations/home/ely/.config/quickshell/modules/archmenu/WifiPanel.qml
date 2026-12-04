@@ -1,6 +1,7 @@
 import "../.." as Config
 import "../../services" as Services
 import "../../widgets" as Widgets
+import "../ListSync.js" as ListSync
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -9,6 +10,16 @@ import Quickshell.Networking
 Rectangle {
     id: wifiPanel
     required property var menu
+
+    // Network rows mirror the list incrementally (see ListSync.js), so a scan
+    // update adds/moves rows instead of rebuilding them all
+    ListModel { id: networkModel }
+    property var networkCache: ({})
+    readonly property var shownNetworks: Services.WifiControl.showAll
+        ? Services.WifiControl.networks
+        : Services.WifiControl.networks.slice(0, menu.wifiInitialVisibleCount)
+    onShownNetworksChanged: ListSync.sync(networkModel, networkCache, shownNetworks, network => network.name)
+    Component.onCompleted: ListSync.sync(networkModel, networkCache, shownNetworks, network => network.name)
 
     function wifiSignalIcon(signal) {
         if (signal >= 80)
@@ -217,11 +228,35 @@ Rectangle {
 
                     width: wifiFlickable.width
                     spacing: Config.Theme.spaceXs
+
+                    // Rows arriving from a scan fade in; the others slide to
+                    // their new place when the order changes (signal, connect)
+                    add: Transition {
+                        NumberAnimation {
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Config.Theme.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+                    move: Transition {
+                        NumberAnimation {
+                            property: "y"
+                            duration: Math.round(Config.Theme.motionFast * 1.3)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+
                     Repeater {
-                        model: Services.WifiControl.showAll ? Services.WifiControl.networks : Services.WifiControl.networks.slice(0, menu.wifiInitialVisibleCount)
+                        model: networkModel
 
                         delegate: Rectangle {
-                            required property var modelData
+                            required property string key
+                            required property int rev
+                            readonly property var modelData: { rev; return wifiPanel.networkCache[key]; }
 
                             width: wifiNetworkColumn.width
                             height: 42

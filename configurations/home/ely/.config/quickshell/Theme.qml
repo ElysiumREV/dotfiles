@@ -92,6 +92,7 @@ Singleton {
     readonly property string fontFamily: style.fontFamily
     readonly property string fontFamilyDisplay: style.fontFamilyDisplay
     readonly property int fontWeight: style.fontWeight
+    readonly property int fontWeightStrong: style.fontWeightStrong
     readonly property string iconStyle: style.iconStyle
     readonly property string selectionStyle: style.selectionStyle
     readonly property int fontSizeCaption: style.fontSizeCaption
@@ -113,6 +114,7 @@ Singleton {
     readonly property int radiusField: style.radiusField
     readonly property int borderWidth: style.borderWidth
     readonly property real cardOutlineOpacity: style.cardOutlineOpacity
+    readonly property bool surfaceShadow: style.surfaceShadow
     readonly property int iconSizeXs: style.iconSizeXs
     readonly property int iconSizeSm: style.iconSizeSm
     readonly property int iconSizeMd: style.iconSizeMd

@@ -11,6 +11,8 @@ Style {
     fontFamilyDisplay: "Departure Mono"
     // Semi-bold everywhere and one step larger (Iosevka is narrow)
     fontWeight: Font.DemiBold
+    // Same emphasis the bold flag gave before the token existed
+    fontWeightStrong: Font.Bold
     // Nerd Font glyphs instead of the rounded Material Symbols
     iconStyle: "nerd"
     // fzf-like selected rows: solid accent background, text in on_primary
@@ -43,6 +45,8 @@ Style {
     radiusScale: 0
     borderWidth: 2
     cardOutlineOpacity: 0.9
+    // Flat: no elevation, the 2px outline does the separation
+    surfaceShadow: false
 
     // Flatter surfaces: panels blend with the background, cards keep one
     // tonal step and rely on a strong outline instead of elevation

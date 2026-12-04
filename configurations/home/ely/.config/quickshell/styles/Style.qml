@@ -57,6 +57,9 @@ QtObject {
     property string fontFamilyDisplay: fontFamily
     // Base weight of every text that does not set its own (font.bold/weight).
     property int fontWeight: Font.Normal
+    // Emphasis (titles, values, selected items). M3 emphasizes with Medium,
+    // not Bold: with Google Sans, Bold reads heavy at UI sizes.
+    property int fontWeightStrong: Font.Medium
     // Icon set: "material" (Material Symbols) or "nerd" (Nerd Font glyphs, see Icons.qml)
     property string iconStyle: "material"
     // Selected list row: "container" (M3: secondary_container, text in
@@ -89,6 +92,9 @@ QtObject {
     property int borderWidth: 1
     // M3 filled cards: tone alone separates them from the panel, no outline
     property real cardOutlineOpacity: 0
+    // Soft shadow under full-screen floating surfaces (launcher, choosers,
+    // logout): M3 elevation instead of relying on the outline alone
+    property bool surfaceShadow: true
     property int iconSizeXs: 16
     property int iconSizeSm: 18
     property int iconSizeMd: 20

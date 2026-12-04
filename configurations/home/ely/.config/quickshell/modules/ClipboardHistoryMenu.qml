@@ -96,6 +96,7 @@ PanelWindow {
 
         Rectangle {
             id: card
+            Widgets.SurfaceShadow {}
             width: Math.max(1, Math.min(580, parent.width - 36))
             height: Math.max(1, Math.min(620, parent.height - 48))
             anchors {
@@ -143,7 +144,7 @@ PanelWindow {
                         color: Config.Theme.colFg
                         font.family: Config.Theme.fontFamily
                         font.pixelSize: Config.Theme.fontSizeLarge
-                        font.bold: true
+                        font.weight: Config.Theme.fontWeightStrong
                     }
                     Widgets.LabelButton {
                         id: clearButton

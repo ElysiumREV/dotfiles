@@ -131,7 +131,7 @@ Item {
                         color: Config.Theme.colFg
                         font.family: Config.Theme.fontFamily
                         font.pixelSize: Config.Theme.fontSize
-                        font.bold: true
+                        font.weight: Config.Theme.fontWeightStrong
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
                         opacity: root.collapsed ? 0 : 1
@@ -150,7 +150,7 @@ Item {
                         color: Config.Theme.colFg
                         font.family: Config.Theme.fontFamily
                         font.pixelSize: Config.Theme.fontSizeSmall
-                        font.bold: true
+                        font.weight: Config.Theme.fontWeightStrong
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
                         opacity: root.collapsed ? 1 : 0
@@ -240,7 +240,7 @@ Item {
                                 color: Config.Theme.colMuted
                                 font.family: Config.Theme.fontFamily
                                 font.pixelSize: Config.Theme.fontSizeSmall
-                                font.bold: true
+                                font.weight: Config.Theme.fontWeightStrong
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                             }
@@ -288,7 +288,7 @@ Item {
                                         : (inViewedMonth ? Config.Theme.colFg : Config.Theme.colMuted)
                                     font.family: Config.Theme.fontFamily
                                     font.pixelSize: Config.Theme.fontSizeSmall
-                                    font.bold: isToday
+                                    font.weight: (isToday) ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
                                 }
                             }
                         }

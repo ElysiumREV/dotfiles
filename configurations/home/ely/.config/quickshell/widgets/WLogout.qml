@@ -104,6 +104,7 @@ Variants {
 
             Rectangle {
                 id: card
+                SurfaceShadow {}
 
                 visible: panel.hasCard
                 anchors.centerIn: parent
@@ -156,7 +157,7 @@ Variants {
                                 color: Config.Theme.colFg
                                 font.family: Config.Theme.fontFamily
                                 font.pixelSize: Config.Theme.fontSizeLarge
-                                font.bold: true
+                                font.weight: Config.Theme.fontWeightStrong
                             }
 
                             Text {
@@ -275,7 +276,7 @@ Variants {
                                         color: tile.highlighted ? tile.onContainerColor : Config.Theme.colTextSec
                                         font.family: Config.Theme.fontFamily
                                         font.pixelSize: Config.Theme.fontSizeCaption
-                                        font.bold: true
+                                        font.weight: Config.Theme.fontWeightStrong
                                     }
                                 }
 

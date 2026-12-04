@@ -497,6 +497,7 @@ PanelWindow {
 
         Rectangle {
             id: panel
+            SurfaceShadow {}
             width: Math.max(1, Math.min(1120, parent.width - 48))
             height: Math.max(1, Math.min(790, parent.height - 96))
             anchors {
@@ -546,7 +547,7 @@ PanelWindow {
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeLarge
-                            font.bold: true
+                            font.weight: Config.Theme.fontWeightStrong
                         }
                         Text {
                             text: "Search and download to the configured wallpaper folder"

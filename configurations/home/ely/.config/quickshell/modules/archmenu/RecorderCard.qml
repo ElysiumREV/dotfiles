@@ -51,7 +51,7 @@ Rectangle {
                 color: Config.Theme.colFg
                 font.family: Config.Theme.fontFamily
                 font.pixelSize: Config.Theme.fontSize
-                font.bold: true
+                font.weight: Config.Theme.fontWeightStrong
             }
 
             Text {
@@ -60,7 +60,7 @@ Rectangle {
                 color: Config.Theme.colRed
                 font.family: Config.Theme.fontFamily
                 font.pixelSize: Config.Theme.fontSizeSmall
-                font.bold: true
+                font.weight: Config.Theme.fontWeightStrong
             }
         }
 

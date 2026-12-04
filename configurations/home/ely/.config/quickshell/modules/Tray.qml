@@ -119,7 +119,7 @@ Item {
                         verticalAlignment: Text.AlignVCenter
                         font.family: Config.Theme.fontFamily
                         font.pixelSize: Config.Theme.fontSizeSmall
-                        font.bold: true
+                        font.weight: Config.Theme.fontWeightStrong
                         color: Config.Theme.colFg
                     }
                 }

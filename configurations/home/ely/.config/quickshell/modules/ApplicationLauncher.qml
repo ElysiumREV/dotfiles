@@ -259,6 +259,7 @@ PanelWindow {
 
         Rectangle {
             id: card
+            Widgets.SurfaceShadow {}
             width: Math.max(1, Math.min(560, parent.width - 40))
             height: Math.max(1, Math.min(560, parent.height - 64))
             anchors {
@@ -307,7 +308,7 @@ PanelWindow {
                         color: Config.Theme.colFg
                         font.family: Config.Theme.fontFamily
                         font.pixelSize: Config.Theme.fontSizeLarge
-                        font.bold: true
+                        font.weight: Config.Theme.fontWeightStrong
                     }
                     Text {
                         text: "ESC"
@@ -321,7 +322,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 48
-                    radius: Config.Theme.radiusCard
+                    radius: Config.Theme.radiusField
                     color: Config.Theme.alpha(Config.Theme.colTextSec, 0.10)
                     border.width: searchField.activeFocus ? 1 : 0
                     border.color: Config.Theme.colHighlight
@@ -448,7 +449,7 @@ PanelWindow {
                                 color: Config.Theme.onSelection(Config.Theme.colFg, root.specialSelected)
                                 font.family: Config.Theme.fontFamily
                                 font.pixelSize: root.specialKind === "calc" ? Config.Theme.fontSizeLarge : Config.Theme.fontSize
-                                font.bold: root.specialKind === "calc"
+                                font.weight: (root.specialKind === "calc") ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
                                 elide: Text.ElideRight
                             }
 

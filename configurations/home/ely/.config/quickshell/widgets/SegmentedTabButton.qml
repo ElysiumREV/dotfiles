@@ -33,7 +33,7 @@ Button {
                 ? Config.Theme.colFg : Config.Theme.colTextSec
             font.family: Config.Theme.fontFamily
             font.pixelSize: Config.Theme.fontSizeSmall
-            font.bold: root.selected
+            font.weight: (root.selected) ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
             verticalAlignment: Text.AlignVCenter
 
             Behavior on color {

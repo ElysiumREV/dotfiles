@@ -89,7 +89,7 @@ Item {
                 color: Config.Theme.colFg
                 font.family: Config.Theme.fontFamily
                 font.pixelSize: Config.Theme.fontSizeLarge
-                font.bold: true
+                font.weight: Config.Theme.fontWeightStrong
             }
 
             Widgets.IconButton {
@@ -419,7 +419,7 @@ Item {
                                             color: Config.Theme.colFg
                                             font.family: Config.Theme.fontFamily
                                             font.pixelSize: Config.Theme.fontSize
-                                            font.bold: true
+                                            font.weight: Config.Theme.fontWeightStrong
                                             wrapMode: Text.Wrap
                                             textFormat: Text.PlainText
                                             maximumLineCount: groupDelegate.expanded ? 3 : 2

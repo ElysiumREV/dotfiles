@@ -146,7 +146,7 @@ PanelWindow {
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSize + 1
-                            font.bold: true
+                            font.weight: Config.Theme.fontWeightStrong
                         }
 
                         Text {
@@ -168,8 +168,8 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Text { text: Config.Icons.glyph("developer_board"); font.family: Config.Icons.familyFor(text); font.pixelSize: Config.Theme.iconSizeSm; color: Config.Theme.colHighlight }
-                        Text { Layout.fillWidth: true; text: "Processor"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
-                        Text { text: Services.SystemStats.cpuUsage + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
+                        Text { Layout.fillWidth: true; text: "Processor"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.weight: Config.Theme.fontWeightStrong }
+                        Text { text: Services.SystemStats.cpuUsage + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.weight: Config.Theme.fontWeightStrong }
                     }
 
                     UsageBar {
@@ -302,8 +302,8 @@ PanelWindow {
         RowLayout {
             Layout.fillWidth: true
             Text { text: Config.Icons.glyph(parent.parent.icon); font.family: Config.Icons.familyFor(text); font.pixelSize: Config.Theme.iconSizeSm; color: Config.Theme.colHighlight }
-            Text { Layout.fillWidth: true; text: parent.parent.title; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
-            Text { text: parent.parent.percent + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.bold: true }
+            Text { Layout.fillWidth: true; text: parent.parent.title; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.weight: Config.Theme.fontWeightStrong }
+            Text { text: parent.parent.percent + "%"; color: Config.Theme.colFg; font.family: Config.Theme.fontFamily; font.pixelSize: Config.Theme.fontSize; font.weight: Config.Theme.fontWeightStrong }
         }
 
         UsageBar { Layout.fillWidth: true; value: parent.percent }

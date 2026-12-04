@@ -139,7 +139,7 @@ Item {
                     color: Config.Theme.colFg
                     font.family: Config.Theme.fontFamily
                     font.pixelSize: Config.Theme.fontSize
-                    font.bold: true
+                    font.weight: Config.Theme.fontWeightStrong
                 }
                 Text {
                     Layout.fillWidth: true
@@ -158,7 +158,7 @@ Item {
                 color: Config.Theme.colFg
                 font.family: Config.Theme.fontFamily
                 font.pixelSize: Config.Theme.fontSizeLarge
-                font.bold: true
+                font.weight: Config.Theme.fontWeightStrong
             }
         }
 
@@ -232,7 +232,7 @@ Item {
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeSmall
-                            font.bold: true
+                            font.weight: Config.Theme.fontWeightStrong
                             elide: Text.ElideRight
                         }
                     }
@@ -257,7 +257,7 @@ Item {
                 color: Config.Theme.colTextSec
                 font.family: Config.Theme.fontFamily
                 font.pixelSize: Config.Theme.fontSizeSmall
-                font.bold: true
+                font.weight: Config.Theme.fontWeightStrong
             }
 
             RowLayout {
@@ -297,7 +297,7 @@ Item {
                                     ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
                                 font.family: Config.Theme.fontFamily
                                 font.pixelSize: Config.Theme.fontSizeSmall - 1
-                                font.bold: profileButton.selected
+                                font.weight: (profileButton.selected) ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
                                 elide: Text.ElideRight
                             }
                         }

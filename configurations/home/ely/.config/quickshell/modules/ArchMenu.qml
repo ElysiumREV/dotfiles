@@ -237,7 +237,7 @@ PanelWindow {
                     color: Config.Theme.colFg
                     font.family: Config.Theme.fontFamily
                     font.pixelSize: Config.Theme.fontSize
-                    font.bold: true
+                    font.weight: Config.Theme.fontWeightStrong
                 }
 
                 // Quick toggles live in the header; the tab row keeps only tabs.
@@ -343,7 +343,7 @@ PanelWindow {
                                     color: Config.Theme.colFg
                                     font.family: Config.Theme.fontFamily
                                     font.pixelSize: root.compactWidth ? Config.Theme.fontSizeCaption : Config.Theme.fontSizeSmall
-                                    font.bold: true
+                                    font.weight: Config.Theme.fontWeightStrong
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -412,7 +412,7 @@ PanelWindow {
                                     color: Config.Theme.colFg
                                     font.family: Config.Theme.fontFamily
                                     font.pixelSize: root.compactWidth ? Config.Theme.fontSizeCaption : Config.Theme.fontSizeSmall
-                                    font.bold: true
+                                    font.weight: Config.Theme.fontWeightStrong
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -601,7 +601,7 @@ PanelWindow {
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSize
-                            font.bold: true
+                            font.weight: Config.Theme.fontWeightStrong
                         }
 
                         Text {
@@ -758,7 +758,7 @@ PanelWindow {
                             color: Config.Theme.colFg
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeSmall
-                            font.bold: true
+                            font.weight: Config.Theme.fontWeightStrong
                             elide: Text.ElideRight
                         }
                         Text {

@@ -155,6 +155,7 @@ PanelWindow {
 
     Rectangle {
         id: card
+        Widgets.SurfaceShadow {}
         width: Math.max(1, Math.min(440, parent.width - 40))
         height: content.implicitHeight + 40
         anchors.centerIn: parent
@@ -204,7 +205,7 @@ PanelWindow {
                     color: Config.Theme.colFg
                     font.family: Config.Theme.fontFamily
                     font.pixelSize: Config.Theme.fontSizeLarge
-                    font.bold: true
+                    font.weight: Config.Theme.fontWeightStrong
                 }
                 Text {
                     text: "ESC"
@@ -318,7 +319,7 @@ PanelWindow {
                             color: Config.Theme.onSelection(row.index === root.selectedIndex ? Config.Theme.colHighlight : Config.Theme.colMuted, rowSelected)
                             font.family: Config.Theme.fontFamily
                             font.pixelSize: Config.Theme.fontSizeSmall
-                            font.bold: true
+                            font.weight: Config.Theme.fontWeightStrong
                         }
                     }
                 }

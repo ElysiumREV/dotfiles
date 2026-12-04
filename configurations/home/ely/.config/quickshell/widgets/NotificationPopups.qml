@@ -186,7 +186,7 @@ Scope {
                                             color: Config.Theme.colFg
                                             font.family: Config.Theme.fontFamily
                                             font.pixelSize: Config.Theme.fontSizeSmall
-                                            font.bold: true
+                                            font.weight: Config.Theme.fontWeightStrong
                                             elide: Text.ElideRight
                                         }
                                     }

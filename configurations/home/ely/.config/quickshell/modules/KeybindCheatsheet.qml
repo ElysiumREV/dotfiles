@@ -335,7 +335,7 @@ Scope {
                                             color: Config.Theme.colFg
                                             font.family: Config.Theme.fontFamily
                                             font.pixelSize: Config.Theme.fontSizeLarge
-                                            font.bold: true
+                                            font.weight: Config.Theme.fontWeightStrong
                                         }
 
                                         Text {
@@ -418,7 +418,7 @@ Scope {
                                                 color: Config.Theme.colHighlight
                                                 font.family: Config.Theme.fontFamily
                                                 font.pixelSize: Config.Theme.fontSizeSmall
-                                                font.bold: true
+                                                font.weight: Config.Theme.fontWeightStrong
                                                 verticalAlignment: Text.AlignVCenter
                                             }
 
@@ -447,7 +447,7 @@ Scope {
                                                             : Config.Theme.colFg, shortcutList.currentIndex === index)
                                                         font.family: Config.Theme.fontFamily
                                                         font.pixelSize: Config.Theme.fontSizeSmall
-                                                        font.bold: true
+                                                        font.weight: Config.Theme.fontWeightStrong
                                                         elide: Text.ElideRight
                                                         verticalAlignment: Text.AlignVCenter
                                                     }

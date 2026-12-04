@@ -50,7 +50,7 @@ Item {
             color: root.groupHighlighted ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
             font.family: Config.Theme.fontFamily
             font.pixelSize: Config.Theme.fontSizeSmall
-            font.bold: root.isHovered
+            font.weight: (root.isHovered) ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
         }
     }
 

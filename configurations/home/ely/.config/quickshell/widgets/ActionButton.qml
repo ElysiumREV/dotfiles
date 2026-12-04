@@ -44,7 +44,7 @@ Button {
                     ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
                 font.family: Config.Theme.fontFamily
                 font.pixelSize: Config.Theme.fontSizeSmall
-                font.bold: root.emphasized
+                font.weight: (root.emphasized) ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
             }
         }
     }

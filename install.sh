@@ -853,6 +853,15 @@ copy_dotfiles() {
     warn "Temas de cursor não encontrados em: $DOTFILES_SOURCE/.local/share/icons"
   fi
 
+  # Fontes que não vêm de pacote (ex.: OpenMono, baixada da release oficial
+  # em github.com/anomalyco/openmono; só os estilos usados, para não inchar o repo)
+  if [[ -d "$DOTFILES_SOURCE/.local/share/fonts" ]]; then
+    mkdir -p "$HOME/.local/share/fonts"
+    cp -r "$DOTFILES_SOURCE/.local/share/fonts/." "$HOME/.local/share/fonts/"
+    fc-cache -f "$HOME/.local/share/fonts" >/dev/null 2>&1 || true
+    success "Fontes locais copiadas."
+  fi
+
   # Atalhos .desktop próprios (ex.: browser-chooser, o navegador padrão que
   # pergunta qual navegador abre o link). Exec usa caminho absoluto.
   if [[ -d "$DOTFILES_SOURCE/.local/share/applications" ]]; then

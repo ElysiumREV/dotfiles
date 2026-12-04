@@ -6,8 +6,23 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Rectangle {
+    id: bluetoothPanel
     required property var menu
-    visible: Services.BluetoothControl.expanded
+    // Expands from the tile instead of popping in: height grows from 0 with
+    // the content clipped, then shrinks back before hiding
+    readonly property bool open: Services.BluetoothControl.expanded
+    property real reveal: open ? 1 : 0
+    Behavior on reveal {
+        NumberAnimation {
+            duration: bluetoothPanel.open ? Config.Theme.motionDefault : Config.Theme.motionExit
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: bluetoothPanel.open ? Config.Theme.curveSpatialDefault : Config.Theme.curveExit
+        }
+    }
+    visible: reveal > 0
+    clip: true
+    opacity: Math.min(1, reveal * 1.5)
+    Layout.preferredHeight: Math.max(0, bluetoothColumn.implicitHeight + 20) * reveal
     Layout.fillWidth: true
     implicitHeight: bluetoothColumn.implicitHeight + 20
     radius: Config.Theme.radiusControl

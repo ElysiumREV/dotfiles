@@ -12,6 +12,8 @@ Scope {
     readonly property int percentage: brightness?.percentage ?? 0
 
     property bool shouldShowOsd: false
+    // Keeps the window alive while the card plays its exit
+    property bool windowActive: false
     property int lastPercentage: percentage
     property bool startupComplete: false
 
@@ -32,6 +34,7 @@ Scope {
         if (!startupComplete) return;
         if (percentage !== lastPercentage) {
             root.shouldShowOsd = true;
+            root.windowActive = true;
             hideTimer.restart();
             lastPercentage = percentage;
         }
@@ -48,7 +51,7 @@ Scope {
     ) ?? Quickshell.screens[0] ?? null
 
     LazyLoader {
-        active: root.shouldShowOsd
+        active: root.windowActive
 
         PanelWindow {
             // Shown on the monitor that has focus, like the notification popups.
@@ -69,6 +72,8 @@ Scope {
                 iconName: root.icon
                 value: root.percentage + "%"
                 progress: root.percentage / 100
+                shown: root.shouldShowOsd
+                onExitFinished: root.windowActive = false
             }
         }
     }

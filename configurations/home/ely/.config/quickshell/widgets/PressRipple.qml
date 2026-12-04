@@ -13,8 +13,10 @@ MaterialImpl.Ripple {
     visible: Config.Theme.pressRipple
     clipRadius: parent.radius
     anchor: control
-    pressed: control.down ?? control.pressed ?? false
-    // `active` also paints a flat state layer while pressed (M3 pressed state)
-    active: pressed
+    readonly property bool controlDown: control.down ?? control.pressed ?? false
+    pressed: controlDown
+    // `active` also paints a flat state layer while pressed (M3 pressed state).
+    // Bound to controlDown: Ripple's own `pressed` has no change signal.
+    active: controlDown
     color: Config.Theme.alpha(Config.Theme.colFg, 0.12)
 }

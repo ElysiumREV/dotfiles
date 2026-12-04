@@ -23,10 +23,13 @@ Scope {
     function showOsd() {
         if (!startupComplete) return
         shouldShowOsd = true
+        windowActive = true
         hideTimer.restart()
     }
 
     property bool shouldShowOsd: false
+    // Keeps the window alive while the card plays its exit
+    property bool windowActive: false
     property bool startupComplete: false
 
     Timer {
@@ -54,7 +57,7 @@ Scope {
     ) ?? Quickshell.screens[0] ?? null
 
     LazyLoader {
-        active: root.shouldShowOsd
+        active: root.windowActive
 
         PanelWindow {
             // Shown on the monitor that has focus, like the notification popups.
@@ -76,6 +79,8 @@ Scope {
                 value: root.muted ? "Muted" : root.percentage + "%"
                 progress: root.percentage / 100
                 muted: root.muted
+                shown: root.shouldShowOsd
+                onExitFinished: root.windowActive = false
             }
         }
     }

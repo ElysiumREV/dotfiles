@@ -10,6 +10,34 @@ Rectangle {
     required property string value
     property real progress: 0
     property bool muted: false
+    // false plays the exit; exitFinished() then lets the owner drop the window
+    property bool shown: true
+    signal exitFinished()
+
+    // Starts hidden and reveals itself once created, so it also animates in
+    property bool revealed: false
+    readonly property bool onScreen: revealed && shown
+    Component.onCompleted: revealed = true
+
+    // Scale without overshoot: the window is exactly the card's size, so
+    // anything above 1 would be cut at its edges
+    opacity: onScreen ? 1 : 0
+    scale: onScreen ? 1 : 0.88
+    Behavior on opacity {
+        NumberAnimation {
+            duration: root.onScreen ? Config.Theme.motionFast : Config.Theme.motionExit
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.onScreen ? Config.Theme.curveEnter : Config.Theme.curveExit
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: root.onScreen ? Config.Theme.motionEnter : Config.Theme.motionExit
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.onScreen ? Config.Theme.curveEnter : Config.Theme.curveExit
+        }
+    }
+    onOpacityChanged: if (opacity === 0 && revealed && !shown) exitFinished()
 
     radius: Config.Theme.radiusOsd
     color: Config.Theme.colOsdBg

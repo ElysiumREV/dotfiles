@@ -29,7 +29,21 @@ Rectangle {
     function focusPassword() {
         wifiPasswordField.forceActiveFocus();
     }
-    visible: Services.WifiControl.expanded || Services.WifiControl.showPassword
+    // Expands from the tile instead of popping in: height grows from 0 with
+    // the content clipped, then shrinks back before hiding
+    readonly property bool open: Services.WifiControl.expanded || Services.WifiControl.showPassword
+    property real reveal: open ? 1 : 0
+    Behavior on reveal {
+        NumberAnimation {
+            duration: wifiPanel.open ? Config.Theme.motionDefault : Config.Theme.motionExit
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: wifiPanel.open ? Config.Theme.curveSpatialDefault : Config.Theme.curveExit
+        }
+    }
+    visible: reveal > 0
+    clip: true
+    opacity: Math.min(1, reveal * 1.5)
+    Layout.preferredHeight: Math.max(0, wifiColumn.implicitHeight + 20) * reveal
     Layout.fillWidth: true
     implicitHeight: wifiColumn.implicitHeight + 20
     radius: Config.Theme.radiusControl

@@ -824,71 +824,158 @@ PanelWindow {
                 }
             }
 
-            RowLayout {
+            // Tab row with one indicator that slides to the selected tab (M3 tabs)
+            Item {
                 Layout.fillWidth: true
-                spacing: Config.Theme.spaceXs
-                Widgets.SegmentedTabButton {
-                    Layout.fillWidth: true
-                    Accessible.name: "Notifications"
-                    text: root.compactWidth ? "" : "Alerts"
-                    iconName: "notifications"
-                    selected: root.activeTab === "notifications"
-                    ToolTip.text: "Alerts"
-                    ToolTip.visible: root.compactWidth && hovered
-                    onClicked: root.activeTab = "notifications"
+                implicitHeight: tabRow.implicitHeight
+
+                RowLayout {
+                    id: tabRow
+                    width: parent.width
+                    spacing: Config.Theme.spaceXs
+                    Widgets.SegmentedTabButton {
+                        id: tabAlerts
+                        Layout.fillWidth: true
+                        // Equal widths that ignore the label: the selected tab's
+                        // heavier text must not re-layout the row mid-slide
+                        Layout.preferredWidth: 1
+                        showIndicator: false
+                        Accessible.name: "Notifications"
+                        text: root.compactWidth ? "" : "Alerts"
+                        iconName: "notifications"
+                        selected: root.activeTab === "notifications"
+                        ToolTip.text: "Alerts"
+                        ToolTip.visible: root.compactWidth && hovered
+                        onClicked: root.activeTab = "notifications"
+                    }
+
+                    Widgets.SegmentedTabButton {
+                        id: tabMixer
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        showIndicator: false
+                        Accessible.name: "Volume mixer"
+                        text: root.compactWidth ? "" : "Mixer"
+                        iconName: "volume_up"
+                        selected: root.activeTab === "volume"
+                        ToolTip.text: "Mixer"
+                        ToolTip.visible: root.compactWidth && hovered
+                        onClicked: root.activeTab = "volume"
+                    }
+
+                    Widgets.SegmentedTabButton {
+                        id: tabBattery
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        showIndicator: false
+                        Accessible.name: "Battery info and power profile"
+                        text: root.compactWidth ? "" : "Battery"
+                        iconName: "battery_full"
+                        selected: root.activeTab === "battery"
+                        ToolTip.text: "Battery"
+                        ToolTip.visible: root.compactWidth && hovered
+                        onClicked: root.activeTab = "battery"
+                    }
+
+                    Widgets.SegmentedTabButton {
+                        id: tabShortcuts
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        showIndicator: false
+                        Accessible.name: "Quick shortcuts"
+                        text: root.compactWidth ? "" : "Shortcuts"
+                        iconName: "bolt"
+                        selected: root.activeTab === "shortcuts"
+                        ToolTip.text: "Shortcuts"
+                        ToolTip.visible: root.compactWidth && hovered
+                        onClicked: root.activeTab = "shortcuts"
+                    }
+
+                    Widgets.IconButton {
+                        id: tabSettings
+                        Accessible.name: "Quickshell settings"
+                        iconName: "settings"
+                        selected: root.activeTab === "settings"
+                        ToolTip.text: Accessible.name
+                        ToolTip.visible: hovered
+                        onClicked: root.activeTab = "settings"
+                    }
+
                 }
 
-                Widgets.SegmentedTabButton {
-                    Layout.fillWidth: true
-                    Accessible.name: "Volume mixer"
-                    text: root.compactWidth ? "" : "Mixer"
-                    iconName: "volume_up"
-                    selected: root.activeTab === "volume"
-                    ToolTip.text: "Mixer"
-                    ToolTip.visible: root.compactWidth && hovered
-                    onClicked: root.activeTab = "volume"
-                }
+                Rectangle {
+                    id: tabIndicator
+                    readonly property Item target: ({
+                        notifications: tabAlerts, volume: tabMixer, battery: tabBattery,
+                        shortcuts: tabShortcuts, settings: tabSettings
+                    })[root.activeTab] ?? null
+                    visible: target !== null
+                    width: target ? target.width * 0.58 : 0
+                    height: 2
+                    x: target ? target.x + (target.width - width) / 2 : 0
+                    y: tabRow.height - height
+                    radius: Config.Theme.scaledRadius(1)
+                    color: Config.Theme.colHighlight
 
-                Widgets.SegmentedTabButton {
-                    Layout.fillWidth: true
-                    Accessible.name: "Battery info and power profile"
-                    text: root.compactWidth ? "" : "Battery"
-                    iconName: "battery_full"
-                    selected: root.activeTab === "battery"
-                    ToolTip.text: "Battery"
-                    ToolTip.visible: root.compactWidth && hovered
-                    onClicked: root.activeTab = "battery"
+                    // A touch slower than the base fast motion, so the slide reads
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: Math.round(Config.Theme.motionFast * 1.3)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: Math.round(Config.Theme.motionFast * 1.3)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
                 }
-
-                Widgets.SegmentedTabButton {
-                    Layout.fillWidth: true
-                    Accessible.name: "Quick shortcuts"
-                    text: root.compactWidth ? "" : "Shortcuts"
-                    iconName: "bolt"
-                    selected: root.activeTab === "shortcuts"
-                    ToolTip.text: "Shortcuts"
-                    ToolTip.visible: root.compactWidth && hovered
-                    onClicked: root.activeTab = "shortcuts"
-                }
-
-                Widgets.IconButton {
-                    Accessible.name: "Quickshell settings"
-                    iconName: "settings"
-                    selected: root.activeTab === "settings"
-                    ToolTip.text: Accessible.name
-                    ToolTip.visible: hovered
-                    onClicked: root.activeTab = "settings"
-                }
-
             }
 
             StackLayout {
+                id: tabPages
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex: root.activeTab === "volume" ? 1
                     : root.activeTab === "battery" ? 2
                     : root.activeTab === "shortcuts" ? 3
                     : root.activeTab === "settings" ? 4 : 0
+
+                // The incoming page fades in and slides from the side of the tab
+                // that was clicked (tabs to the right come from the right). Same
+                // duration and curve as the tab indicator, so both land together.
+                property int shownIndex: currentIndex
+                transform: Translate { id: pageShift }
+                onCurrentIndexChanged: {
+                    const direction = currentIndex > shownIndex ? 1 : -1;
+                    shownIndex = currentIndex;
+                    pageShiftAnimation.from = 24 * direction;
+                    pageEnter.restart();
+                }
+                ParallelAnimation {
+                    id: pageEnter
+                    NumberAnimation {
+                        id: pageShiftAnimation
+                        target: pageShift
+                        property: "x"
+                        to: 0
+                        duration: Math.round(Config.Theme.motionFast * 1.3)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveEnter
+                    }
+                    NumberAnimation {
+                        target: tabPages
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Config.Theme.motionFast
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveEnter
+                    }
+                }
 
                 NotificationHistory {
                     Layout.fillWidth: true

@@ -12,6 +12,8 @@ Button {
 
     property string iconName: ""
     property bool selected: false
+    // Off when the row draws one shared indicator that slides between tabs
+    property bool showIndicator: true
 
     implicitHeight: 38
 
@@ -59,7 +61,7 @@ Button {
                 : "transparent")
 
         Rectangle {
-            visible: root.selected
+            visible: root.selected && root.showIndicator
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width * 0.58

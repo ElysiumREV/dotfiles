@@ -18,6 +18,52 @@ Scope {
         screen => Hyprland.monitorFor(screen) === Hyprland.focusedMonitor
     ) ?? Quickshell.screens[0] ?? null
 
+    // Popups shown, by notification id. A ListModel updated incrementally (not
+    // a JS array) keeps the existing cards alive when another one arrives or
+    // leaves, so their timers keep running and the list can animate entries,
+    // exits and the cards moving up.
+    ListModel { id: popupModel }
+    // id -> notification object for the delegates; mutated in place on purpose
+    // (no change signal), so a card keeps its object while it animates out.
+    property var popupCache: ({})
+
+    function syncPopups() {
+        const wanted = Services.Notifications.doNotDisturb
+            ? [] : Services.Notifications.popupNotifications.slice(-5);
+        const ids = wanted.map(n => n.id);
+        for (let i = popupModel.count - 1; i >= 0; --i) {
+            if (!ids.includes(popupModel.get(i).nid))
+                popupModel.remove(i);
+        }
+        // Drop objects of removed cards. A card fading out keeps the object it
+        // already read (its binding has no reason to re-run).
+        for (const key of Object.keys(root.popupCache)) {
+            if (!ids.includes(Number(key)))
+                delete root.popupCache[key];
+        }
+        for (const n of wanted) {
+            let row = -1;
+            for (let i = 0; i < popupModel.count; ++i) {
+                if (popupModel.get(i).nid === n.id) { row = i; break; }
+            }
+            if (row < 0) {
+                root.popupCache[n.id] = n;
+                popupModel.append({ nid: n.id, rev: 0 });
+            } else if (root.popupCache[n.id] !== n) {
+                // Same id replaced by a new notification: refresh that card
+                root.popupCache[n.id] = n;
+                popupModel.setProperty(row, "rev", popupModel.get(row).rev + 1);
+            }
+        }
+    }
+
+    Connections {
+        target: Services.Notifications
+        function onPopupNotificationsChanged() { root.syncPopups(); }
+        function onDoNotDisturbChanged() { root.syncPopups(); }
+    }
+    Component.onCompleted: syncPopups()
+
     LazyLoader {
         activeAsync: !Services.Notifications.doNotDisturb
             && !Services.Notifications.centerVisible
@@ -33,7 +79,7 @@ Scope {
                 && Services.Notifications.popupNotifications.length > 0
             implicitWidth: PopupGeometry.widthForScreen(root.focusedScreen, 360, 24)
             implicitHeight: PopupGeometry.heightForScreen(
-                root.focusedScreen, popupColumn.implicitHeight, Config.Theme.barHeight + 12, 16
+                root.focusedScreen, popupList.contentHeight, Config.Theme.barHeight + 12, 16
             )
             exclusionMode: ExclusionMode.Ignore
             exclusiveZone: 0
@@ -52,28 +98,120 @@ Scope {
                 right: 16
             }
 
-            Flickable {
-                id: popupScroll
+            ListView {
+                id: popupList
                 anchors.fill: parent
                 clip: true
-                contentWidth: width
-                contentHeight: popupColumn.implicitHeight
+                spacing: Config.Theme.spaceSm
                 boundsBehavior: Flickable.StopAtBounds
                 // Popups are transient and limited to a few cards; no visible scrollbar
                 // (the wheel still scrolls if a tiny screen clips the stack).
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
+                model: popupModel
 
-                Column {
-                    id: popupColumn
-                    width: popupScroll.width
-                    spacing: Config.Theme.spaceSm
-                    Repeater {
-                        model: Services.Notifications.doNotDisturb
-                            ? [] : Services.Notifications.popupNotifications.slice(-5)
+                // New card slides in from the screen edge. The window is destroyed
+                // while there are no popups, so the first card after that arrives
+                // as the view's initial population: same entrance (a separate
+                // Transition object: one can't run for populate and add at once).
+                populate: Transition {
+                    ParallelAnimation {
+                        NumberAnimation {
+                            property: "x"
+                            from: popupList.width
+                            to: 0
+                            duration: Config.Theme.motionEnter
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveSpatialDefault
+                        }
+                        NumberAnimation {
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Config.Theme.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+                }
+                add: Transition {
+                    ParallelAnimation {
+                        NumberAnimation {
+                            property: "x"
+                            from: popupList.width
+                            to: 0
+                            duration: Config.Theme.motionEnter
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveSpatialDefault
+                        }
+                        NumberAnimation {
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Config.Theme.motionFast
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+                }
+                // Removed without its own exit (clicked, closed by the app): fade
+                remove: Transition {
+                    NumberAnimation {
+                        property: "opacity"
+                        to: 0
+                        duration: Config.Theme.motionExit
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveExit
+                    }
+                }
+                // The cards below move up into the freed space
+                displaced: Transition {
+                    NumberAnimation {
+                        property: "y"
+                        duration: Config.Theme.motionDefault
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveSpatialDefault
+                    }
+                }
 
                         delegate: Rectangle {
                             id: card
-                            required property var modelData
+                            required property var nid
+                            required property int rev
+                            // Read once per revision: stays valid while the card animates out
+                            readonly property var modelData: { rev; return root.popupCache[nid]; }
+
+
+                            // Timeout, dismiss and archive slide the card out to the
+                            // screen edge first, then tell the service.
+                            property bool leaving: false
+                            function leave(action) {
+                                if (leaving)
+                                    return;
+                                leaving = true;
+                                exitAnimation.action = action;
+                                exitAnimation.start();
+                            }
+                            ParallelAnimation {
+                                id: exitAnimation
+                                property var action: null
+                                NumberAnimation {
+                                    target: card
+                                    property: "x"
+                                    to: card.width
+                                    duration: Config.Theme.motionExit
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Config.Theme.curveExit
+                                }
+                                NumberAnimation {
+                                    target: card
+                                    property: "opacity"
+                                    to: 0
+                                    duration: Config.Theme.motionExit
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Config.Theme.curveExit
+                                }
+                                onFinished: if (action) action()
+                            }
 
                             readonly property string iconName: Services.Notifications.iconNameOf(modelData)
                             readonly property string iconSource: Services.Notifications.iconSourceOf(modelData)
@@ -83,7 +221,7 @@ Scope {
                                 : modelData.expireTimeout < 0
                                     ? Math.max(1, Math.min(10, Config.Preferences.notifications.defaultTimeoutSeconds)) * 1000
                                     : Math.max(1, Math.round(modelData.expireTimeout))
-                            width: popupColumn.width
+                            width: popupList.width
                             implicitHeight: cardContent.implicitHeight + 24
                             radius: Config.Theme.radiusCard
                             color: cardHover.hovered
@@ -106,7 +244,7 @@ Scope {
                                 // state: it can briefly report false while being created or
                                 // reconfigured, which would pause the timeout indefinitely.
                                 running: card.timeoutMs > 0 && !cardHover.hovered
-                                onTriggered: Services.Notifications.expirePopup(modelData.id)
+                                onTriggered: card.leave(() => Services.Notifications.expirePopup(card.nid))
                             }
 
                             HoverHandler {
@@ -122,9 +260,9 @@ Scope {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: mouse => {
                                     if (mouse.button === Qt.LeftButton)
-                                        Services.Notifications.activate(modelData.id);
+                                        Services.Notifications.activate(card.nid);
                                     else
-                                        Services.Notifications.dismiss(modelData.id);
+                                        card.leave(() => Services.Notifications.dismiss(card.nid));
                                 }
                             }
 
@@ -198,7 +336,7 @@ Scope {
                                         implicitWidth: Config.Theme.controlMinSize
                                         implicitHeight: Config.Theme.controlMinSize
                                         Accessible.name: "Archive notification from " + (modelData.appName || "Notification")
-                                        onClicked: Services.Notifications.archive(modelData.id)
+                                        onClicked: card.leave(() => Services.Notifications.archive(card.nid))
                                     }
                                 }
 
@@ -268,8 +406,6 @@ Scope {
                                 }
                             }
                         }
-                    }
-                }
             }
         }
     }

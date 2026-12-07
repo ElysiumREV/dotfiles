@@ -117,15 +117,30 @@ Item {
         }
 
         // Volume indicator (when non-zero)
-        Text {
+        RowLayout {
             Layout.alignment: Qt.AlignVCenter
-            text: media.volume > 0 ? " " + media.volume + "%" : ""
-            font.family: Config.Theme.fontFamily
-            font.weight: Config.Theme.fontWeight
-            font.pixelSize: Config.Theme.fontSizeSmall
-            color: Config.Theme.colMuted
-            visible: media.connected && media.volumeSupported
-            verticalAlignment: Text.AlignVCenter
+            Layout.leftMargin: 2
+            spacing: Config.Theme.moduleTightSpacing
+            visible: media.connected && media.volumeSupported && media.volume > 0
+
+            Text {
+                Layout.alignment: Qt.AlignVCenter
+                text: Config.Icons.glyph(media.volume < 35 ? "volume_down" : "volume_up")
+                font.family: Config.Icons.familyFor(text)
+                font.pixelSize: Config.Theme.iconSizeXs
+                color: Config.Theme.colMuted
+                verticalAlignment: Text.AlignVCenter
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignVCenter
+                text: media.volume + "%"
+                font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
+                font.pixelSize: Config.Theme.fontSizeSmall
+                color: Config.Theme.colMuted
+                verticalAlignment: Text.AlignVCenter
+            }
         }
 
         // Music icon

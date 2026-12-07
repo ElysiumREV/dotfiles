@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
 # ============================================================
 # Dotfiles Installer
@@ -61,6 +61,21 @@ WARNINGS=()
 
 GPU_VENDOR="unknown"
 PACMAN_DB_SYNCED=0
+
+TEMP_PATHS=()
+
+cleanup_temp_paths() {
+  local path
+  for path in "${TEMP_PATHS[@]}"; do
+    [[ -n "$path" ]] && rm -rf -- "$path"
+  done
+}
+
+register_temp() {
+  TEMP_PATHS+=("$1")
+}
+
+trap cleanup_temp_paths EXIT
 
 # ------------------------------------------------------------
 # Verificação da distribuição
@@ -262,6 +277,7 @@ PACMAN_APPS=(
   kate
   zed
   qbittorrent
+  syncthing
   bitwarden
   partitionmanager
   discord
@@ -342,9 +358,10 @@ enable_multilib() {
     die "A seção [multilib] não foi encontrada em /etc/pacman.conf."
   fi
 
-  sudo sed -i \
-    -e '/^[[:space:]]*#\[multilib\][[:space:]]*$/s/^#//' \
-    -e '/^[[:space:]]*#Include[[:space:]]*=[[:space:]]*\/etc\/pacman\.d\/mirrorlist[[:space:]]*$/s/^#//' \
+  # Descomenta apenas #[multilib] e a linha #Include imediatamente seguinte,
+  # sem tocar em #[core-testing], #[extra-testing] ou #[multilib-testing].
+  sudo sed -i -E \
+    '/^[[:space:]]*#\[multilib\][[:space:]]*$/ { s/^[[:space:]]*#//; n; s/^[[:space:]]*#(Include[[:space:]]*=)/\1/; }' \
     /etc/pacman.conf
 
   success "Multilib habilitado."
@@ -392,6 +409,7 @@ install_paru() {
 
   local tmp
   tmp=$(mktemp -d)
+  register_temp "$tmp"
 
   git clone https://aur.archlinux.org/paru.git "$tmp/paru"
 
@@ -617,7 +635,7 @@ install_pywalfox() {
     return 0
   fi
 
-  if pipx list --short 2>/dev/null | awk '{print $1}' | grep -qx pywalfox; then
+  if awk '$1 == "pywalfox" { found = 1 } END { exit !found }' < <(pipx list --short 2>/dev/null || true); then
     success "Pywalfox já está instalado."
   elif ! pipx install pywalfox; then
     warn "Falha ao instalar o Pywalfox com pipx."
@@ -680,9 +698,9 @@ detect_gpu() {
   echo
 
   # AMD tem prioridade quando o sistema também possui uma GPU NVIDIA.
-  if echo "$gpu_info" | grep -qiE 'AMD|ATI'; then
+  if grep -qiE 'AMD|ATI' <<<"$gpu_info"; then
     GPU_VENDOR="amd"
-  elif echo "$gpu_info" | grep -qi 'NVIDIA'; then
+  elif grep -qi 'NVIDIA' <<<"$gpu_info"; then
     GPU_VENDOR="nvidia"
   else
     GPU_VENDOR="unknown"
@@ -735,6 +753,7 @@ install_gpu_drivers() {
 
 install_ly_if_needed() {
   local current_dm_service=""
+  local other_dm=0
 
   if [[ -L /etc/systemd/system/display-manager.service ]]; then
     current_dm_service=$(
@@ -742,42 +761,90 @@ install_ly_if_needed() {
         "$(readlink -f /etc/systemd/system/display-manager.service)" \
         .service
     )
+    if [[ -n "$current_dm_service" && "$current_dm_service" != "ly" && "$current_dm_service" != ly@* ]]; then
+      other_dm=1
+    fi
+  fi
+
+  local getty_tty1_enabled=0
+  if systemctl is-enabled --quiet getty@tty1.service 2>/dev/null; then
+    getty_tty1_enabled=1
+  fi
+
+  if pacman -Qq ly &>/dev/null \
+    && systemctl is-enabled --quiet ly@tty1.service 2>/dev/null \
+    && ((other_dm == 0 && getty_tty1_enabled == 0)); then
+    success "Ly já está instalado e habilitado (ly@tty1.service)."
+    return 0
   fi
 
   # Instala o Ly antes de mexer no DM atual: se a instalação falhar,
   # o sistema continua com o login que já funcionava.
-  info "Instalando Ly..."
-  # Tenta o repositório oficial primeiro; cai para o AUR se necessário.
-  if ! sudo pacman -S --noconfirm --needed ly 2>/dev/null; then
-    install_paru
-    if ! paru -S --noconfirm --needed ly; then
-      die "Falha ao instalar o Ly. Nenhuma alteração foi feita no display manager atual."
+  if ! pacman -Qq ly &>/dev/null; then
+    info "Instalando Ly..."
+    # Tenta o repositório oficial primeiro; cai para o AUR se necessário.
+    if ! sudo pacman -S --noconfirm --needed ly 2>/dev/null; then
+      install_paru
+      if ! paru -S --noconfirm --needed ly; then
+        die "Falha ao instalar o Ly. Nenhuma alteração foi feita no display manager atual."
+      fi
     fi
   fi
 
   # Só depois do Ly instalado desabilita o DM anterior.
-  if [[ -n "$current_dm_service" && "$current_dm_service" != "ly" ]]; then
+  if ((other_dm == 1)); then
     info "Display manager atual detectado: $current_dm_service"
     warn "Desabilitando o display manager atual ($current_dm_service) para os próximos boots..."
     # Sem --now: o usuário pode estar nessa sessão.
     sudo systemctl disable "${current_dm_service}.service" || true
   fi
 
-  info "Habilitando Ly..."
+  # ly@tty1.service declara Conflicts=getty@tty1.service.
+  # Desabilita só o tty1; os demais TTYs (tty2..tty6) continuam acessíveis.
+  if ((getty_tty1_enabled == 1)); then
+    info "Desabilitando getty@tty1.service (sem --now)..."
+    sudo systemctl disable getty@tty1.service || true
+  fi
+
+  info "Habilitando Ly em tty1..."
   sudo systemctl enable ly@tty1.service
 
-  success "Troca de Display Manager concluída, pode desinstalar o outro."
+  if ((other_dm == 1)); then
+    success "Ly habilitado em tty1 ($current_dm_service desabilitado; já pode desinstalá-lo)."
+  else
+    success "Ly habilitado em tty1."
+  fi
 }
 
 # ============================================================
 # DOTFILES
 # ============================================================
 
+MAX_DOTFILES_BACKUPS=5
+BACKUP_RUN_DIR=""
+BACKUP_RUN_COUNT=0
+
+# Retorna 0 (verdadeiro) se origem e destino diferem (conteúdo, tipo ou alvo de symlink).
+files_differ() {
+  local src="$1"
+  local dst="$2"
+
+  if [[ -L "$src" || -L "$dst" ]]; then
+    [[ -L "$src" && -L "$dst" ]] || return 0
+    [[ "$(readlink "$src")" != "$(readlink "$dst")" ]]
+    return $?
+  fi
+
+  [[ -f "$src" && -f "$dst" ]] || return 0
+
+  ! cmp -s "$src" "$dst"
+}
+
 backup_dotfile_conflicts() {
   local source_root="$1"
   local target_root="$2"
-  local source_file relative destination backup_root="" backup_base
-  local conflict_count=0
+  local source_file relative destination backup_rel backup_base
+  local group_count=0
 
   [[ -d "$source_root" ]] || return 0
 
@@ -785,56 +852,123 @@ backup_dotfile_conflicts() {
     relative="${source_file#"$source_root"/}"
     destination="$target_root/$relative"
 
-    if [[ -e "$destination" || -L "$destination" ]]; then
-      if [[ -z "$backup_root" ]]; then
+    if [[ -e "$destination" || -L "$destination" ]] && files_differ "$source_file" "$destination"; then
+      if [[ -z "$BACKUP_RUN_DIR" ]]; then
         backup_base="$HOME/.local/share/dotfiles-backups"
         mkdir -p "$backup_base"
-        backup_root="$(mktemp -d "$backup_base/backup-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
-        info "Arquivos existentes que serão substituídos em $target_root:"
+        BACKUP_RUN_DIR="$(mktemp -d "$backup_base/backup-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
       fi
 
+      if ((group_count == 0)); then
+        info "Arquivos modificados em $target_root (salvando backup antes da cópia):"
+      fi
+
+      # Preserva o caminho relativo ao $HOME para todos os blocos caberem na mesma pasta.
+      backup_rel="${destination#"$HOME"/}"
       echo "  $relative"
-      mkdir -p "$backup_root/$(dirname "$relative")"
-      cp -a "$destination" "$backup_root/$relative"
-      conflict_count=$((conflict_count + 1))
+      mkdir -p "$BACKUP_RUN_DIR/$(dirname "$backup_rel")"
+      cp -a "$destination" "$BACKUP_RUN_DIR/$backup_rel"
+      group_count=$((group_count + 1))
+      BACKUP_RUN_COUNT=$((BACKUP_RUN_COUNT + 1))
     fi
   done < <(find "$source_root" \( -type f -o -type l \) -print0)
+}
 
-  if ((conflict_count > 0)); then
-    success "$conflict_count arquivo(s) salvo(s) em $backup_root antes da cópia."
+# Mantém apenas os $MAX_DOTFILES_BACKUPS backups mais recentes em ~/.local/share/dotfiles-backups.
+prune_old_backups() {
+  local backup_base="$HOME/.local/share/dotfiles-backups"
+  local backups=() dir removed=0
+
+  [[ -d "$backup_base" ]] || return 0
+
+  while IFS= read -r -d '' dir; do
+    backups+=("$dir")
+  done < <(find "$backup_base" -mindepth 1 -maxdepth 1 -type d -name 'backup-*' -print0 | LC_ALL=C sort -rz)
+
+  if ((${#backups[@]} > MAX_DOTFILES_BACKUPS)); then
+    local i
+    for ((i = MAX_DOTFILES_BACKUPS; i < ${#backups[@]}; i++)); do
+      rm -rf -- "${backups[i]}"
+      removed=$((removed + 1))
+    done
+    info "Limpeza de backups: $removed backup(s) antigo(s) removido(s) (mantendo os $MAX_DOTFILES_BACKUPS mais recentes)."
   fi
 }
 
 # Substitui /home/ely pelo $HOME real nos arquivos copiados
-# (quickshell/settings.json, gtk-3.0/bookmarks, etc.).
+# (quickshell/settings.json, gtk-3.0/bookmarks, atalhos .desktop, etc.).
 fix_hardcoded_paths() {
-  local source_config="$1"
-  local file relative
+  local source_dir="$1"
+  local target_dir="$2"
+  local file relative target
+  local updated=0
 
   [[ "$HOME" == "/home/ely" ]] && return 0
-
-  info "Ajustando caminhos /home/ely para $HOME..."
+  [[ -d "$source_dir" && -d "$target_dir" ]] || return 0
 
   while IFS= read -r -d '' file; do
-    relative="${file#"$source_config"/}"
-    sed -i "s|/home/ely|$HOME|g" "$HOME/.config/$relative"
-  done < <(grep -rlIZ '/home/ely' "$source_config" || true)
+    relative="${file#"$source_dir"/}"
+    target="$target_dir/$relative"
+    # Nunca roda sed -i em symlink (isso substituiria o link por arquivo comum).
+    [[ -L "$target" || ! -f "$target" ]] && continue
+    sed -i "s|/home/ely|$HOME|g" "$target"
+    updated=$((updated + 1))
+  done < <(grep -rlIZ '/home/ely' "$source_dir" 2>/dev/null || true)
 
-  success "Caminhos ajustados."
+  if ((updated > 0)); then
+    success "Caminhos /home/ely ajustados para $HOME em $target_dir ($updated arquivo(s))."
+  fi
 }
 
 copy_dotfiles() {
   info "Copiando dotfiles..."
 
   local DOTFILES_SOURCE="$DOTFILES_DIR/configurations/home/ely"
+  BACKUP_RUN_DIR=""
+  BACKUP_RUN_COUNT=0
 
   # .config
   if [[ -d "$DOTFILES_SOURCE/.config" ]]; then
     mkdir -p "$HOME/.config"
+
+    # Guarda o settings.json local antes da cópia para preservar preferências
+    # da máquina (dark/light, estilo material/terminal, barras, etc.).
+    local local_qs_settings=""
+    if [[ -f "$HOME/.config/quickshell/settings.json" ]]; then
+      local_qs_settings=$(mktemp)
+      register_temp "$local_qs_settings"
+      cp "$HOME/.config/quickshell/settings.json" "$local_qs_settings"
+    fi
+
     backup_dotfile_conflicts "$DOTFILES_SOURCE/.config" "$HOME/.config"
 
-    cp -r "$DOTFILES_SOURCE/.config/." "$HOME/.config/"
-    fix_hardcoded_paths "$DOTFILES_SOURCE/.config"
+    cp -a --remove-destination "$DOTFILES_SOURCE/.config/." "$HOME/.config/"
+    fix_hardcoded_paths "$DOTFILES_SOURCE/.config" "$HOME/.config"
+
+    if [[ -n "$local_qs_settings" ]]; then
+      local dst_qs_settings="$HOME/.config/quickshell/settings.json"
+      if [[ -f "$dst_qs_settings" ]] && command -v jq >/dev/null 2>&1; then
+        if jq -e 'type == "object"' "$local_qs_settings" >/dev/null 2>&1; then
+          local merged_qs_settings
+          merged_qs_settings=$(mktemp)
+          register_temp "$merged_qs_settings"
+          if jq --indent 4 -s '.[0] * .[1]' "$dst_qs_settings" "$local_qs_settings" >"$merged_qs_settings"; then
+            mv "$merged_qs_settings" "$dst_qs_settings"
+            success "Preferências locais do Quickshell preservadas (merge com padrões do repo)."
+          else
+            rm -f "$merged_qs_settings"
+            cp "$local_qs_settings" "$dst_qs_settings"
+            warn "Merge de settings.json falhou; versão local mantida."
+          fi
+        else
+          warn "settings.json local inválido; usando o padrão do repositório (cópia salva no backup)."
+        fi
+      else
+        cp "$local_qs_settings" "$dst_qs_settings"
+        success "Preferências locais do Quickshell preservadas."
+      fi
+      rm -f "$local_qs_settings"
+    fi
 
     success ".config copiado para $HOME."
   else
@@ -846,7 +980,7 @@ copy_dotfiles() {
     mkdir -p "$HOME/.local/share/icons"
     backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/share/icons" "$HOME/.local/share/icons"
 
-    cp -r "$DOTFILES_SOURCE/.local/share/icons/." "$HOME/.local/share/icons/"
+    cp -a --remove-destination "$DOTFILES_SOURCE/.local/share/icons/." "$HOME/.local/share/icons/"
 
     success "Temas de cursor copiados."
   else
@@ -857,7 +991,9 @@ copy_dotfiles() {
   # em github.com/anomalyco/openmono; só os estilos usados, para não inchar o repo)
   if [[ -d "$DOTFILES_SOURCE/.local/share/fonts" ]]; then
     mkdir -p "$HOME/.local/share/fonts"
-    cp -r "$DOTFILES_SOURCE/.local/share/fonts/." "$HOME/.local/share/fonts/"
+    backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/share/fonts" "$HOME/.local/share/fonts"
+
+    cp -a --remove-destination "$DOTFILES_SOURCE/.local/share/fonts/." "$HOME/.local/share/fonts/"
     fc-cache -f "$HOME/.local/share/fonts" >/dev/null 2>&1 || true
     success "Fontes locais copiadas."
   fi
@@ -866,13 +1002,10 @@ copy_dotfiles() {
   # pergunta qual navegador abre o link). Exec usa caminho absoluto.
   if [[ -d "$DOTFILES_SOURCE/.local/share/applications" ]]; then
     mkdir -p "$HOME/.local/share/applications"
-    cp -r "$DOTFILES_SOURCE/.local/share/applications/." "$HOME/.local/share/applications/"
-    if [[ "$HOME" != "/home/ely" ]]; then
-      grep -rlZ '/home/ely' "$DOTFILES_SOURCE/.local/share/applications" 2>/dev/null |
-        while IFS= read -r -d '' file; do
-          sed -i "s|/home/ely|$HOME|g" "$HOME/.local/share/applications/${file##*/}"
-        done
-    fi
+    backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/share/applications" "$HOME/.local/share/applications"
+
+    cp -a --remove-destination "$DOTFILES_SOURCE/.local/share/applications/." "$HOME/.local/share/applications/"
+    fix_hardcoded_paths "$DOTFILES_SOURCE/.local/share/applications" "$HOME/.local/share/applications"
     update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
     success "Atalhos .desktop copiados."
   fi
@@ -883,7 +1016,7 @@ copy_dotfiles() {
     mkdir -p "$HOME/.local/state"
     backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/state" "$HOME/.local/state"
 
-    cp -r "$DOTFILES_SOURCE/.local/state/." "$HOME/.local/state/"
+    cp -a --remove-destination "$DOTFILES_SOURCE/.local/state/." "$HOME/.local/state/"
 
     success "Estado de apps copiado."
   fi
@@ -893,56 +1026,96 @@ copy_dotfiles() {
     mkdir -p "$HOME/Pictures"
     backup_dotfile_conflicts "$DOTFILES_SOURCE/Pictures" "$HOME/Pictures"
 
-    cp -r "$DOTFILES_SOURCE/Pictures/." "$HOME/Pictures/"
+    cp -a --remove-destination "$DOTFILES_SOURCE/Pictures/." "$HOME/Pictures/"
 
     success "Pictures copiado."
   else
     warn "Pictures não encontrado."
   fi
+
+  if [[ -d "$DOTFILES_SOURCE/.config/systemd/user" ]]; then
+    systemctl --user daemon-reload 2>/dev/null || true
+  fi
+
+  if ((BACKUP_RUN_COUNT > 0)); then
+    success "$BACKUP_RUN_COUNT arquivo(s) salvo(s) em $BACKUP_RUN_DIR antes da cópia."
+  fi
+
+  prune_old_backups
 }
 
-# Gera as cores pela primeira vez com o wallpaper inicial, para o primeiro
-# boot já ter o tema. O apply_colors.sh do Quickshell cria o
-# .current-wallpaper.png, roda o matugen e dispara os hooks (kitty, gtk, kde...).
+# Lê uma chave de .theme em ~/.config/quickshell/settings.json (ex.: mode, style).
+read_quickshell_theme_value() {
+  local key="$1"
+  local settings_file="$HOME/.config/quickshell/settings.json"
+  local value=""
+
+  [[ -f "$settings_file" ]] || return 0
+
+  if command -v jq >/dev/null 2>&1; then
+    value=$(jq -r --arg key "$key" '.theme[$key] // empty' "$settings_file" 2>/dev/null || true)
+  else
+    value=$(grep -oE "\"$key\"[[:space:]]*:[[:space:]]*\"[^\"]+\"" "$settings_file" 2>/dev/null |
+      sed -E 's/.*"([^"]+)"$/\1/' | head -1 || true)
+  fi
+
+  printf '%s' "$value"
+}
+
+# Gera as cores pela primeira vez com o wallpaper inicial (ou regenera a partir
+# do wallpaper em uso em re-execuções) e reaplica o estilo visual salvo.
 seed_wallpaper() {
   local wall_dir="$HOME/Pictures/Wallpapers"
   local current="$wall_dir/.current-wallpaper.png"
   local seed="$wall_dir/wallhaven-pomle9.jpg"
   local apply_colors="$HOME/.config/quickshell/scripts/apply_colors.sh"
+  local apply_style="$HOME/.config/quickshell/scripts/apply_style.sh"
+  local state_style_file="$HOME/.local/state/quickshell/style"
+  local mode style
 
-  # Re-run on a configured machine: copy_dotfiles just restored the generated
-  # color files (backup.exclude) from the repo, so regenerate them from the
-  # wallpaper already in use instead of keeping the old committed palette.
+  mode="$(read_quickshell_theme_value mode)"
+  [[ "$mode" == "dark" || "$mode" == "light" ]] || mode="dark"
+
+  style="$(read_quickshell_theme_value style)"
+  if [[ -z "$style" && -f "$state_style_file" ]]; then
+    style="$(tr -d '[:space:]' <"$state_style_file")"
+  fi
+  style="${style:-material}"
+
+  # Re-run em máquina já configurada: copy_dotfiles restaurou os arquivos de
+  # cor (backup.exclude) do repo, então regenera a partir do wallpaper em uso
+  # mantendo o modo (dark/light) salvo na máquina.
   if [[ -f "$current" ]]; then
     if [[ -x "$apply_colors" ]]; then
-      info "Regenerando cores a partir do wallpaper atual..."
-      local mode
-      # dark/light saved by Quickshell ("theme": {"mode": ...}); default dark
-      mode=$(grep -oE '"mode": *"(dark|light)"' "$HOME/.config/quickshell/settings.json" 2>/dev/null |
-        grep -oE 'dark|light' | head -1)
-      "$apply_colors" "$current" "${mode:-dark}" >/dev/null ||
+      info "Regenerando cores a partir do wallpaper atual (modo: $mode)..."
+      "$apply_colors" "$current" "$mode" >/dev/null ||
         WARNINGS+=("apply_colors.sh falhou; troque o wallpaper pelo Quickshell (SUPER+W).")
     fi
     success "Wallpaper atual já existe."
-    return 0
-  fi
-
-  if [[ ! -f "$seed" ]]; then
+  elif [[ ! -f "$seed" ]]; then
     warn "Wallpaper inicial não encontrado: $seed"
-    return 0
-  fi
-
-  if [[ ! -x "$apply_colors" ]]; then
+  elif [[ ! -x "$apply_colors" ]]; then
     warn "apply_colors.sh não encontrado em $apply_colors."
     WARNINGS+=("Cores iniciais não geradas. Escolha um wallpaper pelo Quickshell (SUPER+W).")
-    return 0
+  else
+    info "Gerando cores iniciais com o wallpaper padrão (modo: $mode)..."
+    if "$apply_colors" "$seed" "$mode"; then
+      success "Cores geradas."
+    else
+      WARNINGS+=("apply_colors.sh terminou com erro; confira se o matugen está instalado.")
+    fi
   fi
 
-  info "Gerando cores iniciais com o wallpaper padrão..."
-  if "$apply_colors" "$seed"; then
-    success "Cores geradas."
-  else
-    WARNINGS+=("apply_colors.sh terminou com erro; confira se o matugen está instalado.")
+  # Reaplica o estilo visual salvo (material/terminal) para restaurar os
+  # symlinks de Kitty, Hyprlock, Vencord e linhas gerenciadas do Zed que
+  # copy_dotfiles acabou de trazer do repo.
+  if [[ -x "$apply_style" ]]; then
+    info "Aplicando estilo visual ($style)..."
+    if "$apply_style" "$style" >/dev/null; then
+      success "Estilo '$style' aplicado."
+    else
+      WARNINGS+=("apply_style.sh falhou ao aplicar o estilo '$style'.")
+    fi
   fi
 }
 
@@ -966,6 +1139,7 @@ setup_neovim() {
 
   local log lock="$config_dir/lazy-lock.json" lock_backup=""
   log=$(mktemp)
+  register_temp "$log"
 
   # Na primeira abertura o lazy instala os plugins que faltam na versão mais
   # nova e reescreve o lazy-lock.json; um restore depois disso só confirma as
@@ -973,6 +1147,7 @@ setup_neovim() {
   # devolve o lock e aí o restore volta tudo para as versões fixadas.
   if [[ -f "$lock" ]]; then
     lock_backup=$(mktemp)
+    register_temp "$lock_backup"
     cp "$lock" "$lock_backup"
   fi
 

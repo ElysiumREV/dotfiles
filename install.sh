@@ -126,249 +126,14 @@ check_distro() {
 }
 
 # ============================================================
-# PACOTES (pacman)
-#
-# Organizados por função. PACMAN_PKGS = o que as configs
-# precisam para funcionar. PACMAN_APPS = apps do dia a dia
-# que entram na instalação padrão.
+# PACOTES (carregados de packages.sh)
 # ============================================================
 
-PKGS_BASE=(
-  git
-  base-devel
-  curl
-  pciutils
-  flatpak
-  xdg-user-dirs
-  gvfs
-  gvfs-mtp
-  gnome-keyring
-  fish
-  starship
-  neovim
-  vim
-  kitty
-  fastfetch
-  btop
-  eza
-  zip
-  unzip
-  unrar
-  7zip
-  python
-  python-pipx
-  fuse3
-  fuse2
-  uwsm
-)
-
-# Sessão Hyprland e componentes chamados pelas configs
-PKGS_SESSION=(
-  hyprland
-  quickshell
-  hypridle
-  hyprlock
-  hyprsunset
-  hyprpicker
-  hyprpolkitagent
-  hyprshutdown
-  awww
-  matugen
-  udiskie
-  brightnessctl
-  grim
-  imagemagick
-  wl-clipboard
-  cliphist
-  hyprshot
-  gpu-screen-recorder
-  playerctl
-  libnotify
-)
-
-# Serviços de sistema que o Quickshell consulta
-PKGS_SYSTEM=(
-  networkmanager
-  wpa_supplicant
-  network-manager-applet
-  bluez
-  bluez-utils
-  blueman
-  upower
-  power-profiles-daemon
-  udisks2
-  ufw
-  cups
-  cups-pk-helper
-  nss-mdns
-  system-config-printer
-  android-tools
-  unixodbc
-)
-
-# Áudio. noise-suppression-for-voice fornece o librnnoise_ladspa.so
-# exigido por pipewire.conf.d/99-input-denoising.conf
-PKGS_AUDIO=(
-  pipewire
-  pipewire-pulse
-  pipewire-alsa
-  wireplumber
-  rtkit
-  gst-plugin-pipewire
-  gst-plugins-base-libs
-  pavucontrol
-  noise-suppression-for-voice
-)
-
-# Portais, Wayland para Qt e tema. O hyprland-portals.conf usa
-# hyprland + gtk (padrão) e kde (FileChooser), então os três
-# portais precisam estar instalados.
-PKGS_THEME=(
-  xdg-desktop-portal-hyprland
-  xdg-desktop-portal-gtk
-  xdg-desktop-portal-kde
-  qt5-wayland
-  qt6-wayland
-  qt5ct
-  qt6ct
-  kvantum
-  kvantum-qt5
-  adw-gtk-theme
-  nwg-look
-  papirus-icon-theme
-  kconfig # kreadconfig6: Quickshell reads the icon theme from kdeglobals at startup
-  dconf
-  gsettings-desktop-schemas
-)
-
-PKGS_FONTS=(
-  ttf-jetbrains-mono-nerd
-  ttf-iosevkaterm-nerd # terminal style: Nerd Font icons take exactly one cell
-  ttf-material-symbols-variable
-  noto-fonts
-  noto-fonts-emoji
-  noto-fonts-cjk
-  noto-fonts-extra
-  ttf-liberation
-)
-
-# Dolphin e integração (thumbnails, arquivos compactados, etc.)
-PKGS_FILES=(
-  dolphin
-  dolphin-plugins
-  ark
-  ffmpegthumbs
-  ffmpegthumbnailer
-  kdegraphics-thumbnailers
-  kio-admin
-  kde-cli-tools
-  purpose
-  kimageformats
-  libappimage # thumbnails de AppImage no Dolphin (plugin do kio-extras)
-  qt6-imageformats
-  rclone # Google Drive: ~/.config/hypr/scripts/gdrive.sh (login na primeira vez)
-  jq     # gdrive.sh
-  psmisc # fuser, usado pelo gdrive.sh
-)
-
-# Ferramentas de desenvolvimento esperadas pelo Neovim (LazyVim, Telescope,
-# Treesitter e Mason). git, curl, unzip e base-devel já vêm de PKGS_BASE.
-PKGS_DEV=(
-  ripgrep
-  fd
-  lazygit
-  tree-sitter-cli
-  nodejs
-  npm
-  shellcheck # lint dos scripts bash dos dotfiles
-)
-
-PACMAN_PKGS=(
-  "${PKGS_BASE[@]}"
-  "${PKGS_SESSION[@]}"
-  "${PKGS_SYSTEM[@]}"
-  "${PKGS_AUDIO[@]}"
-  "${PKGS_THEME[@]}"
-  "${PKGS_FONTS[@]}"
-  "${PKGS_FILES[@]}"
-  "${PKGS_DEV[@]}"
-)
-
-# Aplicativos do dia a dia (instalação padrão)
-PACMAN_APPS=(
-  firefox
-  kate
-  zed
-  qbittorrent
-  syncthing
-  bitwarden
-  partitionmanager
-  discord
-  telegram-desktop
-  mpd
-  mpv
-  vlc
-  imv
-)
-
-# Grupo opcional (pergunta antes de instalar)
-OPTIONAL_GAMING_PKGS=(
-  steam
-  gamescope
-  mangohud
-  lib32-mangohud
-  gamemode
-  lib32-gamemode
-  umu-launcher
-  protontricks
-  winetricks
-  lutris
-  goverlay
-  ocl-icd
-  lib32-ocl-icd
-  vulkan-tools
-  glfw
-  openal
-  libva
-  giflib
-  mpg123
-  alsa-plugins
-  lib32-alsa-plugins
-  lib32-libva
-  lib32-libjpeg-turbo
-  lib32-gtk3
-)
+[[ -f "$DOTFILES_DIR/packages.sh" ]] || die "Arquivo de pacotes não encontrado: $DOTFILES_DIR/packages.sh"
+# shellcheck source=packages.sh
+source "$DOTFILES_DIR/packages.sh"
 
 OPTIONAL_SELECTED_PKGS=()
-
-# ------------------------------------------------------------
-# Stacks gráficos (AMD / Intel)
-# ------------------------------------------------------------
-
-AMD_PKGS=(
-  mesa
-  vulkan-radeon
-)
-
-INTEL_PKGS=(
-  mesa
-  vulkan-intel
-)
-
-# ------------------------------------------------------------
-# AUR
-# ------------------------------------------------------------
-
-AUR_PKGS=(
-  aur-scanner
-  google-chrome # work/study browser; policies in system/common/etc/chrome-policies
-  breeze-plus
-  darkly-bin
-  kde-material-you-colors
-  otf-departure-mono # terminal style: pixel display font (clock, panel titles)
-  spotifast-bin
-  zapfast-bin
-)
 
 # ============================================================
 # MULTILIB
@@ -917,6 +682,49 @@ MAX_DOTFILES_BACKUPS=5
 BACKUP_RUN_DIR=""
 BACKUP_RUN_COUNT=0
 
+# Pastas 100% gerenciadas pelo repositório (caminhos relativos ao $HOME).
+# Arquivos extras presentes nessas pastas no $HOME e ausentes no repo são
+# oferecidos para remoção (com backup prévio) ao atualizar as configs.
+MANAGED_DOTFILE_DIRS=(
+  .config/hypr
+  .config/uwsm
+  .config/fastfetch
+  .config/nvim
+  .config/kitty
+  .config/quickshell
+  .config/pipewire/pipewire.conf.d
+  .config/matugen
+  .config/fish
+  .config/fontconfig
+  .config/kde-material-you-colors
+  .config/Vencord/styles
+  .config/zed/styles
+  .config/xdg-desktop-portal
+  .config/bspwm
+  .config/sxhkd
+  .config/picom
+)
+
+# Arquivos gerados em runtime dentro das pastas gerenciadas (mesmos do .gitignore)
+# que nunca devem ser tratados como órfãos.
+is_orphan_ignored() {
+  local rel_home="$1"
+  case "$rel_home" in
+  .config/fish/fish_variables | .config/kitty/power-*.conf)
+    return 0
+    ;;
+  esac
+  return 1
+}
+
+ensure_backup_run_dir() {
+  if [[ -z "$BACKUP_RUN_DIR" ]]; then
+    local backup_base="$HOME/.local/share/dotfiles-backups"
+    mkdir -p "$backup_base"
+    BACKUP_RUN_DIR="$(mktemp -d "$backup_base/backup-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+  fi
+}
+
 # Retorna 0 (verdadeiro) se origem e destino diferem (conteúdo, tipo ou alvo de symlink).
 files_differ() {
   local src="$1"
@@ -936,7 +744,7 @@ files_differ() {
 backup_dotfile_conflicts() {
   local source_root="$1"
   local target_root="$2"
-  local source_file relative destination backup_rel backup_base
+  local source_file relative destination backup_rel
   local group_count=0
 
   [[ -d "$source_root" ]] || return 0
@@ -946,11 +754,7 @@ backup_dotfile_conflicts() {
     destination="$target_root/$relative"
 
     if [[ -e "$destination" || -L "$destination" ]] && files_differ "$source_file" "$destination"; then
-      if [[ -z "$BACKUP_RUN_DIR" ]]; then
-        backup_base="$HOME/.local/share/dotfiles-backups"
-        mkdir -p "$backup_base"
-        BACKUP_RUN_DIR="$(mktemp -d "$backup_base/backup-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
-      fi
+      ensure_backup_run_dir
 
       if ((group_count == 0)); then
         info "Arquivos modificados em $target_root (salvando backup antes da cópia):"
@@ -965,6 +769,68 @@ backup_dotfile_conflicts() {
       BACKUP_RUN_COUNT=$((BACKUP_RUN_COUNT + 1))
     fi
   done < <(find "$source_root" \( -type f -o -type l \) -print0)
+}
+
+# Detecta arquivos que sobraram no $HOME dentro das pastas gerenciadas após
+# terem sido removidos/renomeados no repositório (evita que voltem no backup.sh).
+clean_orphan_dotfiles() {
+  local source_home="$1"
+  local dir src_dir dst_dir dst_file rel_in_dir rel_home
+  local orphans=()
+
+  for dir in "${MANAGED_DOTFILE_DIRS[@]}"; do
+    src_dir="$source_home/$dir"
+    dst_dir="$HOME/$dir"
+
+    [[ -d "$src_dir" && -d "$dst_dir" ]] || continue
+
+    while IFS= read -r -d '' dst_file; do
+      rel_in_dir="${dst_file#"$dst_dir"/}"
+      rel_home="$dir/$rel_in_dir"
+
+      if is_orphan_ignored "$rel_home"; then
+        continue
+      fi
+
+      if [[ ! -e "$src_dir/$rel_in_dir" && ! -L "$src_dir/$rel_in_dir" ]]; then
+        orphans+=("$rel_home")
+      fi
+    done < <(find "$dst_dir" \( -type f -o -type l \) -print0 | LC_ALL=C sort -z)
+  done
+
+  [[ ${#orphans[@]} -eq 0 ]] && return 0
+
+  echo
+  warn "Arquivo(s) órfão(s) encontrado(s) (existem no \$HOME, mas não estão mais no repositório):"
+  for rel_home in "${orphans[@]}"; do
+    echo "  ~/$rel_home"
+  done
+
+  local response
+  echo
+  read -rp "Remover esses ${#orphans[@]} arquivo(s) (serão salvos no backup antes)? [y/N] " response
+
+  if [[ "${response,,}" != "y" ]]; then
+    info "Arquivos órfãos mantidos."
+    return 0
+  fi
+
+  for rel_home in "${orphans[@]}"; do
+    ensure_backup_run_dir
+    mkdir -p "$BACKUP_RUN_DIR/$(dirname "$rel_home")"
+    cp -a "$HOME/$rel_home" "$BACKUP_RUN_DIR/$rel_home"
+    rm -f -- "$HOME/$rel_home"
+    BACKUP_RUN_COUNT=$((BACKUP_RUN_COUNT + 1))
+  done
+
+  # Remove subdiretórios vazios deixados pelos órfãos dentro das pastas gerenciadas.
+  for dir in "${MANAGED_DOTFILE_DIRS[@]}"; do
+    dst_dir="$HOME/$dir"
+    [[ -d "$dst_dir" ]] || continue
+    find "$dst_dir" -mindepth 1 -type d -empty -delete 2>/dev/null || true
+  done
+
+  success "${#orphans[@]} arquivo(s) órfão(s) removido(s) (cópia salva no backup)."
 }
 
 # Mantém apenas os $MAX_DOTFILES_BACKUPS backups mais recentes em ~/.local/share/dotfiles-backups.
@@ -1126,12 +992,14 @@ copy_dotfiles() {
     warn "Pictures não encontrado."
   fi
 
+  clean_orphan_dotfiles "$DOTFILES_SOURCE"
+
   if [[ -d "$DOTFILES_SOURCE/.config/systemd/user" ]]; then
     systemctl --user daemon-reload 2>/dev/null || true
   fi
 
   if ((BACKUP_RUN_COUNT > 0)); then
-    success "$BACKUP_RUN_COUNT arquivo(s) salvo(s) em $BACKUP_RUN_DIR antes da cópia."
+    success "$BACKUP_RUN_COUNT arquivo(s) salvo(s) em $BACKUP_RUN_DIR."
   fi
 
   prune_old_backups
@@ -1400,26 +1268,69 @@ full_install() {
 # Main
 # ============================================================
 
+usage() {
+  cat <<EOF
+Uso: ./install.sh [opção]
+
+Sem argumentos, abre o menu interativo.
+
+Opções:
+  -f, --full      Instalação completa (dependências + dotfiles)
+  -d, --deps      Apenas instalar dependências e ajustes de sistema
+  -u, --update    Apenas atualizar dotfiles/configurações
+  -h, --help      Mostra esta ajuda
+EOF
+}
+
 main() {
+  local action=""
+
+  if (($# > 1)); then
+    die "Informe no máximo uma opção. Use --help para ver o uso."
+  fi
+
+  case "${1:-}" in
+  -h | --help)
+    usage
+    return 0
+    ;;
+  -f | --full) action="full" ;;
+  -d | --deps) action="deps" ;;
+  -u | --update) action="update" ;;
+  "") ;;
+  *)
+    die "Opção inválida: $1 (use --help para ver as opções)."
+    ;;
+  esac
+
   check_distro
 
-  echo
-  echo -e "${BOLD}Dotfiles Installer${RESET}"
-  echo
-  echo "1) Instalação Completa"
-  echo "2) Instalar dependências"
-  echo "3) Atualizar configuração"
-  echo "0) Sair"
-  echo
+  if [[ -z "$action" ]]; then
+    echo
+    echo -e "${BOLD}Dotfiles Installer${RESET}"
+    echo
+    echo "1) Instalação Completa"
+    echo "2) Instalar dependências"
+    echo "3) Atualizar configuração"
+    echo "0) Sair"
+    echo
 
-  read -rp "Escolha uma opção: " option
+    local option
+    read -rp "Escolha uma opção: " option
 
-  case "$option" in
-  1) full_install ;;
-  2) install_dependencies ;;
-  3) update_configuration ;;
-  0) exit 0 ;;
-  *) die "Opção inválida." ;;
+    case "$option" in
+    1) action="full" ;;
+    2) action="deps" ;;
+    3) action="update" ;;
+    0) exit 0 ;;
+    *) die "Opção inválida." ;;
+    esac
+  fi
+
+  case "$action" in
+  full) full_install ;;
+  deps) install_dependencies ;;
+  update) update_configuration ;;
   esac
 
   echo

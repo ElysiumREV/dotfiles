@@ -59,12 +59,20 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 WARNINGS=()
 
-GPU_VENDOR="unknown"
+HAS_GPU_AMD=0
+HAS_GPU_NVIDIA=0
+HAS_GPU_INTEL=0
 PACMAN_DB_SYNCED=0
 
 TEMP_PATHS=()
+SUDO_KEEPALIVE_PID=""
 
-cleanup_temp_paths() {
+cleanup_on_exit() {
+  if [[ -n "$SUDO_KEEPALIVE_PID" ]]; then
+    kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+    wait "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+  fi
+
   local path
   for path in "${TEMP_PATHS[@]}"; do
     [[ -n "$path" ]] && rm -rf -- "$path"
@@ -75,7 +83,22 @@ register_temp() {
   TEMP_PATHS+=("$1")
 }
 
-trap cleanup_temp_paths EXIT
+start_sudo_keepalive() {
+  [[ -n "$SUDO_KEEPALIVE_PID" ]] && return 0
+
+  info "Validando permissão sudo..."
+  sudo -v
+
+  (
+    while kill -0 "$$" 2>/dev/null; do
+      sleep 60
+      sudo -n true 2>/dev/null || exit 0
+    done
+  ) &
+  SUDO_KEEPALIVE_PID=$!
+}
+
+trap cleanup_on_exit EXIT
 
 # ------------------------------------------------------------
 # Verificação da distribuição
@@ -319,12 +342,17 @@ OPTIONAL_GAMING_PKGS=(
 OPTIONAL_SELECTED_PKGS=()
 
 # ------------------------------------------------------------
-# Stack gráfico AMD
+# Stacks gráficos (AMD / Intel)
 # ------------------------------------------------------------
 
 AMD_PKGS=(
   mesa
   vulkan-radeon
+)
+
+INTEL_PKGS=(
+  mesa
+  vulkan-intel
 )
 
 # ------------------------------------------------------------
@@ -376,41 +404,60 @@ validate_pacman_packages() {
 
   [[ ${#packages[@]} -eq 0 ]] && return 0
 
-  local missing=()
+  local err_out
+  if err_out=$(LC_ALL=C pacman -Si "${packages[@]}" 2>&1 >/dev/null); then
+    success "Todos os pacotes Arch foram encontrados."
+    return 0
+  fi
 
-  for pkg in "${packages[@]}"; do
-    if ! pacman -Si "$pkg" &>/dev/null; then
-      missing+=("$pkg")
-    fi
-  done
+  local missing=() pkg
+  mapfile -t missing < <(
+    sed -nE "s/^error: package '([^']+)' was not found$/\1/p" <<<"$err_out"
+  )
+
+  echo
+  warn "Pacotes não encontrados nos repositórios habilitados:"
 
   if [[ ${#missing[@]} -gt 0 ]]; then
-    echo
-    warn "Pacotes não encontrados nos repositórios habilitados:"
-
     for pkg in "${missing[@]}"; do
       echo -e "  ${RED}•${RESET} $pkg"
     done
-
-    echo
-    die "Existem pacotes Arch indisponíveis."
+  else
+    echo "$err_out"
   fi
 
-  success "Todos os pacotes Arch foram encontrados."
+  echo
+  die "Existem pacotes Arch indisponíveis."
 }
 
 install_paru() {
   if command -v paru &>/dev/null; then
     success "paru já está instalado."
-    return
+    return 0
   fi
 
-  info "Instalando paru..."
+  # No CachyOS (e alguns repositórios custom), paru já existe direto no pacman.
+  if pacman -Si paru &>/dev/null; then
+    info "Instalando paru pelo repositório..."
+    sudo pacman -S --noconfirm --needed paru
+    success "paru instalado."
+    return 0
+  fi
+
+  info "Instalando paru (paru-bin do AUR)..."
 
   local tmp
   tmp=$(mktemp -d)
   register_temp "$tmp"
 
+  if git clone https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin" \
+    && (cd "$tmp/paru-bin" && makepkg -si --noconfirm); then
+    rm -rf "$tmp"
+    success "paru-bin instalado."
+    return 0
+  fi
+
+  warn "paru-bin falhou; tentando compilar paru a partir do código-fonte..."
   git clone https://aur.archlinux.org/paru.git "$tmp/paru"
 
   (
@@ -449,19 +496,26 @@ install_optional_group() {
   local group_name="$1"
   local group_variable="$2"
   local -n group_packages="$group_variable"
-  local response
+  local missing=() response
 
   [[ ${#group_packages[@]} -eq 0 ]] && return 0
 
+  mapfile -t missing < <(pacman -T "${group_packages[@]}" || true)
+
+  if [[ ${#missing[@]} -eq 0 ]]; then
+    success "${group_name} já está instalado."
+    return 0
+  fi
+
   echo
-  echo -e "${YELLOW}${BOLD}${group_name}:${RESET}"
-  printf '  %s\n' "${group_packages[@]}"
+  echo -e "${YELLOW}${BOLD}${group_name} (faltando ${#missing[@]}):${RESET}"
+  printf '  %s\n' "${missing[@]}"
   read -rp "Instalar este grupo? [y/N] " response
 
   if [[ "${response,,}" == "y" ]]; then
-    OPTIONAL_SELECTED_PKGS+=("${group_packages[@]}")
+    OPTIONAL_SELECTED_PKGS+=("${missing[@]}")
   else
-    WARNINGS+=("Grupo opcional ignorado: ${group_name}.")
+    info "Grupo opcional ignorado: ${group_name}."
   fi
 }
 
@@ -582,10 +636,18 @@ install_extra_packages() {
     return
   fi
 
-  echo
-  echo -e "${YELLOW}${BOLD}Pacotes AUR:${RESET}"
+  local missing_aur=() pkg
+  mapfile -t missing_aur < <(pacman -T "${AUR_PKGS[@]}" || true)
 
-  for pkg in "${AUR_PKGS[@]}"; do
+  if [[ ${#missing_aur[@]} -eq 0 ]]; then
+    success "Todos os pacotes AUR já estão instalados."
+    return 0
+  fi
+
+  echo
+  echo -e "${YELLOW}${BOLD}Pacotes AUR pendentes (${#missing_aur[@]}):${RESET}"
+
+  for pkg in "${missing_aur[@]}"; do
     echo -e "  ${CYAN}•${RESET} $pkg"
   done
 
@@ -595,7 +657,7 @@ install_extra_packages() {
 
   if [[ "${response,,}" != "y" ]]; then
     WARNINGS+=(
-      "Pacotes AUR não instalados. Rode manualmente: paru -S ${AUR_PKGS[*]}"
+      "Pacotes AUR não instalados. Rode manualmente: paru -S ${missing_aur[*]}"
     )
 
     warn "Pacotes AUR ignorados."
@@ -605,9 +667,9 @@ install_extra_packages() {
   install_paru
   info "Instalando pacotes AUR..."
 
-  if ! paru -S --needed "${AUR_PKGS[@]}"; then
+  if ! paru -S --needed "${missing_aur[@]}"; then
     WARNINGS+=(
-      "Falha ao instalar um ou mais pacotes AUR. Rode manualmente: paru -S ${AUR_PKGS[*]}"
+      "Falha ao instalar um ou mais pacotes AUR. Rode manualmente: paru -S ${missing_aur[*]}"
     )
 
     warn "Falha na instalação de pacotes AUR."
@@ -625,9 +687,9 @@ install_extra_packages() {
 # ============================================================
 
 install_pywalfox() {
-  info "Instalando Pywalfox com pipx..."
-
   local pywalfox_bin="$HOME/.local/bin/pywalfox"
+  local manifest="$HOME/.mozilla/native-messaging-hosts/pywalfox.json"
+  local newly_installed=0
 
   if ! command -v pipx &>/dev/null; then
     warn "pipx não encontrado; Pywalfox ignorado."
@@ -636,11 +698,21 @@ install_pywalfox() {
   fi
 
   if awk '$1 == "pywalfox" { found = 1 } END { exit !found }' < <(pipx list --short 2>/dev/null || true); then
-    success "Pywalfox já está instalado."
-  elif ! pipx install pywalfox; then
-    warn "Falha ao instalar o Pywalfox com pipx."
-    WARNINGS+=("Falha ao instalar o Pywalfox. Rode: pipx install pywalfox && pywalfox install")
-    return 0
+    if [[ -x "$pywalfox_bin" \
+      && "$(readlink -f /usr/local/bin/pywalfox 2>/dev/null || true)" == "$(readlink -f "$pywalfox_bin")" \
+      && -f "$manifest" ]]; then
+      success "Pywalfox já está instalado e registrado."
+      return 0
+    fi
+    success "Pywalfox já está instalado; conferindo registro do host nativo..."
+  else
+    info "Instalando Pywalfox com pipx..."
+    if ! pipx install pywalfox; then
+      warn "Falha ao instalar o Pywalfox com pipx."
+      WARNINGS+=("Falha ao instalar o Pywalfox. Rode: pipx install pywalfox && pywalfox install")
+      return 0
+    fi
+    newly_installed=1
   fi
 
   if [[ ! -x "$pywalfox_bin" ]]; then
@@ -652,8 +724,10 @@ install_pywalfox() {
   # O Firefox chama o host nativo como `pywalfox`, pelo PATH. A sessão do
   # Hyprland normalmente não inclui ~/.local/bin, então expomos o comando
   # em /usr/local/bin (que está sempre no PATH).
-  if ! sudo ln -sf "$pywalfox_bin" /usr/local/bin/pywalfox; then
-    WARNINGS+=("Não foi possível criar /usr/local/bin/pywalfox; o Firefox pode não achar o host nativo.")
+  if [[ "$(readlink -f /usr/local/bin/pywalfox 2>/dev/null || true)" != "$(readlink -f "$pywalfox_bin")" ]]; then
+    if ! sudo ln -sf "$pywalfox_bin" /usr/local/bin/pywalfox; then
+      WARNINGS+=("Não foi possível criar /usr/local/bin/pywalfox; o Firefox pode não achar o host nativo.")
+    fi
   fi
 
   if "$pywalfox_bin" install; then
@@ -663,7 +737,9 @@ install_pywalfox() {
     WARNINGS+=("Pywalfox: rode manualmente: pywalfox install")
   fi
 
-  WARNINGS+=("Pywalfox: instale o add-on no Firefox (https://addons.mozilla.org/firefox/addon/pywalfox/) e reinicie o navegador.")
+  if ((newly_installed == 1)); then
+    WARNINGS+=("Pywalfox: instale o add-on no Firefox (https://addons.mozilla.org/firefox/addon/pywalfox/) e reinicie o navegador.")
+  fi
 }
 
 # ============================================================
@@ -674,6 +750,9 @@ detect_gpu() {
   info "Detectando GPU..."
 
   local gpu_info
+  HAS_GPU_AMD=0
+  HAS_GPU_NVIDIA=0
+  HAS_GPU_INTEL=0
 
   if ! command -v lspci &>/dev/null; then
     warn "lspci não está disponível. Não foi possível detectar a GPU."
@@ -697,54 +776,68 @@ detect_gpu() {
   echo "$gpu_info"
   echo
 
-  # AMD tem prioridade quando o sistema também possui uma GPU NVIDIA.
-  if grep -qiE 'AMD|ATI' <<<"$gpu_info"; then
-    GPU_VENDOR="amd"
-  elif grep -qi 'NVIDIA' <<<"$gpu_info"; then
-    GPU_VENDOR="nvidia"
-  else
-    GPU_VENDOR="unknown"
+  # Detecta cada fabricante independentemente para cobrir sistemas híbridos.
+  # \b evita falsos positivos como "ATI" dentro de "Corporation".
+  if grep -qiE '\b(AMD|ATI)\b' <<<"$gpu_info"; then
+    HAS_GPU_AMD=1
+    success "GPU AMD detectada."
+  fi
+  if grep -qiE '\bNVIDIA\b' <<<"$gpu_info"; then
+    HAS_GPU_NVIDIA=1
+    success "GPU NVIDIA detectada."
+  fi
+  if grep -qiE '\bIntel\b' <<<"$gpu_info"; then
+    HAS_GPU_INTEL=1
+    success "GPU Intel detectada."
   fi
 
-  case "$GPU_VENDOR" in
-  amd) success "GPU AMD detectada." ;;
-  nvidia) success "GPU NVIDIA detectada." ;;
-  *) warn "Fabricante da GPU não identificado." ;;
-  esac
+  if ((HAS_GPU_AMD == 0 && HAS_GPU_NVIDIA == 0 && HAS_GPU_INTEL == 0)); then
+    warn "Fabricante da GPU não identificado."
+  fi
 }
 
-# Acrescenta ao grupo de jogos as libs 32-bit do driver detectado.
+# Acrescenta ao grupo de jogos as libs 32-bit das GPUs detectadas.
 add_gpu_lib32_to_gaming() {
-  case "$GPU_VENDOR" in
-  amd)
-    OPTIONAL_GAMING_PKGS+=(lib32-mesa lib32-vulkan-radeon)
-    ;;
-  nvidia)
+  if ((HAS_GPU_AMD == 1 || HAS_GPU_INTEL == 1)); then
+    OPTIONAL_GAMING_PKGS+=(lib32-mesa)
+  fi
+  if ((HAS_GPU_AMD == 1)); then
+    OPTIONAL_GAMING_PKGS+=(lib32-vulkan-radeon)
+  fi
+  if ((HAS_GPU_INTEL == 1)); then
+    OPTIONAL_GAMING_PKGS+=(lib32-vulkan-intel)
+  fi
+  if ((HAS_GPU_NVIDIA == 1)); then
     OPTIONAL_GAMING_PKGS+=(lib32-nvidia-utils)
-    ;;
-  esac
+  fi
 }
 
 install_gpu_drivers() {
-  case "$GPU_VENDOR" in
-  amd)
-    info "Instalando stack gráfico AMD..."
-    sudo pacman -S --noconfirm --needed "${AMD_PKGS[@]}"
-    success "Stack gráfico AMD instalado."
-    ;;
+  local gpu_pkgs=()
 
-  nvidia)
-    info "GPU NVIDIA detectada."
-    warn "Drivers NVIDIA não serão instalados automaticamente."
+  if ((HAS_GPU_AMD == 1)); then
+    gpu_pkgs+=("${AMD_PKGS[@]}")
+  fi
+  if ((HAS_GPU_INTEL == 1)); then
+    gpu_pkgs+=("${INTEL_PKGS[@]}")
+  fi
+
+  if [[ ${#gpu_pkgs[@]} -gt 0 ]]; then
+    info "Instalando stack gráfico (Mesa/Vulkan)..."
+    sudo pacman -S --noconfirm --needed "${gpu_pkgs[@]}"
+    success "Stack gráfico instalado."
+  fi
+
+  if ((HAS_GPU_NVIDIA == 1)); then
+    warn "GPU NVIDIA detectada: drivers NVIDIA não são instalados automaticamente."
     warn "Configure o driver NVIDIA conforme sua necessidade."
     WARNINGS+=("GPU NVIDIA: instale e configure o driver manualmente.")
-    ;;
+  fi
 
-  *)
+  if ((HAS_GPU_AMD == 0 && HAS_GPU_NVIDIA == 0 && HAS_GPU_INTEL == 0)); then
     warn "Não foi possível determinar a GPU."
     warn "Nenhum driver específico será instalado."
-    ;;
-  esac
+  fi
 }
 
 # ============================================================
@@ -1131,13 +1224,27 @@ seed_wallpaper() {
 setup_neovim() {
   local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
   local lazy_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy"
+  local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+  local lock="$config_dir/lazy-lock.json"
+  local stamp_file="$state_dir/nvim-lazy-lock.sha256"
+  local lock_hash=""
 
   command -v nvim >/dev/null 2>&1 || return 0
   [[ -f "$config_dir/init.lua" ]] || return 0
 
+  if [[ -f "$lock" ]]; then
+    lock_hash=$(sha256sum "$lock" | awk '{print $1}')
+  fi
+
+  if [[ -f "$lazy_dir/lazy.nvim/lua/lazy/init.lua" && -d "$lazy_dir/LazyVim/lua/lazyvim" ]] \
+    && [[ -n "$lock_hash" && -f "$stamp_file" && "$(<"$stamp_file")" == "$lock_hash" ]]; then
+    success "Plugins do Neovim já estão sincronizados com lazy-lock.json."
+    return 0
+  fi
+
   info "Instalando plugins do Neovim (pode levar alguns minutos)..."
 
-  local log lock="$config_dir/lazy-lock.json" lock_backup=""
+  local log lock_backup=""
   log=$(mktemp)
   register_temp "$log"
 
@@ -1160,6 +1267,10 @@ setup_neovim() {
   fi
 
   if [[ -f "$lazy_dir/lazy.nvim/lua/lazy/init.lua" && -d "$lazy_dir/LazyVim/lua/lazyvim" ]]; then
+    if [[ -n "$lock_hash" ]]; then
+      mkdir -p "$state_dir"
+      printf '%s\n' "$lock_hash" >"$stamp_file"
+    fi
     success "Plugins do Neovim instalados."
   else
     warn "Falha ao instalar os plugins do Neovim. Últimas linhas do log:"
@@ -1216,25 +1327,22 @@ setup_fish() {
 install_dependencies() {
   info "Iniciando instalação para Arch/CachyOS..."
 
+  start_sudo_keepalive
   enable_multilib
   sync_system_once
   install_arch_system_packages
 
-  install_paru
   detect_gpu
   add_gpu_lib32_to_gaming
 
   install_optional_arch_packages
+  install_gpu_drivers
+  install_ly_if_needed
+  install_extra_packages
 
   configure_flatpak
   ensure_essential_services
   setup_system_tweaks
-
-  install_gpu_drivers
-
-  install_ly_if_needed
-
-  install_extra_packages
 
   install_pywalfox
 }

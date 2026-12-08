@@ -96,6 +96,21 @@ ShellRoot {
         function toggleMute(): void {
             Services.Volume.toggleMute();
         }
+        function increaseMediaVolume(): void {
+            Services.Media.increaseVolume();
+        }
+        function decreaseMediaVolume(): void {
+            Services.Media.decreaseVolume();
+        }
+        function mediaPlayPause(): void {
+            Services.Media.togglePlayPause();
+        }
+        function mediaNext(): void {
+            Services.Media.next();
+        }
+        function mediaPrevious(): void {
+            Services.Media.previous();
+        }
     }
 
     Bar {}

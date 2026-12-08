@@ -167,12 +167,12 @@ hl.bind(
 )
 hl.bind(
 	"SHIFT + XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd("playerctl volume 0.05+"),
+	hl.dsp.exec_cmd("qs ipc call shell increaseMediaVolume"),
 	{ locked = true, repeating = true, description = "Media: Increase track volume" }
 )
 hl.bind(
 	"SHIFT + XF86AudioLowerVolume",
-	hl.dsp.exec_cmd("playerctl volume 0.05-"),
+	hl.dsp.exec_cmd("qs ipc call shell decreaseMediaVolume"),
 	{ locked = true, repeating = true, description = "Media: Decrease track volume" }
 )
 hl.bind(
@@ -195,20 +195,24 @@ hl.bind(
 	hl.dsp.exec_cmd("quickshell ipc call shell decreaseBrightness"),
 	{ locked = true, repeating = true, description = "Display: Decrease brightness" }
 )
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next track" })
+hl.bind(
+	"XF86AudioNext",
+	hl.dsp.exec_cmd("qs ipc call shell mediaNext"),
+	{ locked = true, description = "Media: Next track" }
+)
 hl.bind(
 	"XF86AudioPause",
-	hl.dsp.exec_cmd("playerctl play-pause"),
+	hl.dsp.exec_cmd("qs ipc call shell mediaPlayPause"),
 	{ locked = true, description = "Media: Play or pause" }
 )
 hl.bind(
 	"XF86AudioPlay",
-	hl.dsp.exec_cmd("playerctl play-pause"),
+	hl.dsp.exec_cmd("qs ipc call shell mediaPlayPause"),
 	{ locked = true, description = "Media: Play or pause" }
 )
 hl.bind(
 	"XF86AudioPrev",
-	hl.dsp.exec_cmd("playerctl previous"),
+	hl.dsp.exec_cmd("qs ipc call shell mediaPrevious"),
 	{ locked = true, description = "Media: Previous track" }
 )
 

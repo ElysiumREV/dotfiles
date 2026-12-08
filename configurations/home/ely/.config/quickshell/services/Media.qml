@@ -18,7 +18,11 @@ Singleton {
     readonly property string album: activePlayer?.trackAlbum ?? ""
     readonly property string artUrl: activePlayer?.trackArtUrl ?? ""
     readonly property bool volumeSupported: activePlayer?.volumeSupported ?? false
-    readonly property int volume: volumeSupported ? Math.round((activePlayer?.volume ?? 0) * 100) : 0
+    readonly property int rawVolume: volumeSupported ? Math.round((activePlayer?.volume ?? 0) * 100) : 0
+    // Optimistic volume while the player catches up via D-Bus PropertiesChanged,
+    // so rapid key repeats and scroll steps build on each other cleanly.
+    property int pendingVolume: -1
+    readonly property int volume: pendingVolume >= 0 ? pendingVolume : rawVolume
     readonly property string identity: activePlayer?.identity ?? ""
     readonly property string desktopEntry: activePlayer?.desktopEntry ?? ""
     readonly property string dbusName: activePlayer?.dbusName ?? ""
@@ -188,11 +192,42 @@ Singleton {
         likeToggle.exec(["spotifast", "like"])
     }
 
+    onActivePlayerChanged: {
+        pendingVolume = -1
+        pendingVolumeTimer.stop()
+    }
+
     function setVolume(value) {
         if (!activePlayer?.volumeSupported) return
 
         const clamped = Math.max(0, Math.min(100, value))
+        pendingVolume = clamped
+        pendingVolumeTimer.restart()
         activePlayer.volume = clamped / 100
+    }
+
+    function increaseVolume(step = 5) {
+        setVolume(volume + step)
+    }
+
+    function decreaseVolume(step = 5) {
+        setVolume(volume - step)
+    }
+
+    Timer {
+        id: pendingVolumeTimer
+        interval: 1500
+        onTriggered: root.pendingVolume = -1
+    }
+
+    Connections {
+        target: root.activePlayer
+        function onVolumeChanged() {
+            if (root.pendingVolume >= 0 && root.rawVolume === root.pendingVolume) {
+                root.pendingVolume = -1
+                pendingVolumeTimer.stop()
+            }
+        }
     }
 
     // now-playing --raw: state, title, artists, album, position_ms, duration_ms,

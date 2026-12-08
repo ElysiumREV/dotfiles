@@ -202,7 +202,7 @@ Variants {
                                 readonly property bool highlighted: activeFocus || tileMouse.containsMouse
                                 readonly property color containerColor: modelData.danger
                                     ? Config.Colors.md3.error_container : Config.Theme.colHighlightContainer
-                                readonly property color onContainerColor: modelData.danger
+                                readonly property color containerTextColor: modelData.danger
                                     ? Config.Colors.md3.on_error_container : Config.Theme.colOnHighlightContainer
 
                                 implicitWidth: 132
@@ -268,13 +268,13 @@ Variants {
                                     height: 22
                                     radius: Config.Theme.radiusSmall
                                     color: tile.highlighted
-                                        ? Config.Theme.alpha(tile.onContainerColor, 0.14)
+                                        ? Config.Theme.alpha(tile.containerTextColor, 0.14)
                                         : Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: tile.modelData.keyLabel
-                                        color: tile.highlighted ? tile.onContainerColor : Config.Theme.colTextSec
+                                        color: tile.highlighted ? tile.containerTextColor : Config.Theme.colTextSec
                                         font.family: Config.Theme.fontFamily
                                         font.pixelSize: Config.Theme.fontSizeCaption
                                         font.weight: Config.Theme.fontWeightStrong
@@ -288,7 +288,7 @@ Variants {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: Config.Icons.glyph(tile.modelData.icon)
-                                        color: tile.highlighted ? tile.onContainerColor
+                                        color: tile.highlighted ? tile.containerTextColor
                                             : (tile.modelData.danger ? Config.Theme.colRed : Config.Theme.colHighlight)
                                         font.family: Config.Icons.familyFor(text)
                                         font.pixelSize: Config.Theme.iconSizeHero
@@ -297,7 +297,7 @@ Variants {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: tile.modelData.text
-                                        color: tile.highlighted ? tile.onContainerColor : Config.Theme.colFg
+                                        color: tile.highlighted ? tile.containerTextColor : Config.Theme.colFg
                                         font.family: Config.Theme.fontFamily
                                         font.weight: Config.Theme.fontWeight
                                         font.pixelSize: Config.Theme.fontSize

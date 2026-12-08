@@ -23,7 +23,8 @@ Item {
 
     function togglePopup() {
         if (usagePopupLoader.activeAsync) {
-            usagePopupLoader.item.visible = false
+            if (usagePopupLoader.item)
+                usagePopupLoader.item.visible = false
             usagePopupLoader.activeAsync = false
         } else {
             usagePopupLoader.activeAsync = true

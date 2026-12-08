@@ -41,7 +41,7 @@ M.has_battery = first_supply("BAT") ~= nil
 -- Keep in sync with state() in scripts/power-watch.sh.
 local epp = read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference") or ""
 
-M.eco = M.has_battery and epp ~= "performance"
-M.saver = M.eco and not epp:match("^balance")
+M.eco = M.has_battery and epp ~= "" and epp ~= "performance"
+M.saver = M.eco and epp == "power"
 
 return M

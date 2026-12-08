@@ -55,7 +55,8 @@ command -v matugen >/dev/null 2>&1 || fail "Matugen is not installed."
 log "Generating palette with Matugen ($MODE)..."
 # Light mode defaults to a dimmed paper/e-ink look (QS_LIGHT_STYLE=material for stock Material You):
 # dump the scheme, repaint it with paper_light.py, then render the templates from the edited JSON.
-PAPER_SCRIPT="$XDG_CONFIG_HOME/quickshell/scripts/paper_light.py"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PAPER_SCRIPT="$SCRIPT_DIR/paper_light.py"
 paper_light() {
     local raw edited ok=1
     raw="$(mktemp)" edited="$(mktemp)"
@@ -111,9 +112,8 @@ fi
 # 6. Reloading applications
 log "Updating applications..."
 
-if command -v kitty >/dev/null 2>&1; then
-    kitty @ set-colors --all "$KITTY_THEME" >/dev/null 2>&1 \
-        || optional "Kitty reload" kitty +kitten themes --reload-in=all Matugen &
+if [ -f "$KITTY_THEME" ] && command -v pkill >/dev/null 2>&1; then
+    pkill -USR1 -x kitty >/dev/null 2>&1 || true
 fi
 
 # Neovim reloads its theme on SIGUSR1; -x avoids matching other processes.
@@ -128,6 +128,10 @@ fi
 
 if command -v spotifast >/dev/null 2>&1; then
     optional "Spotifast theme reload" spotifast reload-themes &
+fi
+
+if command -v zapfast >/dev/null 2>&1; then
+    optional "Zapfast theme reload" zapfast reload-themes &
 fi
 
 wait

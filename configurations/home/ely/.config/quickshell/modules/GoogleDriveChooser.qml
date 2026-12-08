@@ -112,17 +112,25 @@ PanelWindow {
     readonly property bool nameValid: /^[A-Za-z0-9_-]+$/.test(nameField.text)
         && !root.accounts.some(a => a.name === nameField.text)
 
+    function refreshAccounts() {
+        selectedIndex = 0;
+        adding = false;
+        loading = true;
+        listProc.running = true;
+        Qt.callLater(() => {
+            if (root.requestedVisible)
+                keyHandler.forceActiveFocus();
+        });
+    }
+
     onRequestedVisibleChanged: {
-        if (requestedVisible) {
-            selectedIndex = 0;
-            adding = false;
-            loading = true;
-            listProc.running = true;
-            Qt.callLater(() => {
-                if (root.requestedVisible)
-                    keyHandler.forceActiveFocus();
-            });
-        }
+        if (requestedVisible)
+            refreshAccounts();
+    }
+
+    Component.onCompleted: {
+        if (requestedVisible)
+            refreshAccounts();
     }
 
     Item {

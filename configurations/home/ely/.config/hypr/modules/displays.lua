@@ -22,9 +22,11 @@ end
 
 local INTERNAL = "eDP-1"
 local MIN_REFRESH = 23 -- ignore odd modes below this
+local SMOOTH_REFRESH = 49 -- prefer 50/60 Hz over 24/30 Hz cinema modes when both exist
 local NOTIFY_ID = 47011 -- replace the previous notification instead of stacking
 
-local saved_file = (os.getenv("HOME") or "") .. "/.local/state/hypr-display-modes"
+local state_dir = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
+local saved_file = state_dir .. "/hypr-display-modes"
 -- Kept in $XDG_RUNTIME_DIR because every config reload (power-watch.sh does one
 -- on profile changes) re-runs this file.
 local layout_file = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/hypr-display-layout"
@@ -75,7 +77,12 @@ local function ladder(monitor)
 		if m.refresh_rate >= MIN_REFRESH then
 			local key = m.width .. "x" .. m.height
 			local cur = by_res[key]
-			if not cur or m.refresh_rate < cur.refresh_rate then
+			local m_smooth = m.refresh_rate >= SMOOTH_REFRESH
+			local cur_smooth = cur and cur.refresh_rate >= SMOOTH_REFRESH
+			if not cur
+				or (m_smooth and not cur_smooth)
+				or (m_smooth == cur_smooth and m.refresh_rate < cur.refresh_rate)
+			then
 				by_res[key] = m
 			end
 			if m.preferred then
@@ -196,10 +203,10 @@ local function restore_workspace()
 	end
 end
 
-local function externals()
+local function externals(include_virtual)
 	local list = {}
 	for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
-		if m.name ~= INTERNAL and m.enabled ~= false then
+		if m.name ~= INTERNAL and m.enabled ~= false and (include_virtual or not is_virtual(m.name)) then
 			list[#list + 1] = m
 		end
 	end
@@ -221,12 +228,17 @@ hl.on("monitor.removed", function(monitor)
 end)
 
 -- Re-apply on every config load; reloads reset runtime monitor rules.
-for _, m in ipairs(externals()) do
+for _, m in ipairs(externals(true)) do
 	apply(m, true)
 end
 
 hl.bind("SUPER + CTRL + P", function()
-	for _, m in ipairs(externals()) do
+	local list_ext = externals(false)
+	if #list_ext == 0 then
+		notify("No external display connected.")
+		return
+	end
+	for _, m in ipairs(list_ext) do
 		local was_mirror = (layout[m.name] or "mirror") == "mirror"
 		layout[m.name] = "mirror"
 		local list = ladder(m)
@@ -241,7 +253,12 @@ hl.bind("SUPER + CTRL + P", function()
 end, { description = "Monitors: Try next resolution on external display (projector)" })
 
 hl.bind("SUPER + CTRL + SHIFT + P", function()
-	for _, m in ipairs(externals()) do
+	local list_ext = externals(false)
+	if #list_ext == 0 then
+		notify("No external display connected.")
+		return
+	end
+	for _, m in ipairs(list_ext) do
 		layout[m.name] = (layout[m.name] or "mirror") == "mirror" and "extend" or "mirror"
 		apply(m, false)
 	end

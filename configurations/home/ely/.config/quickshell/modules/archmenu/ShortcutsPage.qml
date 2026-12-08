@@ -90,7 +90,7 @@ ColumnLayout {
             Accessible.name: label
             onClicked: {
                 Services.Notifications.closeCenter();
-                Quickshell.execDetached(["hyprlock"]);
+                Quickshell.execDetached(["loginctl", "lock-session"]);
             }
         }
 

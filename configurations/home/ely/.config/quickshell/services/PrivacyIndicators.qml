@@ -10,13 +10,13 @@ Singleton {
 
     // Only bind camera sources and their connected app streams. Updates come from
     // PipeWire's graph changes; no timer or process polling is needed.
-    readonly property var cameraCaptureLinks: pipewire.linkGroups.values.filter(group =>
-        group.source?.type === "Video/Source"
+    readonly property var cameraCaptureLinks: (Pipewire.linkGroups?.values ?? []).filter(group =>
+        group?.source && (group.source.type & PwNodeType.VideoSource) === PwNodeType.VideoSource
             && group.target?.isStream && group.target?.isSink)
 
     readonly property var cameraApplications: {
         const names = new Set();
-        for (const group of cameraCaptureLinks) {
+        for (const group of (cameraCaptureLinks ?? [])) {
             if (group.state !== PwLinkState.Active)
                 continue;
 
@@ -36,9 +36,9 @@ Singleton {
     PwObjectTracker {
         objects: {
             const nodes = [];
-            for (const group of root.cameraCaptureLinks) {
-                nodes.push(group.source);
-                nodes.push(group.target);
+            for (const group of (root.cameraCaptureLinks ?? [])) {
+                if (group?.source) nodes.push(group.source);
+                if (group?.target) nodes.push(group.target);
             }
             return nodes;
         }

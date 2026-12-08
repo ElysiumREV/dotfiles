@@ -9,7 +9,6 @@ import Quickshell.Wayland
 import "../." as Config
 import "../services" as Services
 import "../modules/PopupGeometry.js" as PopupGeometry
-import "../widgets" as Widgets
 
 Scope {
     id: root
@@ -178,7 +177,7 @@ Scope {
                             required property var nid
                             required property int rev
                             // Read once per revision: stays valid while the card animates out
-                            readonly property var modelData: { rev; return root.popupCache[nid]; }
+                            readonly property var notification: { rev; return root.popupCache[nid] ?? null; }
 
 
                             // Timeout, dismiss and archive slide the card out to the
@@ -213,14 +212,16 @@ Scope {
                                 onFinished: if (action) action()
                             }
 
-                            readonly property string iconName: Services.Notifications.iconNameOf(modelData)
-                            readonly property string iconSource: Services.Notifications.iconSourceOf(modelData)
-                            readonly property string attachment: Services.Notifications.attachmentOf(modelData)
-                            property bool isAvatar: card.iconName === "" && card.attachment !== "" && modelData.body === ""
-                            readonly property int timeoutMs: modelData.expireTimeout === 0 ? 0
-                                : modelData.expireTimeout < 0
+                            readonly property string iconName: Services.Notifications.iconNameOf(notification)
+                            readonly property string iconSource: Services.Notifications.iconSourceOf(notification)
+                            readonly property string attachment: Services.Notifications.attachmentOf(notification)
+                            readonly property string bodyText: notification?.body ?? ""
+                            readonly property real rawExpireTimeout: notification?.expireTimeout ?? -1
+                            property bool isAvatar: card.iconName === "" && card.attachment !== "" && card.bodyText === ""
+                            readonly property int timeoutMs: rawExpireTimeout === 0 ? 0
+                                : rawExpireTimeout < 0
                                     ? Math.max(1, Math.min(10, Config.Preferences.notifications.defaultTimeoutSeconds)) * 1000
-                                    : Math.max(1, Math.round(modelData.expireTimeout))
+                                    : Math.max(1, Math.round(rawExpireTimeout))
                             width: popupList.width
                             implicitHeight: cardContent.implicitHeight + 24
                             radius: Config.Theme.radiusCard
@@ -228,7 +229,7 @@ Scope {
                                 ? Qt.tint(Config.Theme.colBg, Config.Theme.alpha(Config.Theme.colHighlight, 0.06))
                                 : Config.Theme.colBg
                             border.width: Config.Theme.borderWidth
-                            border.color: modelData.urgency === NotificationUrgency.Critical
+                            border.color: notification?.urgency === NotificationUrgency.Critical
                                 ? Config.Theme.colRed
                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
 
@@ -309,7 +310,7 @@ Scope {
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: modelData.appName || "Notification"
+                                            text: card.notification?.appName || "Notification"
                                             color: Config.Theme.colTextSec
                                             font.family: Config.Theme.fontFamily
                                             font.weight: Config.Theme.fontWeight
@@ -319,7 +320,7 @@ Scope {
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: modelData.summary || ""
+                                            text: card.notification?.summary || ""
                                             visible: text !== ""
                                             color: Config.Theme.colFg
                                             font.family: Config.Theme.fontFamily
@@ -329,21 +330,21 @@ Scope {
                                         }
                                     }
 
-                                    Widgets.IconButton {
+                                    IconButton {
                                         iconName: "close"
                                         iconSize: Config.Theme.iconSizeSm
                                         buttonRadius: Config.Theme.scaledRadius(7)
                                         implicitWidth: Config.Theme.controlMinSize
                                         implicitHeight: Config.Theme.controlMinSize
-                                        Accessible.name: "Archive notification from " + (modelData.appName || "Notification")
+                                        Accessible.name: "Archive notification from " + (card.notification?.appName || "Notification")
                                         onClicked: card.leave(() => Services.Notifications.archive(card.nid))
                                     }
                                 }
 
                                 Text {
                                     Layout.fillWidth: true
-                                    visible: modelData.body !== ""
-                                    text: modelData.body
+                                    visible: card.bodyText !== ""
+                                    text: card.bodyText
                                     textFormat: Text.PlainText
                                     color: Config.Theme.colTextSec
                                     wrapMode: Text.Wrap
@@ -384,14 +385,15 @@ Scope {
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 6
-                                    visible: Services.Notifications.buttonActionsOf(modelData).length > 0
+                                    readonly property var actionButtons: Services.Notifications.buttonActionsOf(card.notification)
+                                    visible: actionButtons.length > 0
 
                                     Repeater {
-                                        model: Services.Notifications.buttonActionsOf(modelData)
-                                        delegate: Widgets.LabelButton {
+                                        model: parent.actionButtons
+                                        delegate: LabelButton {
                                             required property var modelData
-                                            text: modelData.text
-                                            Accessible.name: modelData.text
+                                            text: modelData?.text ?? ""
+                                            Accessible.name: modelData?.text ?? ""
                                             implicitHeight: 27
                                             labelFontSize: 10
                                             contentHorizontalPadding: 9
@@ -400,7 +402,7 @@ Scope {
                                             hoverTextColor: Config.Theme.colFg
                                             idleBackgroundColor: Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
                                             hoverBackgroundColor: Config.Theme.alpha(Config.Theme.colHighlight, 0.22)
-                                            onClicked: modelData.invoke()
+                                            onClicked: if (modelData) modelData.invoke()
                                         }
                                     }
                                 }

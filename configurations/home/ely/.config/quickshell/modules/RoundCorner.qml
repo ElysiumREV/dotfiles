@@ -63,7 +63,7 @@ Item {
             fillColor: root.color
 
             pathHints:
-                ShapePath.PathSolid &
+                ShapePath.PathSolid |
                 ShapePath.PathNonIntersecting
 
             startX: switch (root.corner) {

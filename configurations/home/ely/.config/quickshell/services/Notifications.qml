@@ -136,11 +136,11 @@ Singleton {
     // The "default" action is what a click on the notification itself should do;
     // the remaining actions are shown as buttons.
     function defaultActionOf(notification) {
-        return (notification?.actions ?? []).find(action => action.identifier === "default") ?? null;
+        return (notification?.actions ?? []).find(action => action && action.identifier === "default") ?? null;
     }
 
     function buttonActionsOf(notification) {
-        return (notification?.actions ?? []).filter(action => action.identifier !== "default");
+        return (notification?.actions ?? []).filter(action => action && action.identifier !== "default");
     }
 
     // Click on a notification (popup or center): run its default action, or else bring

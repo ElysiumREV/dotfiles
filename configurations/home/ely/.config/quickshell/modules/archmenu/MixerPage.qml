@@ -169,7 +169,10 @@ ColumnLayout {
                             stepSize: 0.01
                             value: appVolumeRow.modelData.audio?.volume ?? 0
                             Accessible.name: "Volume for " + appVolumeScroll.rowLabel(appVolumeRow.modelData)
-                            onMoved: menu.setAppVolume(appVolumeRow.modelData, value)
+                            onMoved: {
+                                menu.setAppVolume(appVolumeRow.modelData, value);
+                                value = Qt.binding(() => appVolumeRow.modelData.audio?.volume ?? 0);
+                            }
                         }
                     }
                 }

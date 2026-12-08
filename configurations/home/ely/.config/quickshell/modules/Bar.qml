@@ -309,7 +309,7 @@ Variants {
 
                                         anchors.verticalCenter: parent.verticalCenter
                                         onRequestMenu: {
-                                            Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData));
+                                            Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData), "volume");
                                         }
                                     }
 
@@ -323,7 +323,7 @@ Variants {
                                         groupHighlighted: deviceGroup.highlighted
                                         anchors.verticalCenter: parent.verticalCenter
                                         onRequestMenu: Services.Notifications.toggleCenter(
-                                            Hyprland.monitorFor(modelData)
+                                            Hyprland.monitorFor(modelData), "battery"
                                         )
                                     }
 
@@ -559,8 +559,9 @@ Variants {
                 id: bottomLeftCornerWindow
 
                 screen: modelData
-                implicitWidth: Config.Theme.screenRadius
-                implicitHeight: Config.Theme.screenRadius
+                visible: Config.Theme.screenRadius > 0
+                implicitWidth: Math.max(1, Config.Theme.screenRadius)
+                implicitHeight: Math.max(1, Config.Theme.screenRadius)
                 color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
                 exclusiveZone: 0
@@ -590,8 +591,9 @@ Variants {
                 id: bottomRightCornerWindow
 
                 screen: modelData
-                implicitWidth: Config.Theme.screenRadius
-                implicitHeight: Config.Theme.screenRadius
+                visible: Config.Theme.screenRadius > 0
+                implicitWidth: Math.max(1, Config.Theme.screenRadius)
+                implicitHeight: Math.max(1, Config.Theme.screenRadius)
                 color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
                 exclusiveZone: 0

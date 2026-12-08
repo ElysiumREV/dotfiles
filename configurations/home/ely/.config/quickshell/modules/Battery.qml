@@ -15,8 +15,9 @@ Item {
     readonly property bool batteryPresent: battery?.isPresent ?? false
     readonly property real percentage: Math.max(0, Math.min(1, battery?.percentage ?? 0))
     readonly property int batteryLevel: Math.round(percentage * 100)
-    readonly property bool isCharging: battery?.state === UPowerDevice.Charging
-    readonly property bool isFullyCharged: battery?.state === UPowerDevice.FullyCharged
+    readonly property bool isCharging: battery?.state === UPowerDeviceState.Charging
+        || battery?.state === UPowerDeviceState.PendingCharge
+    readonly property bool isFullyCharged: battery?.state === UPowerDeviceState.FullyCharged
     readonly property bool isPluggedIn: isCharging || isFullyCharged
     readonly property bool isLow: BatteryRules.isLow(batteryLevel, isPluggedIn)
     readonly property bool isCritical: BatteryRules.isCritical(batteryLevel, isPluggedIn)

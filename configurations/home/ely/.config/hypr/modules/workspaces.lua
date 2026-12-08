@@ -37,7 +37,7 @@ hl.layer_rule({
 hl.window_rule({
 	name = "socials",
 	-- Salinha's class is "Salinha" (StartupWMClass), so both spellings
-	match = { class = "^(vesktop|discord|com.discord.libdiscord|org.telegram.desktop|zapfast|salinha|Salinha)$" },
+	match = { class = "^(vesktop|discord.*|com[.]discord[.].*|org[.]telegram[.]desktop|zapfast|salinha|Salinha)$" },
 	workspace = 4,
 })
 
@@ -107,6 +107,7 @@ hl.window_rule({
 hl.window_rule({
 	name = "gaming-workspace",
 	match = { workspace = "10" },
+	border_size = 0,
 	rounding = 0,
 	opacity = "1.0 override",
 	no_blur = true,
@@ -132,12 +133,12 @@ hl.window_rule({
 	decorate = false,
 })
 
--- Fix IntelliJ IDEA (foco inicial)
+-- Fix IntelliJ IDEA floating popups stealing focus
 hl.window_rule({
 	name = "fix-intellij",
 	match = {
-		title = "^(jetbrains-.*)$",
 		class = "^(jetbrains-.*)$",
+		float = true,
 	},
 	no_follow_mouse = true,
 	no_initial_focus = true,
@@ -157,8 +158,7 @@ hl.window_rule({
 hl.window_rule({
 	name = "moonlight",
 	match = {
-		title = "com.moonlight_stream.Moonlight",
-		class = "com.moonlight_stream.Moonlight",
+		class = "^com[.]moonlight_stream[.]Moonlight$",
 	},
 	fullscreen = true,
 	idle_inhibit = "fullscreen",
@@ -176,11 +176,13 @@ hl.window_rule({
 	move = { "(monitor_w-window_w-40)", "(monitor_h*0.04)" },
 })
 
--- Google Meet PiP uses the meeting title instead of "Picture-in-Picture".
+-- Google Meet PiP uses "Meet - <code>" without the browser's " - Google Chrome"
+-- / " — Mozilla Firefox" suffix, so matching no spaces after "Meet - " avoids
+-- catching full tabbed browser windows on a Meet call.
 hl.window_rule({
 	match = {
-		class = "chromium-based-browser|google-chrome|firefox",
-		title = "^Meet - .+",
+		class = "^(google-chrome|chromium|firefox|brave-browser)$",
+		title = "^Meet - [^ ]+$",
 	},
 	float = true,
 	pin = true,

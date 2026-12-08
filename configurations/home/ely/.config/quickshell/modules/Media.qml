@@ -37,7 +37,8 @@ Item {
 
     function togglePopup() {
         if (mediaPopupLoader.activeAsync) {
-            mediaPopupLoader.item.visible = false
+            if (mediaPopupLoader.item)
+                mediaPopupLoader.item.visible = false
             mediaPopupLoader.activeAsync = false
         } else {
             mediaPopupLoader.activeAsync = true

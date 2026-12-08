@@ -124,14 +124,14 @@ ShellRoot {
 
         WLogout {
             LogoutButton {
-                command: "hyprlock"
+                command: "loginctl lock-session"
                 keybind: Qt.Key_L
                 text: "Lock"
                 icon: "lock"
             }
 
             LogoutButton {
-                command: "hyprshutdown --post-cmd 'hyprctl dispatch hl.dsp.exit()'"
+                command: "hyprshutdown --post-cmd 'uwsm stop'"
                 keybind: Qt.Key_E
                 text: "Logout"
                 icon: "logout"
@@ -139,14 +139,14 @@ ShellRoot {
             }
 
             LogoutButton {
-                command: "hyprshutdown -t 'Sleeping...' --post-cmd 'systemctl suspend'"
+                command: "systemctl suspend"
                 keybind: Qt.Key_U
                 text: "Suspend"
                 icon: "bedtime"
             }
 
             LogoutButton {
-                command: "hyprshutdown -t 'Hibernating...' --post-cmd 'systemctl hibernate'"
+                command: "systemctl hibernate"
                 keybind: Qt.Key_H
                 text: "Hibernate"
                 icon: "mode_standby"

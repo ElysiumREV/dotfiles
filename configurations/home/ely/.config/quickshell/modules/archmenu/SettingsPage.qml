@@ -173,7 +173,10 @@ ColumnLayout {
         stepSize: 1
         value: Config.Preferences.notifications.defaultTimeoutSeconds
         Accessible.name: "Default notification duration in seconds"
-        onMoved: Config.Preferences.notifications.defaultTimeoutSeconds = Math.round(value)
+        onMoved: {
+            Config.Preferences.notifications.defaultTimeoutSeconds = Math.round(value);
+            value = Qt.binding(() => Config.Preferences.notifications.defaultTimeoutSeconds);
+        }
     }
 
     // DNS for the main connection, Wi-Fi or wired (the Wi-Fi panel only shows it on Wi-Fi).

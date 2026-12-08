@@ -12,8 +12,8 @@ Singleton {
     readonly property var audioSource: pipewire.defaultAudioSource
 
     function audioNodes(isSink, isStream) {
-        return pipewire.nodes.values.filter(node =>
-            node.audio && node.isSink === isSink && node.isStream === isStream
+        return (Pipewire.nodes?.values ?? []).filter(node =>
+            node?.audio && node.isSink === isSink && node.isStream === isStream
         );
     }
 
@@ -45,7 +45,8 @@ Singleton {
 
     PwObjectTracker {
         objects: [root.audioSink, root.audioSource]
-            .concat(microphoneLinks.linkGroups.map(group => group.target))
+            .concat((microphoneLinks.linkGroups ?? []).map(group => group?.target))
+            .filter(Boolean)
     }
 
     PwNodeLinkTracker {
@@ -87,7 +88,7 @@ Singleton {
     Connections {
         target: root.audioIface
 
-        function onVolumeChanged() {
+        function onVolumesChanged() {
             root.updateProperties()
         }
 

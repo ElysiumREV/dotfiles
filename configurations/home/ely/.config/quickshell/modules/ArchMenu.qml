@@ -624,7 +624,10 @@ PanelWindow {
                         stepSize: 1
                         value: Services.DisplayFilter.gamma
                         Accessible.name: "Screen gamma"
-                        onMoved: Services.DisplayFilter.setGamma(value)
+                        onMoved: {
+                            Services.DisplayFilter.setGamma(value);
+                            value = Qt.binding(() => Services.DisplayFilter.gamma);
+                        }
                     }
 
                     Widgets.PreferenceSwitch {
@@ -646,7 +649,10 @@ PanelWindow {
                         stepSize: 100
                         value: Services.DisplayFilter.temperature
                         Accessible.name: "Night light warmth"
-                        onMoved: Services.DisplayFilter.setTemperature(value)
+                        onMoved: {
+                            Services.DisplayFilter.setTemperature(value);
+                            value = Qt.binding(() => Services.DisplayFilter.temperature);
+                        }
                     }
 
                     Text {

@@ -379,8 +379,8 @@
                 "terminal.ansi.green": "{{colors.tertiary.light.hex}}",
                 "terminal.ansi.bright_green": "{{colors.tertiary.light.hex}}",
                 "terminal.ansi.dim_green": "{{colors.on_tertiary_container.light.hex}}",
-                "terminal.ansi.yellow": "{{colors.tertiary_fixed_dim.light.hex}}",
-                "terminal.ansi.bright_yellow": "{{colors.tertiary_fixed.light.hex}}",
+                "terminal.ansi.yellow": "{{colors.on_tertiary_fixed_variant.light.hex}}",
+                "terminal.ansi.bright_yellow": "{{colors.tertiary.light.hex}}",
                 "terminal.ansi.dim_yellow": "{{colors.on_tertiary_fixed.light.hex}}",
                 "terminal.ansi.blue": "{{colors.primary.light.hex}}",
                 "terminal.ansi.bright_blue": "{{colors.primary.light.hex}}",
@@ -388,8 +388,8 @@
                 "terminal.ansi.magenta": "{{colors.secondary.light.hex}}",
                 "terminal.ansi.bright_magenta": "{{colors.secondary.light.hex}}",
                 "terminal.ansi.dim_magenta": "{{colors.on_secondary_container.light.hex}}",
-                "terminal.ansi.cyan": "{{colors.primary_fixed_dim.light.hex}}",
-                "terminal.ansi.bright_cyan": "{{colors.primary_fixed.light.hex}}",
+                "terminal.ansi.cyan": "{{colors.on_primary_fixed_variant.light.hex}}",
+                "terminal.ansi.bright_cyan": "{{colors.primary.light.hex}}",
                 "terminal.ansi.dim_cyan": "{{colors.on_primary_fixed_variant.light.hex}}",
                 "terminal.ansi.white": "{{colors.on_surface.light.hex}}",
                 "terminal.ansi.bright_white": "{{colors.on_surface.light.hex}}",
@@ -433,7 +433,7 @@
                 "unreachable": "{{colors.on_surface_variant.light.hex}}60",
                 "unreachable.background": "{{colors.surface_variant.light.hex}}40",
                 "unreachable.border": "{{colors.outline_variant.light.hex}}60",
-                "warning": "{{colors.tertiary_fixed_dim.light.hex}}",
+                "warning": "{{colors.on_tertiary_fixed_variant.light.hex}}",
                 "warning.background": "{{colors.tertiary_container.light.hex}}80",
                 "warning.border": "{{colors.on_tertiary_container.light.hex}}",
                 "players": [
@@ -495,7 +495,7 @@
                         "font_weight": null
                     },
                     "number": {
-                        "color": "{{colors.tertiary_fixed.light.hex}}",
+                        "color": "{{colors.on_tertiary_fixed_variant.light.hex}}",
                         "font_style": null,
                         "font_weight": null
                     },
@@ -515,7 +515,7 @@
                         "font_weight": null
                     },
                     "punctuation.bracket": {
-                        "color": "{{colors.secondary_fixed.light.hex}}",
+                        "color": "{{colors.on_secondary_fixed_variant.light.hex}}",
                         "font_style": null,
                         "font_weight": null
                     },
@@ -540,12 +540,12 @@
                         "font_weight": null
                     },
                     "string.escape": {
-                        "color": "{{colors.tertiary_fixed_dim.light.hex}}",
+                        "color": "{{colors.on_tertiary_fixed_variant.light.hex}}",
                         "font_style": null,
                         "font_weight": null
                     },
                     "string.regex": {
-                        "color": "{{colors.tertiary_fixed.light.hex}}",
+                        "color": "{{colors.on_tertiary_fixed_variant.light.hex}}",
                         "font_style": null,
                         "font_weight": null
                     },
@@ -570,7 +570,7 @@
                         "font_weight": null
                     },
                     "type": {
-                        "color": "{{colors.primary_fixed.light.hex}}",
+                        "color": "{{colors.on_primary_fixed_variant.light.hex}}",
                         "font_style": null,
                         "font_weight": null
                     },

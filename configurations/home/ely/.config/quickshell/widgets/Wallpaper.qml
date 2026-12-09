@@ -21,6 +21,9 @@ PanelWindow {
     property string searchText: ""
     property string currentWallpaper: ""
     property string statusMessage: ""
+    property string pendingDeletePath: ""
+    property string deletingPath: ""
+    property bool deleting: false
     property bool folderExists: true
     property int selectedIndex: 0
     property bool openPrepared: false
@@ -61,15 +64,33 @@ PanelWindow {
         Services.WindowControl.wallpaperMonitor = null;
     }
 
+    function fileNameOf(path) {
+        return String(path || "").split("/").pop();
+    }
+
+    function clearPendingDelete(restoreStatus) {
+        deleteConfirmTimer.stop();
+        const hadPending = pendingDeletePath !== "";
+        pendingDeletePath = "";
+        if (hadPending && restoreStatus && statusMessage.startsWith("Press Shift+D")) {
+            statusMessage = wallpapers.length
+                ? wallpapers.length + " wallpapers found"
+                : "The folder exists, but no compatible images were found.";
+        }
+    }
+
     function selectIndex(index) {
         const count = filteredWallpapers.length;
         if (count === 0) {
             selectedIndex = 0;
             wallpaperGrid.currentIndex = -1;
+            clearPendingDelete(true);
             return;
         }
         selectedIndex = Math.max(0, Math.min(index, count - 1));
         wallpaperGrid.currentIndex = selectedIndex;
+        if (pendingDeletePath && filteredWallpapers[selectedIndex] !== pendingDeletePath)
+            clearPendingDelete(true);
     }
 
     function handleSearchKey(event) {
@@ -89,13 +110,19 @@ PanelWindow {
     }
 
     function handleGridKey(event) {
-        // Let the focused search field handle text entry and cursor editing.
-        if (searchField.activeFocus)
+        // Let focused text fields handle text entry and cursor editing.
+        if (searchField.activeFocus || directoryField.activeFocus)
             return;
 
         const columns = Math.max(1, Math.floor(wallpaperGrid.width / 220));
         if (event.key === Qt.Key_Escape) {
-            closePicker();
+            if (pendingDeletePath)
+                clearPendingDelete(true);
+            else
+                closePicker();
+            event.accepted = true;
+        } else if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_D) {
+            requestDeleteSelected();
             event.accepted = true;
         } else if (event.key === Qt.Key_Left) {
             selectIndex(selectedIndex - 1);
@@ -140,6 +167,7 @@ PanelWindow {
         }
 
         wallpaperDirectory = cleanPath;
+        clearPendingDelete(false);
         wallpapers = [];
         statusMessage = "Searching for wallpapers…";
         scanProcess.exec([
@@ -156,9 +184,40 @@ PanelWindow {
     }
 
     function applyWallpaper(path) {
-        if (Services.WallpaperManager.busy)
+        if (deleting || Services.WallpaperManager.busy)
             return;
+        clearPendingDelete(false);
         Services.WallpaperManager.apply(path);
+    }
+
+    function requestDelete(path) {
+        if (!path || deleting || Services.WallpaperManager.busy)
+            return;
+
+        const name = fileNameOf(path);
+        if (pendingDeletePath !== path) {
+            pendingDeletePath = path;
+            statusMessage = "Press Shift+D again (or click delete) to move \"" + name + "\" to Trash.";
+            deleteConfirmTimer.restart();
+            return;
+        }
+
+        deleteConfirmTimer.stop();
+        pendingDeletePath = "";
+        deleting = true;
+        deletingPath = path;
+        statusMessage = "Moving \"" + name + "\" to Trash…";
+        deleteProcess.exec([
+            "sh", "-c",
+            "if command -v gio >/dev/null 2>&1; then exec gio trash \"$1\"; else exec rm -f -- \"$1\"; fi",
+            "wallpaper-delete", path
+        ]);
+    }
+
+    function requestDeleteSelected() {
+        const path = filteredWallpapers[selectedIndex];
+        if (path)
+            requestDelete(path);
     }
 
     function showError(message) {
@@ -185,9 +244,16 @@ PanelWindow {
     }
     onVisibleChanged: {
         if (!visible) {
+            clearPendingDelete(false);
             searchText = "";
             wallpapers = [];
         }
+    }
+
+    Timer {
+        id: deleteConfirmTimer
+        interval: 4000
+        onTriggered: root.clearPendingDelete(true)
     }
 
     contentItem {
@@ -222,6 +288,29 @@ PanelWindow {
                 root.scanDirectory(root.defaultDirectory);
             else
                 root.showError("Could not create the default folder.");
+        }
+    }
+
+    Process {
+        id: deleteProcess
+        stderr: StdioCollector { id: deleteError }
+        onExited: (exitCode, exitStatus) => {
+            const path = root.deletingPath;
+            const name = root.fileNameOf(path);
+            root.deleting = false;
+            root.deletingPath = "";
+
+            if (exitCode !== 0) {
+                const detail = String(deleteError.text || "").trim();
+                root.showError("Could not delete \"" + name + "\"" + (detail ? ": " + detail : "."));
+                return;
+            }
+
+            root.wallpapers = root.wallpapers.filter(item => item !== path);
+            if (root.currentWallpaper === path)
+                root.currentWallpaper = "";
+            root.selectIndex(root.selectedIndex);
+            root.statusMessage = "Moved \"" + name + "\" to Trash.";
         }
     }
 
@@ -363,6 +452,7 @@ PanelWindow {
                     text: root.searchText
                     onTextChanged: {
                         root.searchText = text;
+                        root.clearPendingDelete(false);
                         root.selectedIndex = 0;
                     }
                     fieldRadius: Config.Theme.radiusField
@@ -384,6 +474,7 @@ PanelWindow {
                     delegate: Rectangle {
                         required property string modelData
                         required property int index
+                        readonly property bool pendingDelete: modelData === root.pendingDeletePath
                         width: wallpaperGrid.cellWidth - 10
                         height: wallpaperGrid.cellHeight - 10
                         radius: Config.Theme.radiusCard
@@ -432,20 +523,58 @@ PanelWindow {
                             z: 2
                             radius: Config.Theme.radiusCard
                             color: "transparent"
-                            border.width: index === root.selectedIndex
+                            border.width: pendingDelete || index === root.selectedIndex
                                 ? 3 : (modelData === root.currentWallpaper ? 1 : 0)
-                            border.color: index === root.selectedIndex
-                                ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                            border.color: pendingDelete
+                                ? Config.Theme.colRed
+                                : (index === root.selectedIndex
+                                    ? Config.Theme.colHighlight : Config.Theme.colTextSec)
                         }
 
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: true
-                            onEntered: {
-                                root.selectedIndex = index;
-                                wallpaperGrid.currentIndex = index;
-                            }
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !root.deleting && !Services.WallpaperManager.busy
+                            onEntered: root.selectIndex(index)
                             onClicked: root.applyWallpaper(modelData)
+                        }
+
+                        Rectangle {
+                            visible: index === root.selectedIndex || pendingDelete
+                            z: 3
+                            anchors {
+                                top: parent.top
+                                right: parent.right
+                                topMargin: 8
+                                rightMargin: 8
+                            }
+                            width: 30
+                            height: 30
+                            radius: Config.Theme.buttonRadius(height, Config.Theme.radiusControl, false)
+                            color: pendingDelete || deleteMouse.containsMouse
+                                ? Config.Theme.colRed : "#aa000000"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: Config.Icons.glyph("delete_outline")
+                                font.family: Config.Icons.familyFor(text)
+                                font.pixelSize: Config.Theme.iconSizeSm
+                                color: "white"
+                            }
+
+                            MouseArea {
+                                id: deleteMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                enabled: !root.deleting && !Services.WallpaperManager.busy
+                                onClicked: mouse => {
+                                    mouse.accepted = true;
+                                    root.selectIndex(index);
+                                    root.requestDelete(modelData);
+                                }
+                            }
                         }
                     }
                 }
@@ -455,7 +584,9 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         text: root.statusMessage
-                        color: root.statusMessage.startsWith("Failed") || root.statusMessage.startsWith("Could not")
+                        color: root.statusMessage.startsWith("Failed")
+                            || root.statusMessage.startsWith("Could not")
+                            || root.pendingDeletePath !== ""
                             ? Config.Theme.colRed : Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
                         font.weight: Config.Theme.fontWeight
@@ -463,7 +594,7 @@ PanelWindow {
                         elide: Text.ElideRight
                     }
                     Text {
-                        text: "↓ list     ← → ↑ ↓ choose     ↵ apply     ESC close"
+                        text: "↓ list · ← → ↑ ↓ choose · ↵ apply · Shift+D delete · ESC close"
                         color: Config.Theme.colMuted
                         font.family: Config.Theme.fontFamily
                         font.weight: Config.Theme.fontWeight

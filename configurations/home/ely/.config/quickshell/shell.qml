@@ -40,6 +40,7 @@ ShellRoot {
         function cancelScreenshot(): void { screenshotSelector.close(); }
         function toggleWallpaper(): void { Services.WindowControl.toggleWallpaper(); }
         function toggleWallhaven(): void { Services.WindowControl.toggleWallhaven(); }
+        function toggleSettings(): void { Services.WindowControl.toggleSettings(); }
         function toggleClipboardHistory(): void {
             Services.WindowControl.toggleClipboardHistory(Hyprland.focusedMonitor);
         }
@@ -61,6 +62,9 @@ ShellRoot {
         function toggleColorMode(): void {
             Services.WallpaperManager.setColorMode(
                 Config.Preferences.theme.mode === "light" ? "dark" : "light");
+        }
+        function setColorScheme(scheme: string): void {
+            Services.WallpaperManager.setColorScheme(scheme);
         }
         // Context profiles: focus, gaming, battery (toggle; clearProfile restores).
         function toggleProfile(name: string): void {

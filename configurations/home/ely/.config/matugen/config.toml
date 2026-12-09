@@ -1,5 +1,14 @@
 [config]
 
+# Harmonized semantic colors: keep green/yellow/blue/cyan/magenta recognizable
+# while blending their hue toward the wallpaper's source color (HCT harmonize).
+[config.custom_colors]
+green = { color = "#4ade80", blend = true }
+yellow = { color = "#facc15", blend = true }
+blue = { color = "#60a5fa", blend = true }
+cyan = { color = "#22d3ee", blend = true }
+magenta = { color = "#e879f9", blend = true }
+
 # O matugen só gera as cores. Hooks (kitty, gtk, nvim, kde, pywalfox...)
 # ficam em ~/.config/quickshell/scripts/apply_colors.sh.
 [templates]

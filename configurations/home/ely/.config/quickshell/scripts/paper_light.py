@@ -35,6 +35,11 @@ PAPER = {
     "on_secondary": "#efebe3",
     "on_tertiary": "#efebe3",
     "on_error": "#efebe3",
+    "on_green": "#efebe3",
+    "on_yellow": "#efebe3",
+    "on_blue": "#efebe3",
+    "on_cyan": "#efebe3",
+    "on_magenta": "#efebe3",
 }
 
 # Accent roles keep the wallpaper's hue but lose most of their saturation.

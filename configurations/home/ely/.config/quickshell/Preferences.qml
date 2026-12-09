@@ -87,6 +87,17 @@ Singleton {
             property JsonObject theme: JsonObject {
                 // "dark" (default) or "light"; applied by scripts/apply_colors.sh
                 property string mode: "dark"
+                // Light mode surface style: "paper" (dimmed e-ink) or "material" (stock M3)
+                property string lightStyle: "paper"
+                // Matugen scheme type (scheme-tonal-spot, scheme-vibrant, ...).
+                property string scheme: "scheme-tonal-spot"
+                // Source color selection rule for new wallpapers:
+                // "dominant" (--source-color-index 0) or --prefer value.
+                property string sourcePrefer: "dominant"
+                // Explicit swatch index (0..4) for the current wallpaper; -1 uses sourcePrefer.
+                property int sourceColorIndex: -1
+                // Matugen contrast (-1.0 to 1.0; 0.0 = standard, 0.5 = medium, 1.0 = high).
+                property real contrast: 0.0
                 // Visual style id registered in Theme.qml (styles/*.qml); the
                 // palette still comes from Matugen. Unknown ids fall back to material.
                 property string style: "material"

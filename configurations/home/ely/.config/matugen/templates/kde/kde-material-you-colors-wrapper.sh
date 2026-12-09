@@ -57,7 +57,7 @@ else
   scheme-vibrant) sv_num=6 ;;
   scheme-rainbow) sv_num=7 ;;
   scheme-fruit-salad) sv_num=8 ;;
-  "") sv_num=5 ;;
+  ""|scheme-smart) sv_num=5 ;;
   *)
     echo "Unknown scheme variant: $scheme_variant_str" >&2
     exit 1

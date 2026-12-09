@@ -128,6 +128,12 @@ Variants {
                                 && Hyprland.monitorFor(modelData) === Services.WindowControl.wallhavenMonitor
                         }
 
+                        Widgets.PopupLoadState {
+                            id: settingsPopupState
+                            requested: Services.WindowControl.settingsVisible
+                                && Hyprland.monitorFor(modelData) === Services.WindowControl.settingsMonitor
+                        }
+
                         QsModules.ModuleGroup {
                             id: focusedAppGroup
 
@@ -216,6 +222,15 @@ Variants {
                             Widgets.Wallhaven {
                                 targetScreen: modelData
                                 keepVisible: wallhavenPopupState.active
+                            }
+                        }
+
+                        LazyLoader {
+                            activeAsync: settingsPopupState.active
+
+                            QsModules.SettingsWindow {
+                                targetScreen: modelData
+                                keepVisible: settingsPopupState.active
                             }
                         }
 

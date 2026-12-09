@@ -75,6 +75,11 @@ hl.bind(
 	hl.dsp.exec_cmd("qs ipc call shell toggleCaffeine"),
 	{ description = "QuickShell: Keep awake on/off (Caffeine)" }
 )
+hl.bind(
+	mainMod .. " + comma",
+	hl.dsp.exec_cmd("qs ipc call shell toggleSettings"),
+	{ description = "QuickShell: Open settings" }
+)
 
 -- Focus
 hl.bind(

@@ -20,6 +20,8 @@ Singleton {
     property string browserChooserUrl: ""
     property bool googleDriveVisible: false
     property var googleDriveMonitor: null
+    property bool settingsVisible: false
+    property var settingsMonitor: null
 
     function closeOverlays(): void {
         launcherVisible = false;
@@ -36,6 +38,8 @@ Singleton {
         browserChooserMonitor = null;
         googleDriveVisible = false;
         googleDriveMonitor = null;
+        settingsVisible = false;
+        settingsMonitor = null;
     }
 
     function openLauncher(monitor): void {
@@ -124,5 +128,19 @@ Singleton {
         closeOverlays();
         clipboardMonitor = monitor;
         clipboardVisible = true;
+    }
+
+    function openSettings(monitor): void {
+        closeOverlays();
+        settingsMonitor = monitor;
+        settingsVisible = true;
+    }
+
+    function toggleSettings(): void {
+        if (settingsVisible) {
+            closeOverlays();
+        } else {
+            openSettings(Hyprland.focusedMonitor);
+        }
     }
 }

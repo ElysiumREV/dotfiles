@@ -24,6 +24,19 @@ PanelWindow {
     property bool requestRunning: false
     property int requestGeneration: 0
     property int activeRequestGeneration: 0
+    readonly property var sortOptions: [
+        { id: "toplist", label: "Toplist" },
+        { id: "hot", label: "Hot" },
+        { id: "relevance", label: "Relevance" },
+        { id: "random", label: "Random" }
+    ]
+    property string sorting: "toplist"
+    property string activeSearchSorting: "toplist"
+    property string activePrefetchSorting: "toplist"
+    property string randomSeed: ""
+    property string activeSearchSeed: ""
+    property string activePrefetchSeed: ""
+    property bool filterByResolution: true
     property string activeSearchQuery: ""
     property int activeSearchPage: 1
     property string minimumResolution: ""
@@ -80,8 +93,11 @@ PanelWindow {
         selectedIndex = 0;
         currentPage = 1;
         lastPage = 1;
+        randomSeed = "";
         minimumResolution = "";
         searchResolution = "";
+        if (resolutionFallbackUsed)
+            filterByResolution = true;
         resolutionFallbackUsed = false;
         resolutionDetectionFailed = false;
         pageCache = ({});
@@ -143,17 +159,71 @@ PanelWindow {
         return largest ? largest.width + "x" + largest.height : "";
     }
 
+    function sortingLabel(mode) {
+        for (let i = 0; i < sortOptions.length; i++) {
+            if (sortOptions[i].id === mode)
+                return sortOptions[i].label;
+        }
+        return mode || "Toplist";
+    }
+
+    function setSorting(mode) {
+        if (Services.WallpaperManager.busy)
+            return;
+        if (sorting === mode) {
+            if (mode !== "random")
+                return;
+            // Clicking Random again rolls a fresh random seed.
+            randomSeed = "";
+            pageCache = ({});
+        } else {
+            sorting = mode;
+            if (mode === "random")
+                randomSeed = "";
+        }
+        if (resolutionFallbackUsed) {
+            filterByResolution = true;
+            resolutionFallbackUsed = false;
+        }
+        searchResolution = filterByResolution ? minimumResolution : "";
+        prefetchQueue = [];
+        currentPage = 1;
+        lastPage = 1;
+        requestGeneration++;
+        if (!requestRunning)
+            search(1);
+    }
+
+    function toggleResolutionFilter() {
+        if (Services.WallpaperManager.busy || !minimumResolution)
+            return;
+        filterByResolution = !filterByResolution;
+        resolutionFallbackUsed = false;
+        searchResolution = filterByResolution ? minimumResolution : "";
+        prefetchQueue = [];
+        currentPage = 1;
+        lastPage = 1;
+        requestGeneration++;
+        if (!requestRunning)
+            search(1);
+    }
+
     function startSearch(page, resolution, statusOverride) {
         const query = normalizedQuery();
-        statusMessage = statusOverride || (query ? "Searching Wallhaven…" : "Loading the Toplist…");
+        const sortMode = sorting;
+        const seed = sortMode === "random" ? randomSeed : "";
+        statusMessage = statusOverride
+            || (query ? "Searching Wallhaven…" : "Loading " + sortingLabel(sortMode) + "…");
         requestRunning = true;
         activeRequestGeneration = requestGeneration;
         activeSearchQuery = query;
         activeSearchPage = page;
         activeSearchResolution = resolution;
+        activeSearchSorting = sortMode;
+        activeSearchSeed = seed;
 
         searchProcess.exec(["curl", "-fsSL", "--connect-timeout", "12", "--max-time", "35",
-                            requestUrl(query, page, resolution)]);
+                            requestUrl(query, page, resolution, sortMode, seed)]);
     }
 
     function search(page) {
@@ -163,7 +233,9 @@ PanelWindow {
         selectedIndex = 0;
         const query = normalizedQuery();
         const resolution = searchResolution;
-        const cachedPage = pageCache[cacheKey(query, currentPage, resolution)];
+        const sortMode = sorting;
+        const seed = sortMode === "random" ? randomSeed : "";
+        const cachedPage = pageCache[cacheKey(query, currentPage, resolution, sortMode, seed)];
         if (cachedPage) {
             showPage(cachedPage);
             queueNeighborPages(currentPage);
@@ -175,14 +247,21 @@ PanelWindow {
         resultsGrid.forceActiveFocus();
     }
 
-    function requestUrl(query, page, resolution) {
-        return "https://wallhaven.cc/api/v1/search?categories=111&purity=100&sorting=toplist&topRange=1M&page="
-            + page + (query ? "&q=" + encodeURIComponent(query) : "")
-            + (resolution ? "&atleast=" + encodeURIComponent(resolution) : "");
+    function requestUrl(query, page, resolution, sortMode, seed) {
+        const mode = sortMode || "toplist";
+        return "https://wallhaven.cc/api/v1/search?categories=111&purity=100&sorting="
+            + encodeURIComponent(mode)
+            + (mode === "toplist" ? "&topRange=1M" : "")
+            + "&page=" + page
+            + (query ? "&q=" + encodeURIComponent(query) : "")
+            + (resolution ? "&atleast=" + encodeURIComponent(resolution) : "")
+            + (mode === "random" && seed ? "&seed=" + encodeURIComponent(seed) : "");
     }
 
-    function cacheKey(query, page, resolution) {
-        return query + "::" + page + "::" + (resolution || "all-resolutions");
+    function cacheKey(query, page, resolution, sortMode, seed) {
+        const mode = sortMode || "toplist";
+        return mode + "::" + (mode === "random" ? (seed || "") : "")
+            + "::" + query + "::" + page + "::" + (resolution || "all-resolutions");
     }
 
     function normalizedQuery() {
@@ -194,13 +273,14 @@ PanelWindow {
             return false;
 
         resolutionFallbackUsed = true;
+        filterByResolution = false;
         searchResolution = "";
         startSearch(activeSearchPage, "", message);
         return true;
     }
 
-    function storePage(query, page, data, responseLastPage, resolution) {
-        const key = cacheKey(query, page, resolution);
+    function storePage(query, page, data, responseLastPage, resolution, sortMode, seed) {
+        const key = cacheKey(query, page, resolution, sortMode, seed);
         const nextCache = {};
         const keys = Object.keys(pageCache).filter(k => k !== key);
         const maxPages = 8;
@@ -212,7 +292,8 @@ PanelWindow {
             data: data,
             currentPage: page,
             lastPage: responseLastPage,
-            minimumResolution: resolution
+            minimumResolution: resolution,
+            sorting: sortMode || "toplist"
         };
         pageCache = nextCache;
     }
@@ -223,12 +304,15 @@ PanelWindow {
         lastPage = cachedPage.lastPage;
         selectedIndex = 0;
         const resolutionNote = cachedPage.minimumResolution
-            ? " · minimum " + cachedPage.minimumResolution
+            ? " · ≥ " + cachedPage.minimumResolution
             : (root.resolutionFallbackUsed
                 ? " · unfiltered (no results for ≥ " + root.minimumResolution + ")"
-                : (root.resolutionDetectionFailed ? " · resolution unavailable" : ""));
+                : (root.resolutionDetectionFailed
+                    ? " · resolution unavailable"
+                    : " · any resolution"));
         statusMessage = wallpapers.length
-            ? wallpapers.length + " results" + resolutionNote + " · page " + currentPage + " of " + lastPage
+            ? wallpapers.length + " results · " + sortingLabel(cachedPage.sorting) + resolutionNote
+              + " · page " + currentPage + " of " + lastPage
             : "No wallpapers found. Try other terms.";
     }
 
@@ -238,6 +322,8 @@ PanelWindow {
 
         const query = normalizedQuery();
         const resolution = searchResolution;
+        const sortMode = sorting;
+        const seed = sortMode === "random" ? randomSeed : "";
         const candidates = [];
         for (let distance = 1; distance <= 2; distance++) {
             const ahead = centerPage + distance;
@@ -249,7 +335,7 @@ PanelWindow {
         }
         const missingPages = [];
         for (let i = 0; i < candidates.length; i++) {
-            if (!pageCache[cacheKey(query, candidates[i], resolution)])
+            if (!pageCache[cacheKey(query, candidates[i], resolution, sortMode, seed)])
                 missingPages.push(candidates[i]);
         }
         prefetchQueue = missingPages;
@@ -269,14 +355,18 @@ PanelWindow {
         if (!page)
             return;
 
+        const resolution = searchResolution;
+        const sortMode = sorting;
+        const seed = sortMode === "random" ? randomSeed : "";
         activePrefetchQuery = query;
         activePrefetchPage = page;
-        const resolution = searchResolution;
         activePrefetchResolution = resolution;
+        activePrefetchSorting = sortMode;
+        activePrefetchSeed = seed;
         activePrefetchGeneration = requestGeneration;
         prefetchRunning = true;
         prefetchProcess.exec(["curl", "-fsSL", "--connect-timeout", "12", "--max-time", "35",
-                              requestUrl(query, page, resolution)]);
+                              requestUrl(query, page, resolution, sortMode, seed)]);
     }
 
     function selectIndex(index) {
@@ -296,13 +386,120 @@ PanelWindow {
             Services.WallpaperManager.downloadAndApply(item);
     }
 
-    function handleSearchKey(event) {
+    function filterButtons() {
+        const buttons = [];
+        for (let i = 0; i < sortRepeater.count; i++) {
+            const item = sortRepeater.itemAt(i);
+            if (item && item.enabled)
+                buttons.push(item);
+        }
+        if (resolutionButton.enabled)
+            buttons.push(resolutionButton);
+        return buttons;
+    }
+
+    function focusActiveSortChip() {
+        for (let i = 0; i < sortRepeater.count; i++) {
+            const item = sortRepeater.itemAt(i);
+            if (item && item.enabled && sortOptions[i].id === sorting) {
+                item.forceActiveFocus();
+                return;
+            }
+        }
+        const buttons = filterButtons();
+        if (buttons.length)
+            buttons[0].forceActiveFocus();
+    }
+
+    function focusSearchField(selectAllText) {
+        searchField.forceActiveFocus();
+        if (selectAllText)
+            searchField.selectAll();
+        else
+            searchField.cursorPosition = searchField.text.length;
+    }
+
+    function moveFilterFocus(currentButton, delta) {
+        const buttons = filterButtons();
+        if (!buttons.length)
+            return;
+        const idx = buttons.indexOf(currentButton);
+        if (idx < 0) {
+            buttons[0].forceActiveFocus();
+            return;
+        }
+        const next = (idx + delta + buttons.length) % buttons.length;
+        buttons[next].forceActiveFocus();
+    }
+
+    function handleGlobalShortcut(event) {
         if (event.key === Qt.Key_Escape) {
             closePicker();
             event.accepted = true;
-        } else if (event.key === Qt.Key_Down && wallpapers.length) {
-            selectIndex(0);
-            resultsGrid.forceActiveFocus();
+            return true;
+        }
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        if (ctrl && !shift) {
+            if (event.key === Qt.Key_1) {
+                setSorting("toplist");
+                event.accepted = true;
+                return true;
+            }
+            if (event.key === Qt.Key_2) {
+                setSorting("hot");
+                event.accepted = true;
+                return true;
+            }
+            if (event.key === Qt.Key_3) {
+                setSorting("relevance");
+                event.accepted = true;
+                return true;
+            }
+            if (event.key === Qt.Key_4) {
+                setSorting("random");
+                event.accepted = true;
+                return true;
+            }
+            if (event.key === Qt.Key_R) {
+                toggleResolutionFilter();
+                event.accepted = true;
+                return true;
+            }
+            if (event.key === Qt.Key_F || event.key === Qt.Key_L) {
+                focusSearchField(true);
+                event.accepted = true;
+                return true;
+            }
+        }
+        if (event.key === Qt.Key_PageUp) {
+            if (currentPage > 1)
+                search(currentPage - 1);
+            event.accepted = true;
+            return true;
+        }
+        if (event.key === Qt.Key_PageDown) {
+            if (currentPage < lastPage)
+                search(currentPage + 1);
+            event.accepted = true;
+            return true;
+        }
+        return false;
+    }
+
+    function handleSearchKey(event) {
+        if (handleGlobalShortcut(event))
+            return;
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
+            focusActiveSortChip();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Backtab) {
+            if (wallpapers.length) {
+                selectIndex(selectedIndex);
+                resultsGrid.forceActiveFocus();
+            } else {
+                focusActiveSortChip();
+            }
             event.accepted = true;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             search(1);
@@ -310,18 +507,76 @@ PanelWindow {
         }
     }
 
+    function handleFilterKey(event, currentButton) {
+        if (handleGlobalShortcut(event))
+            return;
+        if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Left) {
+            if (currentPage > 1)
+                search(currentPage - 1);
+            event.accepted = true;
+        } else if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Right) {
+            if (currentPage < lastPage)
+                search(currentPage + 1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Left) {
+            moveFilterFocus(currentButton, -1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Right) {
+            moveFilterFocus(currentButton, 1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Up) {
+            focusSearchField(false);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down) {
+            if (wallpapers.length) {
+                selectIndex(selectedIndex);
+                resultsGrid.forceActiveFocus();
+            }
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Tab) {
+            if (wallpapers.length) {
+                selectIndex(selectedIndex);
+                resultsGrid.forceActiveFocus();
+            } else {
+                focusSearchField(false);
+            }
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Backtab) {
+            focusSearchField(false);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Slash) {
+            focusSearchField(true);
+            event.accepted = true;
+        }
+    }
+
     function handleGridKey(event) {
+        if (handleGlobalShortcut(event))
+            return;
+
         const columns = Math.max(1, Math.floor(resultsGrid.width / 230));
-        if (event.key === Qt.Key_Escape) {
-            closePicker();
+        if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Left) {
+            if (currentPage > 1)
+                search(currentPage - 1);
             event.accepted = true;
-        } else if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Left
-                   && currentPage > 1) {
-            search(currentPage - 1);
+        } else if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Right) {
+            if (currentPage < lastPage)
+                search(currentPage + 1);
             event.accepted = true;
-        } else if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Right
-                   && currentPage < lastPage) {
-            search(currentPage + 1);
+        } else if (event.key === Qt.Key_Tab) {
+            focusActiveSortChip();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Backtab) {
+            focusSearchField(false);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Slash) {
+            focusSearchField(true);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Home && wallpapers.length) {
+            selectIndex(0);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_End && wallpapers.length) {
+            selectIndex(wallpapers.length - 1);
             event.accepted = true;
         } else if (event.key === Qt.Key_Left) {
             selectIndex(selectedIndex - 1);
@@ -330,7 +585,10 @@ PanelWindow {
             selectIndex(selectedIndex + 1);
             event.accepted = true;
         } else if (event.key === Qt.Key_Up) {
-            selectIndex(selectedIndex - columns);
+            if (!wallpapers.length || selectedIndex < columns)
+                focusActiveSortChip();
+            else
+                selectIndex(selectedIndex - columns);
             event.accepted = true;
         } else if (event.key === Qt.Key_Down) {
             selectIndex(selectedIndex + columns);
@@ -340,15 +598,18 @@ PanelWindow {
             event.accepted = true;
         } else if (event.key === Qt.Key_Backspace) {
             searchText = searchText.slice(0, -1);
+            randomSeed = "";
             pageCache = ({});
             prefetchQueue = [];
-            Qt.callLater(() => searchField.forceActiveFocus());
+            Qt.callLater(() => focusSearchField(false));
             event.accepted = true;
-        } else if (event.text && String(event.text).charAt(0) !== "\u001b") {
+        } else if (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                   && event.text && String(event.text).charCodeAt(0) >= 32) {
             searchText += event.text;
+            randomSeed = "";
             pageCache = ({});
             prefetchQueue = [];
-            Qt.callLater(() => searchField.forceActiveFocus());
+            Qt.callLater(() => focusSearchField(false));
             event.accepted = true;
         }
     }
@@ -364,6 +625,15 @@ PanelWindow {
     }
     onVisibleChanged: if (!visible) finishClose()
 
+    contentItem {
+        Keys.onPressed: event => {
+            if (!root.handleGlobalShortcut(event) && event.key === Qt.Key_Slash) {
+                root.focusSearchField(true);
+                event.accepted = true;
+            }
+        }
+    }
+
     Process {
         id: monitorProcess
         command: ["hyprctl", "-j", "monitors"]
@@ -377,10 +647,12 @@ PanelWindow {
                 ? root.readMonitorResolution(monitorOutput.text)
                 : "";
             root.minimumResolution = resolution;
-            root.searchResolution = resolution;
+            root.searchResolution = root.filterByResolution ? resolution : "";
             root.resolutionDetectionFailed = !resolution;
-            if (resolution) {
+            if (resolution && root.filterByResolution) {
                 root.statusMessage = "Loading wallpapers with minimum resolution " + resolution + "…";
+            } else if (resolution) {
+                root.statusMessage = "Loading " + root.sortingLabel(root.sorting) + " (any resolution)…";
             } else {
                 root.statusMessage = "Could not read the resolution; loading without a filter…";
                 console.warn("Could not get resolutions from `hyprctl -j monitors`; using unfiltered search.");
@@ -399,7 +671,9 @@ PanelWindow {
                     Qt.callLater(() => root.search(1));
                 return;
             }
-            if (root.activeSearchQuery !== root.normalizedQuery()) {
+            if (root.activeSearchQuery !== root.normalizedQuery()
+                    || root.activeSearchSorting !== root.sorting
+                    || root.activeSearchResolution !== root.searchResolution) {
                 Qt.callLater(() => root.search(1));
                 return;
             }
@@ -435,9 +709,16 @@ PanelWindow {
 
                 const page = Number(response.meta.current_page || root.activeSearchPage);
                 const lastPage = Number(response.meta.last_page || 1);
-                root.storePage(root.activeSearchQuery, page, data, lastPage, root.activeSearchResolution);
+                const responseSeed = root.activeSearchSorting === "random"
+                    ? String((response.meta && response.meta.seed) || root.activeSearchSeed || "")
+                    : "";
+                if (root.activeSearchSorting === "random" && responseSeed)
+                    root.randomSeed = responseSeed;
+                root.storePage(root.activeSearchQuery, page, data, lastPage,
+                               root.activeSearchResolution, root.activeSearchSorting, responseSeed);
                 root.showPage(root.pageCache[root.cacheKey(
-                    root.activeSearchQuery, page, root.activeSearchResolution)]);
+                    root.activeSearchQuery, page, root.activeSearchResolution,
+                    root.activeSearchSorting, responseSeed)]);
                 root.queueNeighborPages(page);
                 root.selectIndex(0);
                 resultsGrid.forceActiveFocus();
@@ -457,13 +738,16 @@ PanelWindow {
             if (root.activePrefetchGeneration === root.requestGeneration
                     && root.activePrefetchQuery === root.normalizedQuery()
                     && root.activePrefetchResolution === root.searchResolution
+                    && root.activePrefetchSorting === root.sorting
+                    && root.activePrefetchSeed === (root.sorting === "random" ? root.randomSeed : "")
                     && exitCode === 0) {
                 try {
                     const response = JSON.parse(String(prefetchOutput.text || ""));
                     const data = response.data || [];
                     const lastPage = Number((response.meta && response.meta.last_page) || root.lastPage);
                     root.storePage(root.activePrefetchQuery, root.activePrefetchPage,
-                                   data, lastPage, root.activePrefetchResolution);
+                                   data, lastPage, root.activePrefetchResolution,
+                                   root.activePrefetchSorting, root.activePrefetchSeed);
                     root.lastPage = lastPage;
                     root.queueNeighborPages(root.currentPage);
                 } catch (error) {
@@ -579,6 +863,7 @@ PanelWindow {
                         onTextChanged: {
                             if (root.searchText !== text) {
                                 root.searchText = text;
+                                root.randomSeed = "";
                                 root.pageCache = ({});
                                 root.prefetchQueue = [];
                                 root.currentPage = 1;
@@ -594,8 +879,55 @@ PanelWindow {
                         label: "Search"
                         iconName: "search"
                         emphasized: true
+                        activeFocusOnTab: false
                         enabled: !root.requestRunning && !Services.WallpaperManager.busy
                         onClicked: root.search(1)
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Config.Theme.spaceXs
+
+                    Repeater {
+                        id: sortRepeater
+                        model: root.sortOptions
+                        delegate: Widgets.LabelButton {
+                            id: sortChip
+                            required property var modelData
+                            readonly property bool active: root.sorting === modelData.id
+                            text: modelData.label
+                            enabled: !Services.WallpaperManager.busy
+                            contentHorizontalPadding: 12
+                            contentVerticalPadding: 6
+                            outlineOnFocus: true
+                            idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colSurface
+                            hoverBackgroundColor: Config.Theme.colHighlightContainer
+                            idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                            hoverTextColor: Config.Theme.colOnHighlightContainer
+                            onClicked: root.setSorting(modelData.id)
+                            Keys.onPressed: event => root.handleFilterKey(event, sortChip)
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Widgets.LabelButton {
+                        id: resolutionButton
+                        readonly property bool filterActive: root.filterByResolution && root.minimumResolution !== ""
+                        text: root.minimumResolution
+                            ? (root.filterByResolution ? "≥ " + root.minimumResolution : "Any size")
+                            : (root.resolutionDetectionFailed ? "Any size" : "Reading size…")
+                        enabled: !Services.WallpaperManager.busy && root.minimumResolution !== ""
+                        contentHorizontalPadding: 12
+                        contentVerticalPadding: 6
+                        outlineOnFocus: true
+                        idleBackgroundColor: filterActive ? Config.Theme.colHighlightContainer : Config.Theme.colSurface
+                        hoverBackgroundColor: Config.Theme.colHighlightContainer
+                        idleTextColor: filterActive ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                        hoverTextColor: Config.Theme.colOnHighlightContainer
+                        onClicked: root.toggleResolutionFilter()
+                        Keys.onPressed: event => root.handleFilterKey(event, resolutionButton)
                     }
                 }
 
@@ -720,7 +1052,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Type to search · Enter search/apply · ← → ↑ ↓ choose · Shift+←/→ pages · ESC close"
+                    text: "Type or / search · Ctrl+1-4 sort · Ctrl+R size · ← → ↑ ↓ navigate · Shift+←/→ pages · ↵ apply · ESC close"
                     color: Config.Theme.colMuted
                     font.family: Config.Theme.fontFamily
                     font.weight: Config.Theme.fontWeight

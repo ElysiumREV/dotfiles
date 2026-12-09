@@ -268,6 +268,19 @@ PanelWindow {
                 }
 
                 Widgets.IconButton {
+                    iconName: "settings"
+                    implicitWidth: 34
+                    implicitHeight: 34
+                    Accessible.name: "Open settings"
+                    ToolTip.text: "Settings"
+                    ToolTip.visible: hovered
+                    onClicked: {
+                        Services.Notifications.closeCenter();
+                        Services.WindowControl.toggleSettings();
+                    }
+                }
+
+                Widgets.IconButton {
                     iconName: "close"
                     implicitWidth: 34
                     implicitHeight: 34
@@ -843,23 +856,13 @@ PanelWindow {
                         onClicked: root.activeTab = "shortcuts"
                     }
 
-                    Widgets.IconButton {
-                        id: tabSettings
-                        Accessible.name: "Quickshell settings"
-                        iconName: "settings"
-                        selected: root.activeTab === "settings"
-                        ToolTip.text: Accessible.name
-                        ToolTip.visible: hovered
-                        onClicked: root.activeTab = "settings"
-                    }
-
                 }
 
                 Rectangle {
                     id: tabIndicator
                     readonly property Item target: ({
                         notifications: tabAlerts, volume: tabMixer, battery: tabBattery,
-                        shortcuts: tabShortcuts, settings: tabSettings
+                        shortcuts: tabShortcuts
                     })[root.activeTab] ?? null
                     visible: target !== null
                     width: target ? target.width * 0.58 : 0
@@ -893,8 +896,7 @@ PanelWindow {
                 Layout.fillHeight: true
                 currentIndex: root.activeTab === "volume" ? 1
                     : root.activeTab === "battery" ? 2
-                    : root.activeTab === "shortcuts" ? 3
-                    : root.activeTab === "settings" ? 4 : 0
+                    : root.activeTab === "shortcuts" ? 3 : 0
 
                 // The incoming page fades in and slides from the side of the tab
                 // that was clicked (tabs to the right come from the right). Same
@@ -953,10 +955,6 @@ PanelWindow {
                 }
 
                 ArchParts.ShortcutsPage {
-                    menu: root
-                }
-
-                ArchParts.SettingsPage {
                     menu: root
                 }
 

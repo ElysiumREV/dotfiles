@@ -34,10 +34,10 @@ QtObject {
     property color colOnHighlight: md3.on_primary
     property color colHighlightContainer: md3.primary_container
     property color colOnHighlightContainer: md3.on_primary_container
-    property color colBlue: md3.secondary
-    property color colYellow: md3.tertiary
+    property color colBlue: md3.blue
+    property color colYellow: md3.yellow
     property color colRed: md3.error
-    property color colGreen: md3.secondary
+    property color colGreen: md3.green
     property color colBatteryCritical: md3.error
     property color colOsdBg: md3.surface_container_high
     property color colOsdMuted: md3.outline

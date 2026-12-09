@@ -55,15 +55,30 @@ Scope {
         if (!key && binding.keycode)
             key = `Keycode ${binding.keycode}`;
         const substitutions = {
-            "Return": "Enter",
-            "Escape": "Esc",
-            "Slash": "/",
+            "return": "Enter",
+            "escape": "Esc",
+            "tab": "Tab",
+            "slash": "/",
+            "left": "←",
+            "right": "→",
+            "up": "↑",
+            "down": "↓",
             "mouse:272": "Mouse 1",
             "mouse:273": "Mouse 2",
             "mouse_up": "Scroll ↑",
-            "mouse_down": "Scroll ↓"
+            "mouse_down": "Scroll ↓",
+            "xf86audioraisevolume": "Vol +",
+            "xf86audiolowervolume": "Vol −",
+            "xf86audiomute": "Mute",
+            "xf86audiomicmute": "Mic Mute",
+            "xf86monbrightnessup": "Brightness +",
+            "xf86monbrightnessdown": "Brightness −",
+            "xf86audionext": "Next Track",
+            "xf86audioprev": "Prev Track",
+            "xf86audioplay": "Play",
+            "xf86audiopause": "Pause"
         };
-        return (substitutions[key] ?? key) || "Unknown key";
+        return (substitutions[key.toLowerCase()] ?? key) || "Unknown key";
     }
 
     function categoryFor(binding, description) {
@@ -111,6 +126,11 @@ Scope {
                 increaseVolume: "Increase volume",
                 decreaseVolume: "Decrease volume",
                 toggleMute: "Toggle audio mute",
+                increaseMediaVolume: "Increase media volume",
+                decreaseMediaVolume: "Decrease media volume",
+                mediaPlayPause: "Play/pause media",
+                mediaNext: "Next track",
+                mediaPrevious: "Previous track",
                 increaseBrightness: "Increase brightness",
                 decreaseBrightness: "Decrease brightness",
                 syncBrightness: "Sync brightness",
@@ -119,6 +139,8 @@ Scope {
                 toggleVolumeMixer: "Toggle volume mixer",
                 toggleDoNotDisturb: "Toggle Do Not Disturb",
                 toggleColorMode: "Toggle light/dark mode",
+                setStyle: "Set visual style",
+                cycleStyle: "Cycle visual style",
                 toggleScreenRecording: "Start/stop screen recording",
                 toggleBrowserChooser: "Toggle browser chooser",
                 openBrowserChooser: "Choose a browser for a link",
@@ -317,7 +339,9 @@ Scope {
                             height: Math.max(1, Math.min(parent.height - 32, 760))
                             z: 1
                             surfaceColor: Config.Theme.colBg
-                            cornerRadius: Config.Theme.radiusPanel
+                            cornerRadius: Config.Theme.radiusFloating
+
+                            Widgets.SurfaceShadow {}
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -333,7 +357,7 @@ Scope {
                                         Text {
                                             text: "Hyprland shortcuts"
                                             color: Config.Theme.colFg
-                                            font.family: Config.Theme.fontFamily
+                                            font.family: Config.Theme.fontFamilyDisplay
                                             font.pixelSize: Config.Theme.fontSizeLarge
                                             font.variableAxes: Config.Theme.fontAxesDisplay
                                             font.weight: Config.Theme.fontWeightStrong
@@ -359,15 +383,9 @@ Scope {
                                     id: searchField
                                     Layout.fillWidth: true
                                     placeholderText: "Search shortcut or action..."
-                                    horizontalTextPadding: 6
+                                    horizontalTextPadding: 10
                                     selectByMouse: true
                                     activeFocusOnTab: true
-
-                                    background: Widgets.SurfaceCard {
-                                        surfaceColor: Config.Theme.colSurface
-                                        outlineOpacity: searchField.activeFocus ? 0.8 : 0.25
-                                        cornerRadius: Config.Theme.radiusControl
-                                    }
 
                                     onTextChanged: root.searchText = text
                                     Keys.onPressed: event => {

@@ -87,7 +87,7 @@ Item {
                 Layout.fillWidth: true
                 text: "Notifications"
                 color: Config.Theme.colFg
-                font.family: Config.Theme.fontFamily
+                font.family: Config.Theme.fontFamilyDisplay
                 font.pixelSize: Config.Theme.fontSizeLarge
                 font.variableAxes: Config.Theme.fontAxesDisplay
                 font.weight: Config.Theme.fontWeightStrong
@@ -406,8 +406,8 @@ Item {
                                                 iconName: "close"
                                                 iconSize: Config.Theme.iconSizeXs
                                                 buttonRadius: Config.Theme.radiusSmall
-                                                implicitWidth: 23
-                                                implicitHeight: 23
+                                                implicitWidth: Config.Theme.controlMinSize
+                                                implicitHeight: Config.Theme.controlMinSize
                                                 Accessible.name: "Dismiss notification from " + modelData.appName
                                                 onClicked: notificationService.dismiss(modelData.id)
                                             }

@@ -192,12 +192,12 @@ Item {
                     // On the filled marker the numeral needs the background color;
                     // with an underline it is drawn on the bar, so it takes the accent.
                     color: workspaceItem.active
-                           ? (root.underline ? Config.Theme.colHighlight : Config.Theme.colBg)
+                           ? (root.underline ? Config.Theme.colHighlight : Config.Theme.colOnHighlight)
                            : Config.Theme.colDisabled
                     font {
                         family: Config.Theme.fontFamily
                         pixelSize: Config.Theme.fontSizeSmall
-                        bold: true
+                        weight: Config.Theme.fontWeightStrong
                     }
 
                     Behavior on color {

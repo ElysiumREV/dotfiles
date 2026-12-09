@@ -31,6 +31,9 @@ Singleton {
     property bool unplugged: false
     property bool started: false
     property bool lowApplied: false
+    // True when startup wanted "performance" on AC before power-profiles-daemon
+    // advertised it over D-Bus; cleared as soon as we promote or the user/event changes it.
+    property bool waitingForPerformance: false
 
     function target() {
         if (!unplugged)
@@ -40,7 +43,9 @@ Singleton {
 
     function apply() {
         lowApplied = unplugged && level <= lowLevel;
-        PowerProfiles.setProfile(target());
+        const desired = target();
+        waitingForPerformance = !unplugged && desired !== "performance";
+        PowerProfiles.setProfile(desired);
     }
 
     function sync() {
@@ -70,12 +75,25 @@ Singleton {
         }
     }
 
+    onBatteryChanged: sync()
+
     Connections {
         target: root.battery
         function onStateChanged() { root.sync(); }
         function onPercentageChanged() { root.sync(); }
         function onReadyChanged() { root.sync(); }
         function onIsPresentChanged() { root.sync(); }
+    }
+
+    Connections {
+        target: PowerProfiles
+        function onAvailableProfilesChanged() {
+            if (root.waitingForPerformance && !root.unplugged
+                    && PowerProfiles.availableProfiles.includes("performance")) {
+                root.waitingForPerformance = false;
+                PowerProfiles.setProfile("performance");
+            }
+        }
     }
 
     Component.onCompleted: sync()

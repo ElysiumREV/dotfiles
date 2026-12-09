@@ -98,12 +98,31 @@ ColumnLayout {
         contentHeight: appVolumeRows.implicitHeight
         ScrollBar.vertical: Widgets.ThemeScrollBar { policy: ScrollBar.AsNeeded }
 
-        // Streams with the same name (e.g. several browser tabs) get a number,
-        // so every row can be told apart.
+        // Precompute duplicate-stream labels once per outputAppNodes update.
+        readonly property var rowLabels: {
+            const nodes = menu.outputAppNodes;
+            const counts = {};
+            const names = nodes.map(node => {
+                const base = menu.audioAppName(node);
+                counts[base] = (counts[base] ?? 0) + 1;
+                return base;
+            });
+            const seen = {};
+            const labels = new Map();
+            for (let i = 0; i < nodes.length; ++i) {
+                const base = names[i];
+                if (counts[base] > 1) {
+                    seen[base] = (seen[base] ?? 0) + 1;
+                    labels.set(nodes[i], base + " (" + seen[base] + ")");
+                } else {
+                    labels.set(nodes[i], base);
+                }
+            }
+            return labels;
+        }
+
         function rowLabel(node) {
-            const base = menu.audioAppName(node);
-            const same = menu.outputAppNodes.filter(other => menu.audioAppName(other) === base);
-            return same.length > 1 ? base + " (" + (same.indexOf(node) + 1) + ")" : base;
+            return rowLabels.get(node) ?? menu.audioAppName(node);
         }
 
         ColumnLayout {
@@ -205,7 +224,7 @@ ColumnLayout {
             text: Services.Volume.microphoneMuted ? "Unmute" : "Mute"
             labelFontSize: Config.Theme.fontSizeSmall
             idleTextColor: Config.Theme.colFg
-            hoverTextColor: Config.Theme.colBg
+            hoverTextColor: Config.Theme.colOnHighlight
             idleBackgroundColor: Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
             hoverBackgroundColor: Config.Theme.colHighlight
             cornerRadius: Config.Theme.scaledRadius(7)

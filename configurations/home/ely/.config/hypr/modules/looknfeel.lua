@@ -6,6 +6,7 @@ local style = require("modules.style")
 -- eco = laptop in the balanced or power-saver profile (see modules/power.lua);
 -- power.saver = power-saver only, which also turns animations off
 local eco = power.eco
+local animate = style.animations and not power.saver
 
 --------------------
 -- LOOK AND FEEL
@@ -79,6 +80,10 @@ hl.config({
 		smart_resizing = false,
 	},
 
+	animations = {
+		enabled = animate,
+	},
+
 	misc = {
 		disable_hyprland_logo = true,
 		disable_splash_rendering = true,
@@ -108,9 +113,6 @@ hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36,
 hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1.0 } } })
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
-
--- Off in the power-saver profile or when the style disables them
-local animate = style.animations and not power.saver
 
 -- Duration scaled by the style (speed = duration in deciseconds)
 local function speed(value)

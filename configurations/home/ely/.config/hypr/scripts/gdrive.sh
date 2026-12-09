@@ -60,9 +60,11 @@ unit() {
 }
 
 # Files written to the mount but not uploaded yet (needs the unit's rc socket).
+# Returns 0 with count on stdout, 1 if no rc socket, 2 if jq is missing.
 pending_uploads() {
 	local sock="$RUNTIME/$UNIT-$1.sock"
 	[[ -S "$sock" ]] || return 1
+	command -v jq >/dev/null 2>&1 || return 2
 	rclone rc --unix-socket "$sock" vfs/stats 2>/dev/null |
 		jq -e '.diskCache | .uploadsInProgress + .uploadsQueued' 2>/dev/null
 }
@@ -113,7 +115,12 @@ unmount_account() {
 	local name=$1 dir="$BASE/$1" n pids apps
 	case $(mount_state "$name") in
 	live)
-		if n=$(pending_uploads "$name") && ((n > 0)); then
+		local rc=0
+		n=$(pending_uploads "$name") || rc=$?
+		if ((rc == 2)); then
+			notify "'jq' is required to check pending uploads before unmounting '$name'."
+			return 1
+		elif ((rc == 0 && n > 0)); then
 			notify "'$name' is still uploading $n file(s); try again in a moment."
 			return 1
 		fi
@@ -260,6 +267,10 @@ _add-tty)
 	;;
 unmount)
 	if [[ -n "$name" ]]; then
+		if ! valid_name "$name"; then
+			notify "Account name: letters, numbers, - and _ only."
+			exit 1
+		fi
 		unmount_account "$name" && notify "'$name' unmounted."
 	else
 		unmount_all && notify "Unmounted."

@@ -265,10 +265,18 @@ PanelWindow {
             scale: root.requestedVisible ? 1 : 0.96
 
             Behavior on opacity {
-                NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Config.Theme.motionEnter
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveEnter
+                }
             }
             Behavior on scale {
-                NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutBack }
+                NumberAnimation {
+                    duration: Config.Theme.motionEnter
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveSpatialDefault
+                }
             }
 
             MouseArea {
@@ -297,7 +305,7 @@ PanelWindow {
                         Text {
                             text: "Wallpaper"
                             color: Config.Theme.colFg
-                            font.family: Config.Theme.fontFamily
+                            font.family: Config.Theme.fontFamilyDisplay
                             font.pixelSize: Config.Theme.fontSizeLarge
                             font.variableAxes: Config.Theme.fontAxesDisplay
                             font.weight: Config.Theme.fontWeightStrong

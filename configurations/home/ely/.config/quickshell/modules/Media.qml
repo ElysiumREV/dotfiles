@@ -111,7 +111,7 @@ Item {
 
             font.family: Config.Theme.fontFamily
             font.pixelSize: Config.Theme.fontSizeSmall
-            font.weight: Font.DemiBold
+            font.weight: Config.Theme.fontWeightStrong
             color: media.connected ? Config.Theme.colFg : Config.Theme.colMuted
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter

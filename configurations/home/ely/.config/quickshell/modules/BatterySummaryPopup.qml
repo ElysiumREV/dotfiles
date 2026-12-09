@@ -136,7 +136,7 @@ PopupWindow {
             Text {
                 text: root.level + "%"
                 color: Config.Theme.colFg
-                font.family: Config.Theme.fontFamily
+                font.family: Config.Theme.fontFamilyDisplay
                 font.pixelSize: Config.Theme.fontSizeLarge
                 font.variableAxes: Config.Theme.fontAxesDisplay
                 font.weight: Config.Theme.fontWeightStrong

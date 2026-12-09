@@ -105,7 +105,7 @@ Rectangle {
                         font {
                             family: Config.Theme.fontFamily
                             pixelSize: Config.Theme.fontSize
-                            bold: true
+                            weight: Config.Theme.fontWeightStrong
                         }
 
                     }
@@ -151,7 +151,13 @@ Rectangle {
                         height: 16
                         radius: Config.Theme.scaledRadius(height / 2)
                         color: Services.WifiControl.enabled ? Config.Theme.colHighlight : Config.Theme.colFg
-                        Behavior on x { NumberAnimation { duration: 140 } }
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: Config.Theme.motionFast
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Config.Theme.curveSpatialFast
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -437,7 +443,7 @@ Rectangle {
                         font {
                             family: Config.Theme.fontFamily
                             pixelSize: Config.Theme.fontSizeCaption
-                            bold: true
+                            weight: Config.Theme.fontWeightStrong
                         }
 
                     }
@@ -459,13 +465,6 @@ Rectangle {
 
                             font {
                                 pixelSize: Config.Theme.fontSizeCaption
-                            }
-
-                            background: Rectangle {
-                                radius: Config.Theme.radiusSmall
-                                color: Config.Theme.alpha(Config.Theme.colTextSec, 0.14)
-                                border.width: Config.Theme.borderWidth
-                                border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
                             }
 
                         }

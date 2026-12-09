@@ -264,7 +264,6 @@ Variants {
 
                             QsModules.Tray {
                                 anchors.verticalCenter: parent.verticalCenter
-                                window: root
                                 visible: Config.Preferences.bar.showTray
                             }
 
@@ -416,10 +415,11 @@ Variants {
                                         }
                                     }
 
-                                    // Keep awake is on (click toggles it off).
+                                    // Keep awake is on (click or Enter/Space toggles it off).
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: Services.Caffeine.active
+                                        activeFocusOnTab: visible
                                         text: Config.Icons.glyph("coffee")
                                         color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
                                             : Config.Theme.colYellow
@@ -427,6 +427,14 @@ Variants {
                                         font.pixelSize: Config.Theme.iconSizeSm
                                         Accessible.role: Accessible.Button
                                         Accessible.name: "Keep awake is on; turn it off"
+
+                                        Keys.onPressed: event => {
+                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                                    || event.key === Qt.Key_Space) {
+                                                Services.Caffeine.toggle();
+                                                event.accepted = true;
+                                            }
+                                        }
 
                                         MouseArea {
                                             anchors.fill: parent

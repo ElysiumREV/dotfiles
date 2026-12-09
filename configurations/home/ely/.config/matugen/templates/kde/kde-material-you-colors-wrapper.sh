@@ -2,7 +2,16 @@
 
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 
-color=$(tr -d '\n' <"$XDG_STATE_HOME/quickshell/generated/color.txt")
+COLOR_FILE="$XDG_STATE_HOME/quickshell/generated/color.txt"
+if [[ ! -r "$COLOR_FILE" ]]; then
+  echo "Color file not found: $COLOR_FILE" >&2
+  exit 1
+fi
+color=$(tr -d '\r\n' <"$COLOR_FILE")
+if [[ -z "$color" ]]; then
+  echo "Color file is empty: $COLOR_FILE" >&2
+  exit 1
+fi
 
 # QS_COLOR_MODE (set by apply_colors.sh) wins over the gsettings preference.
 if [[ -n "${QS_COLOR_MODE:-}" ]]; then
@@ -20,6 +29,10 @@ scheme_variant_str=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
   --scheme-variant)
+    if [[ $# -lt 2 ]]; then
+      echo "Missing value for --scheme-variant" >&2
+      exit 1
+    fi
     scheme_variant_str="$2"
     shift 2
     ;;
@@ -53,4 +66,4 @@ else
 fi
 
 LOG="$XDG_STATE_HOME/kde-material-you-colors.log"
-setsid -f kde-material-you-colors "$mode_flag" --color "$color" -sv "$sv_num" >>"$LOG" 2>&1 </dev/null
+setsid -f kde-material-you-colors "$mode_flag" --color "$color" -sv "$sv_num" >"$LOG" 2>&1 </dev/null

@@ -155,7 +155,7 @@ Variants {
                             Text {
                                 text: "Session"
                                 color: Config.Theme.colFg
-                                font.family: Config.Theme.fontFamily
+                                font.family: Config.Theme.fontFamilyDisplay
                                 font.pixelSize: Config.Theme.fontSizeLarge
                                 font.variableAxes: Config.Theme.fontAxesDisplay
                                 font.weight: Config.Theme.fontWeightStrong
@@ -254,7 +254,11 @@ Variants {
                                         }
                                     }
                                     Behavior on scale {
-                                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                        NumberAnimation {
+                                            duration: Config.Theme.motionFast
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Config.Theme.curveEffects
+                                        }
                                     }
                                 }
 

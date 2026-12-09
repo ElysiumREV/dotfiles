@@ -494,7 +494,7 @@ PanelWindow {
                             font {
                                 family: Config.Theme.fontFamily
                                 pixelSize: Config.Theme.fontSize
-                                bold: true
+                                weight: Config.Theme.fontWeightStrong
                             }
 
                         }
@@ -513,71 +513,17 @@ PanelWindow {
 
                     }
 
-                    Item {
-                        id: brightnessControl
+                    Widgets.ThemedSlider {
                         Layout.fillWidth: true
-                        implicitHeight: 16
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Slider
+                        from: 0
+                        to: 1
+                        stepSize: 0.05
+                        value: Services.Brightness.brightness
                         Accessible.name: "Screen brightness"
-
-                        Keys.onPressed: event => {
-                            const current = Services.Brightness.brightness;
-                            if (event.key === Qt.Key_Left || event.key === Qt.Key_Down)
-                                Services.Brightness.setBrightness(Math.max(0, current - 0.05));
-                            else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up)
-                                Services.Brightness.setBrightness(Math.min(1, current + 0.05));
-                            else if (event.key === Qt.Key_Home)
-                                Services.Brightness.setBrightness(0);
-                            else if (event.key === Qt.Key_End)
-                                Services.Brightness.setBrightness(1);
-                            else
-                                return;
-                            event.accepted = true;
+                        onMoved: {
+                            Services.Brightness.setBrightness(value);
+                            value = Qt.binding(() => Services.Brightness.brightness);
                         }
-
-                        Rectangle {
-                            id: brightnessTrack
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            height: 6
-                            radius: Config.Theme.scaledRadius(3)
-                            color: Config.Theme.alpha(Config.Theme.colTextSec, 0.2)
-
-                            Rectangle {
-                                width: parent.width * Services.Brightness.brightness
-                                height: parent.height
-                                radius: parent.radius
-                                color: Config.Theme.colHighlight
-                            }
-
-                        }
-
-                        Rectangle {
-                            x: brightnessTrack.width * Services.Brightness.brightness - width / 2
-                            anchors.verticalCenter: brightnessTrack.verticalCenter
-                            width: 14
-                            height: 14
-                            radius: Config.Theme.radiusControl
-                            color: Config.Theme.colFg
-                            border.width: brightnessControl.activeFocus ? 2 : 0
-                            border.color: Config.Theme.colHighlight
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onPressed: (mouse) => {
-                                return Services.Brightness.setBrightness(mouse.x / width);
-                            }
-                            onPositionChanged: (mouse) => {
-                                if (pressed)
-                                    Services.Brightness.setBrightness(mouse.x / width);
-
-                            }
-                        }
-
                     }
 
                 }

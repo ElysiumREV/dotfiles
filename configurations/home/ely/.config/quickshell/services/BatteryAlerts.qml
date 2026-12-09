@@ -69,6 +69,8 @@ Singleton {
         check();
     }
 
+    onBatteryChanged: sync()
+
     Connections {
         target: root.battery
         function onStateChanged() { root.sync(); }

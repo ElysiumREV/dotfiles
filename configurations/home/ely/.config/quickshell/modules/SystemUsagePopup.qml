@@ -85,27 +85,18 @@ PanelWindow {
         border.width: Config.Theme.borderWidth
         border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.25)
 
-        Text {
+        Widgets.IconButton {
             anchors {
                 top: parent.top
                 right: parent.right
-                topMargin: 14
-                rightMargin: 14
+                topMargin: 10
+                rightMargin: 10
             }
-            text: Config.Icons.glyph("close")
-            font.family: Config.Icons.familyFor(text)
-            font.pixelSize: Config.Theme.iconSizeMd
-            color: closeMouse.containsMouse ? Config.Theme.colHighlight : Config.Theme.colTextSec
             z: 10
-
-            MouseArea {
-                id: closeMouse
-                anchors.fill: parent
-                anchors.margins: -8
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.visible = false
-            }
+            iconName: "close"
+            iconSize: Config.Theme.iconSizeMd
+            Accessible.name: "Close system usage popup"
+            onClicked: root.visible = false
         }
 
         ScrollView {
@@ -150,7 +141,7 @@ PanelWindow {
                         }
 
                         Text {
-                            text: "Updates every 5 seconds"
+                            text: "Updates every 2 seconds"
                             color: Config.Theme.colTextSec
                             font.family: Config.Theme.fontFamily
                             font.weight: Config.Theme.fontWeight

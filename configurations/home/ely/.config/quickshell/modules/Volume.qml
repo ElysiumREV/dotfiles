@@ -47,7 +47,7 @@ Item {
             text: root.percentage + "%"
             font.family: Config.Theme.fontFamily
             font.pixelSize: Config.Theme.fontSizeSmall
-            font.weight: Font.Normal
+            font.weight: Config.Theme.fontWeight
             color: root.groupHighlighted ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
             visible: !root.muted
             verticalAlignment: Text.AlignVCenter

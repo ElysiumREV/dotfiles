@@ -4,14 +4,12 @@ import QtQuick.Layouts
 import ".." as Config
 import "../services" as Services
 import "../widgets" as Widgets
-import "./PopupGeometry.js" as PopupGeometry
 
 Item {
     id: root
 
     required property var targetScreen
     property real screenWidth: 0
-    readonly property real popupWidth: PopupGeometry.widthForScreen(targetScreen, 380, 24)
 
     implicitHeight: Config.Theme.moduleHeight
     implicitWidth: rowLayout.implicitWidth

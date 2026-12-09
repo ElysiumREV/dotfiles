@@ -113,10 +113,26 @@ PanelWindow {
     }
 
     FileView {
+        id: xdgFirefoxProfiles
         path: Quickshell.env("HOME") + "/.config/mozilla/firefox/profiles.ini"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.firefoxProfiles = root.parseProfiles(text())
+        onLoaded: {
+            const parsed = root.parseProfiles(text());
+            if (parsed.length > 0)
+                root.firefoxProfiles = parsed;
+        }
+    }
+
+    FileView {
+        id: legacyFirefoxProfiles
+        path: Quickshell.env("HOME") + "/.mozilla/firefox/profiles.ini"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            if (root.firefoxProfiles.length === 0)
+                root.firefoxProfiles = root.parseProfiles(text());
+        }
     }
 
     // Profile names are restricted to [a-z0-9_-], so one per line is safe.
@@ -177,15 +193,23 @@ PanelWindow {
         Quickshell.execDetached(option.command.concat(args));
     }
 
+    function focusInput() {
+        selectedIndex = 0;
+        ladybirdProfilesProc.running = true;
+        Qt.callLater(() => {
+            if (root.requestedVisible)
+                keyHandler.forceActiveFocus();
+        });
+    }
+
     onRequestedVisibleChanged: {
-        if (requestedVisible) {
-            selectedIndex = 0;
-            ladybirdProfilesProc.running = true;
-            Qt.callLater(() => {
-                if (root.requestedVisible)
-                    keyHandler.forceActiveFocus();
-            });
-        }
+        if (requestedVisible)
+            focusInput();
+    }
+
+    Component.onCompleted: {
+        if (requestedVisible)
+            focusInput();
     }
 
     Item {
@@ -230,10 +254,18 @@ PanelWindow {
         border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
 
         Behavior on opacity {
-            NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Config.Theme.motionEnter
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveEnter
+            }
         }
         Behavior on scale {
-            NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutBack }
+            NumberAnimation {
+                duration: Config.Theme.motionEnter
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Config.Theme.curveSpatialDefault
+            }
         }
 
         MouseArea {
@@ -266,7 +298,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: "Open with"
                     color: Config.Theme.colFg
-                    font.family: Config.Theme.fontFamily
+                    font.family: Config.Theme.fontFamilyDisplay
                     font.pixelSize: Config.Theme.fontSizeLarge
                     font.variableAxes: Config.Theme.fontAxesDisplay
                     font.weight: Config.Theme.fontWeightStrong

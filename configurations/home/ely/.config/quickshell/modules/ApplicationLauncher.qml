@@ -275,10 +275,18 @@ PanelWindow {
             border.color: Config.Theme.alpha(Config.Theme.colTextSec, 0.28)
 
             Behavior on opacity {
-                NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Config.Theme.motionEnter
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveEnter
+                }
             }
             Behavior on scale {
-                NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutBack }
+                NumberAnimation {
+                    duration: Config.Theme.motionEnter
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveSpatialDefault
+                }
             }
 
             MouseArea {
@@ -306,7 +314,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "Applications"
                         color: Config.Theme.colFg
-                        font.family: Config.Theme.fontFamily
+                        font.family: Config.Theme.fontFamilyDisplay
                         font.pixelSize: Config.Theme.fontSizeLarge
                         font.variableAxes: Config.Theme.fontAxesDisplay
                         font.weight: Config.Theme.fontWeightStrong
@@ -322,7 +330,7 @@ PanelWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 48
+                    Layout.preferredHeight: 48
                     radius: Config.Theme.radiusField
                     color: Config.Theme.fieldFill(0.10)
                     border.width: searchField.activeFocus ? 1 : 0

@@ -51,7 +51,7 @@ Item {
             text: root.formattedTime
             color: root.accentColor
             font {
-                family: Config.Theme.fontFamily
+                family: Config.Theme.fontFamilyDisplay
                 weight: Config.Theme.fontWeight
                 pixelSize: Config.Theme.fontSize
                 variableAxes: Config.Theme.fontAxesDisplay

@@ -86,10 +86,10 @@ Rectangle {
                 Text {
                     text: root.value
                     color: root.muted ? Config.Theme.colTextSec : Config.Theme.colFg
-                    font.family: Config.Theme.fontFamily
+                    font.family: Config.Theme.fontFamilyDisplay
                     font.pixelSize: Config.Theme.fontSizeLarge
                     font.variableAxes: Config.Theme.fontAxesDisplay
-                    font.weight: Font.DemiBold
+                    font.weight: Config.Theme.fontWeightStrong
                 }
             }
 

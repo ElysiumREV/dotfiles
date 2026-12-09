@@ -69,6 +69,11 @@ hl.bind(
 	hl.dsp.exec_cmd("qs ipc call shell toggleDoNotDisturb"),
 	{ description = "QuickShell: Toggle Do Not Disturb" }
 )
+hl.bind(
+	mainMod .. " + SHIFT + C",
+	hl.dsp.exec_cmd("qs ipc call shell toggleCaffeine"),
+	{ description = "QuickShell: Keep awake on/off (Caffeine)" }
+)
 
 -- Focus
 hl.bind(
@@ -157,12 +162,12 @@ hl.bind(
 -- Teclas FN
 hl.bind(
 	"XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd("quickshell ipc call shell increaseVolume"),
+	hl.dsp.exec_cmd("qs ipc call shell increaseVolume"),
 	{ locked = true, repeating = true, description = "Audio: Increase system volume" }
 )
 hl.bind(
 	"XF86AudioLowerVolume",
-	hl.dsp.exec_cmd("quickshell ipc call shell decreaseVolume"),
+	hl.dsp.exec_cmd("qs ipc call shell decreaseVolume"),
 	{ locked = true, repeating = true, description = "Audio: Decrease system volume" }
 )
 hl.bind(
@@ -177,7 +182,7 @@ hl.bind(
 )
 hl.bind(
 	"XF86AudioMute",
-	hl.dsp.exec_cmd("quickshell ipc call shell toggleMute"),
+	hl.dsp.exec_cmd("qs ipc call shell toggleMute"),
 	{ locked = true, description = "Audio: Toggle system mute" }
 )
 hl.bind(
@@ -187,12 +192,12 @@ hl.bind(
 )
 hl.bind(
 	"XF86MonBrightnessUp",
-	hl.dsp.exec_cmd("quickshell ipc call shell increaseBrightness"),
+	hl.dsp.exec_cmd("qs ipc call shell increaseBrightness"),
 	{ locked = true, repeating = true, description = "Display: Increase brightness" }
 )
 hl.bind(
 	"XF86MonBrightnessDown",
-	hl.dsp.exec_cmd("quickshell ipc call shell decreaseBrightness"),
+	hl.dsp.exec_cmd("qs ipc call shell decreaseBrightness"),
 	{ locked = true, repeating = true, description = "Display: Decrease brightness" }
 )
 hl.bind(

@@ -13,6 +13,7 @@ Item {
     id: root
 
     readonly property var battery: UPower.displayDevice
+    readonly property var laptopBattery: UPower.devices.values.find(device => device.isLaptopBattery) ?? null
     readonly property bool batteryPresent: battery?.isPresent ?? false
     readonly property int batteryPercentage: Math.round((battery?.percentage ?? 0) * 100)
     readonly property bool isCharging: battery?.state === UPowerDeviceState.Charging
@@ -48,7 +49,10 @@ Item {
         return batteryPresent && Number.isFinite(capacity) && capacity > 0
             ? capacity.toFixed(1) : "—";
     }
-    property string batteryHealth: "—"
+    property string probedHealth: "—"
+    readonly property string batteryHealth: laptopBattery?.healthSupported
+        ? Math.round(laptopBattery.healthPercentage) + "%"
+        : probedHealth
     property int chargeCycles: -1
 
     implicitWidth: 380
@@ -66,8 +70,7 @@ Item {
     function readHardwareStats() {
         if (!batteryPresent)
             return;
-        batteryHealthProcess.running = true;
-        chargeCyclesProcess.running = true;
+        hardwareStatsProcess.running = true;
     }
 
     Component.onCompleted: {
@@ -83,34 +86,31 @@ Item {
         }
     }
 
+    // Reads Capacity (fallback when UPower healthSupported is false) and ChargeCycles in a single pass.
     Process {
-        id: batteryHealthProcess
-        command: ["sh", "-c", "path=$(upower -e | awk '/\\/battery_[^/]+$/ { print; exit }'); [ -n \"$path\" ] || exit 1; busctl --system get-property org.freedesktop.UPower \"$path\" org.freedesktop.UPower.Device Capacity | awk '$1 == \"d\" && $2 ~ /^[0-9]+([.][0-9]+)?$/ { print $2; found=1; exit } END { if (!found) exit 1 }'"]
+        id: hardwareStatsProcess
+        command: [
+            "sh", "-c",
+            "path=$(upower -e | awk '/\\/battery_[^/]+$/ { print; exit }'); [ -n \"$path\" ] || exit 1; "
+                + "cap=$(busctl --system get-property org.freedesktop.UPower \"$path\" org.freedesktop.UPower.Device Capacity 2>/dev/null | awk '$1 == \"d\" { print $2 }'); "
+                + "cyc=$(busctl --system get-property org.freedesktop.UPower \"$path\" org.freedesktop.UPower.Device ChargeCycles 2>/dev/null | awk '$1 == \"i\" { print $2 }'); "
+                + "printf '%s\\t%s\\n' \"$cap\" \"$cyc\""
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
-                const value = Number(text.trim());
-                root.batteryHealth = Number.isFinite(value) && value >= 0 && value <= 100
-                    ? Math.round(value) + "%" : "—";
+                const parts = text.trim().split("\t");
+                const cap = Number(parts[0] ?? "");
+                root.probedHealth = parts[0] && Number.isFinite(cap) && cap >= 0 && cap <= 100
+                    ? Math.round(cap) + "%" : "—";
+                const cyc = (parts[1] ?? "").trim();
+                root.chargeCycles = /^\d+$/.test(cyc) ? Number(cyc) : -1;
             }
         }
         onExited: code => {
-            if (code !== 0)
-                root.batteryHealth = "—";
-        }
-    }
-
-    Process {
-        id: chargeCyclesProcess
-        command: ["sh", "-c", "path=$(upower -e | awk '/\\/battery_[^/]+$/ { print; exit }'); [ -n \"$path\" ] || exit 1; busctl --system get-property org.freedesktop.UPower \"$path\" org.freedesktop.UPower.Device ChargeCycles | awk '$1 == \"i\" && $2 ~ /^[0-9]+$/ { print $2; found=1; exit } END { if (!found) exit 1 }'"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const value = text.trim();
-                root.chargeCycles = /^\d+$/.test(value) ? Number(value) : -1;
-            }
-        }
-        onExited: code => {
-            if (code !== 0)
+            if (code !== 0) {
+                root.probedHealth = "—";
                 root.chargeCycles = -1;
+            }
         }
     }
 
@@ -156,7 +156,7 @@ Item {
                 visible: root.batteryPresent
                 text: root.batteryPercentage + "%"
                 color: Config.Theme.colFg
-                font.family: Config.Theme.fontFamily
+                font.family: Config.Theme.fontFamilyDisplay
                 font.pixelSize: Config.Theme.fontSizeLarge
                 font.variableAxes: Config.Theme.fontAxesDisplay
                 font.weight: Config.Theme.fontWeightStrong
@@ -166,8 +166,8 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             visible: root.batteryPresent
-            height: 8
-            radius: Config.Theme.scaledRadius(height / 2)
+            Layout.preferredHeight: 8
+            radius: Config.Theme.scaledRadius(4)
             color: Config.Theme.colSurfaceRaised
 
             Rectangle {
@@ -175,8 +175,20 @@ Item {
                 height: parent.height
                 radius: parent.radius
                 color: root.levelColor
-                Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on width {
+                    NumberAnimation {
+                        duration: Config.Theme.motionDefault
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveEnter
+                    }
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Config.Theme.motionFast
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveEffects
+                    }
+                }
             }
         }
 
@@ -244,7 +256,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             visible: Services.PowerProfiles.isAvailable
-            height: 1
+            Layout.preferredHeight: 1
             color: Config.Theme.colBorderSubtle
         }
 
@@ -268,48 +280,20 @@ Item {
                 Repeater {
                     model: Services.PowerProfiles.availableProfiles
 
-                    delegate: Button {
+                    delegate: Widgets.SegmentedTabButton {
                         id: profileButton
                         required property string modelData
-                        readonly property bool selected: Services.PowerProfiles.activeProfile === modelData
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 1
                         implicitHeight: 42
-                        activeFocusOnTab: true
+                        selected: Services.PowerProfiles.activeProfile === modelData
+                        iconName: Services.PowerProfiles.getProfileIcon(modelData)
+                        text: root.compactWidth ? "" : Services.PowerProfiles.getProfileLabel(modelData)
                         Accessible.name: "Power profile " + Services.PowerProfiles.getProfileLabel(modelData)
                             + (selected ? ", active" : "")
                         ToolTip.text: Services.PowerProfiles.getProfileLabel(modelData)
                         ToolTip.visible: root.compactWidth && hovered
                         onClicked: Services.PowerProfiles.setProfile(modelData)
-
-                        contentItem: RowLayout {
-                            spacing: Config.Theme.spaceXs
-                            Text {
-                                text: Config.Icons.glyph(Services.PowerProfiles.getProfileIcon(modelData))
-                                color: profileButton.selected
-                                    ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
-                                font.family: Config.Icons.familyFor(text)
-                                font.pixelSize: Config.Theme.iconSizeXs
-                            }
-                            Text {
-                                visible: !root.compactWidth
-                                Layout.fillWidth: true
-                                text: Services.PowerProfiles.getProfileLabel(modelData)
-                                color: profileButton.selected
-                                    ? Config.Theme.colOnHighlightContainer : Config.Theme.colFg
-                                font.family: Config.Theme.fontFamily
-                                font.pixelSize: Config.Theme.fontSizeSmall - 1
-                                font.weight: (profileButton.selected) ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        background: Rectangle {
-                            radius: Config.Theme.radiusControl
-                            color: profileButton.selected || profileButton.hovered || profileButton.activeFocus
-                                ? Config.Theme.colHighlightContainer : Config.Theme.colSurface
-                            border.width: profileButton.activeFocus ? 1 : 0
-                            border.color: Config.Theme.colHighlight
-                        }
                     }
                 }
             }

@@ -115,7 +115,15 @@ Singleton {
     }
 
     function sameList(a, b) {
-        return a.length === b.length && a.every(value => b.indexOf(value) !== -1);
+        const setA = new Set(a);
+        const setB = new Set(b);
+        if (setA.size !== setB.size)
+            return false;
+        for (const value of setA) {
+            if (!setB.has(value))
+                return false;
+        }
+        return true;
     }
 
     function splitList(text) {
@@ -167,7 +175,8 @@ Singleton {
     function specFromProfile(ignoresAuto, ipv4, ipv6) {
         if (!ignoresAuto && ipv4.length === 0 && ipv6.length === 0)
             return { mode: "auto", ipv4: [], ipv6: [] };
-        const provider = providers.find(item => sameList(item.ipv4, ipv4));
+        const provider = providers.find(item =>
+            sameList(item.ipv4, ipv4) && (ipv6.length === 0 || sameList(item.ipv6, ipv6)));
         return { mode: provider ? provider.id : "custom", ipv4: ipv4, ipv6: ipv6 };
     }
 
@@ -415,7 +424,8 @@ Singleton {
                     if (uuid && !root.overrides[uuid])
                         jobs.push(root.argsFor(root.defaultSpec, uuid));
                 }
-                root.busy = false;
+                if (jobs.length === 0 && !changeProcess.running)
+                    root.busy = false;
                 root.lastSync = ({});
                 root.enqueue(jobs);
             }

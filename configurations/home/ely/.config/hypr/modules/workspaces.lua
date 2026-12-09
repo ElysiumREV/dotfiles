@@ -23,13 +23,13 @@ hl.window_rule({
 })
 
 -- Disable blur for xwayland context menus
-hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
+hl.window_rule({ match = { class = "^$", title = "^$" }, no_blur = true })
 
 -- Disable blur for every window
 -- hl.window_rule({ match = { class = ".*" }, no_blur = true })
 
 hl.layer_rule({
-	match = { namespace = "^notifications$" },
+	match = { namespace = "^(notifications|clipboard)$" },
 	no_screen_share = true,
 })
 
@@ -63,8 +63,6 @@ hl.window_rule({
 		class = "^(steam)$",
 	},
 	workspace = 9,
-	center = true,
-	-- float = false,
 	idle_inhibit = "fullscreen",
 })
 hl.window_rule({
@@ -196,9 +194,8 @@ hl.window_rule({
 })
 
 hl.layer_rule({
-	match = { namespace = "selection" },
+	match = { namespace = "^(selection|hyprpicker)$" },
 	no_anim = true,
-	animation = "none",
 })
 
 -- Floating (centered)
@@ -218,7 +215,7 @@ for _, title in ipairs(dialogs) do
 end
 hl.window_rule({ match = { class = "xdg-desktop-portal-gtk" }, float = true, center = true })
 hl.window_rule({ match = { class = "^(ark|org[.]kde[.]ark)$" }, float = true, center = true })
-hl.window_rule({ match = { class = "^(nemo)$", title = "^.+ Properties$" }, float = true, center = true })
+hl.window_rule({ match = { class = "^kitty$", title = "^Google Drive$" }, float = true, center = true })
 hl.window_rule({
 	match = { title = "^(Choose wallpaper)(.*)$" },
 	float = true,
@@ -233,17 +230,15 @@ hl.window_rule({
 })
 
 -- Floating
-hl.window_rule({ match = { class = "^(blueberry\\.py)$" }, float = true })
-hl.window_rule({ match = { class = "^(guifetch)$" }, float = true }) -- FlafyDev/guifetch
 hl.window_rule({ match = { class = ".*plasmawindowed.*" }, float = true })
 hl.window_rule({ match = { class = "kcm_.*" }, float = true })
 hl.window_rule({ match = { class = ".*bluedevilwizard" }, float = true })
 hl.window_rule({ match = { title = "^(.*)Welcome$" }, float = true })
-hl.window_rule({ match = { title = "^(illogical-impulse Settings)$" }, float = true })
 hl.window_rule({ match = { title = ".*Shell conflicts.*" }, float = true })
 hl.window_rule({
 	match = { class = "org.freedesktop.impl.portal.desktop.kde" },
 	float = true,
+	center = true,
 	size = { "(monitor_w*0.60)", "(monitor_h*0.65)" },
 })
 hl.window_rule({

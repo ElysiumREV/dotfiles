@@ -8,8 +8,6 @@ import Quickshell.Services.SystemTray
 Item {
     id: root
 
-    property var window
-
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 

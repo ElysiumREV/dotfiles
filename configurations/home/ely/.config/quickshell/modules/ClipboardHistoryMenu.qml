@@ -30,6 +30,9 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
+    // Matches the Hyprland layer rule `^(notifications|clipboard)$` (no_screen_share)
+    // in hypr/modules/workspaces.lua, hiding copied items from screen shares.
+    WlrLayershell.namespace: "clipboard"
     WlrLayershell.keyboardFocus: requestedVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     anchors { top: true; bottom: true; left: true; right: true }
 
@@ -112,10 +115,18 @@ PanelWindow {
             scale: root.requestedVisible ? 1 : 0.96
 
             Behavior on opacity {
-                NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Config.Theme.motionEnter
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveEnter
+                }
             }
             Behavior on scale {
-                NumberAnimation { duration: Config.Theme.motionEnter; easing.type: Easing.OutBack }
+                NumberAnimation {
+                    duration: Config.Theme.motionEnter
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Config.Theme.curveSpatialDefault
+                }
             }
 
             MouseArea {
@@ -142,7 +153,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: "Clipboard history"
                         color: Config.Theme.colFg
-                        font.family: Config.Theme.fontFamily
+                        font.family: Config.Theme.fontFamilyDisplay
                         font.pixelSize: Config.Theme.fontSizeLarge
                         font.variableAxes: Config.Theme.fontAxesDisplay
                         font.weight: Config.Theme.fontWeightStrong

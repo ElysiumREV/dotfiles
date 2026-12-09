@@ -335,7 +335,7 @@ PanelWindow {
             // separate filled and outline glyphs.
             text: Config.Icons.glyph(Config.Icons.nerd && control.iconName === "favorite" && !control.filledIcon
                                      ? "favorite_outline" : control.iconName)
-            color: control.emphasized ? Config.Theme.colBg
+            color: control.emphasized ? Config.Theme.colOnHighlight
                 : (control.active ? Config.Theme.colHighlight : Config.Theme.colFg)
             font.family: Config.Icons.familyFor(text)
             font.pixelSize: control.emphasized ? 22 : (control.small ? 18 : 20)

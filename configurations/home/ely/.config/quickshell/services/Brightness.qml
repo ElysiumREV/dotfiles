@@ -39,16 +39,10 @@ Singleton {
     }
 
     function readBrightness() {
-        if (!supported)
+        if (!supported || settingBrightness || !backlightPath)
             return
 
-        if (settingBrightness)
-            return
-
-        if (brightnessReadProcess.running)
-            return
-
-        brightnessReadProcess.running = true
+        brightnessFile.reload()
     }
 
     function setBrightness(value) {
@@ -101,14 +95,14 @@ Singleton {
         )
     }
 
-    // Detects the available backlight.
+    // Detects the available backlight (prefers AMD/Intel before generic drivers).
     Process {
         id: detectBacklightProcess
 
         command: [
             "sh",
             "-c",
-            "for name in amdgpu_bl1 amdgpu_bl0 intel_backlight acpi_video0; do path=/sys/class/backlight/$name; if [ -d \"$path\" ]; then printf '%s\\n' \"$path\"; exit 0; fi; done; exit 1"
+            "for p in /sys/class/backlight/amdgpu_bl1 /sys/class/backlight/amdgpu_bl* /sys/class/backlight/intel_backlight /sys/class/backlight/*; do if [ -d \"$p\" ] && [ -r \"$p/brightness\" ] && [ -r \"$p/max_brightness\" ]; then printf '%s\\n' \"$p\"; exit 0; fi; done; exit 1"
         ]
 
         stdout: StdioCollector {
@@ -130,8 +124,6 @@ Singleton {
                 )
 
                 root.supported = true
-
-                maxBrightnessProcess.running = true
             }
         }
 
@@ -146,51 +138,35 @@ Singleton {
         }
     }
 
-    // Finds the maximum value.
-    Process {
-        id: maxBrightnessProcess
+    // Reads max_brightness without spawning cat.
+    FileView {
+        id: maxBrightnessFile
+        path: root.maxBrightnessPath
 
-        command: [
-            "cat",
-            root.maxBrightnessPath
-        ]
+        onLoaded: {
+            const value = parseInt(text().trim())
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const value =
-                    parseInt(text.trim())
+            if (!isNaN(value) && value > 0)
+                root.maxValue = value
 
-                if (!isNaN(value) && value > 0)
-                    root.maxValue = value
-            }
-        }
-
-        onExited: {
             root.readBrightness()
         }
     }
 
-    // Reads the current hardware value.
-    Process {
-        id: brightnessReadProcess
+    // Reads the current hardware value without spawning cat.
+    FileView {
+        id: brightnessFile
+        path: root.backlightPath
 
-        command: [
-            "cat",
-            root.backlightPath
-        ]
+        onLoaded: {
+            const value = parseInt(text().trim())
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const value =
-                    parseInt(text.trim())
+            if (!isNaN(value) &&
+                root.maxValue > 0 &&
+                !root.settingBrightness) {
 
-                if (!isNaN(value) &&
-                    root.maxValue > 0 &&
-                    !root.settingBrightness) {
-
-                    root.brightness =
-                        value / root.maxValue
-                }
+                root.brightness =
+                    value / root.maxValue
             }
         }
     }

@@ -284,7 +284,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: cellDate.getDate()
-                                    color: isToday ? Config.Theme.colBg
+                                    color: isToday ? Config.Theme.colOnHighlight
                                         : (inViewedMonth ? Config.Theme.colFg : Config.Theme.colMuted)
                                     font.family: Config.Theme.fontFamily
                                     font.pixelSize: Config.Theme.fontSizeSmall

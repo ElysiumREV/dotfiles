@@ -34,7 +34,7 @@ ColumnLayout {
         text: "Focused application"
         accessibleLabel: "Show the focused application in the bar"
         checked: Config.Preferences.bar.showFocusedApp
-        hint: "Shows the title of the focused window in the middle of the bar."
+        hint: "Shows the title of the focused window on the left of the bar."
         onToggled: Config.Preferences.bar.showFocusedApp = checked
     }
 

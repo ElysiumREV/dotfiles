@@ -28,7 +28,7 @@ PANELS=(
 )
 # Known harmless noise from the environment, not from the shell code.
 IGNORE='portal|textinput|kitty\.png|Could not load icon|Invalid path data|different thread'
-FAILURES='ERROR|TypeError|ReferenceError|Binding loop|Unable to assign|is not a function|is not defined|Cannot read property|Cannot assign|Type .* unavailable|is not installed'
+FAILURES='ERROR|TypeError|ReferenceError|Binding loop|Unable to assign|is not a function|is not defined|Cannot read property|Cannot assign|Cannot create delegate|Type .* unavailable|is not installed'
 
 command -v qs >/dev/null 2>&1 || { echo "[Error] qs not found." >&2; exit 2; }
 qs ipc show >/dev/null 2>&1 || { echo "[Error] No running Quickshell instance." >&2; exit 2; }

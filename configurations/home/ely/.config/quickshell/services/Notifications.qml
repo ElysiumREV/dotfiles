@@ -23,6 +23,7 @@ Singleton {
     // restarts in ui-state.json (see setCalendarCollapsed).
     property bool centerCalendarCollapsed: true
     property var closingIds: ({})
+    signal notificationUpdated(int id)
     readonly property var historyGroups: {
         const groups = [];
         for (const item of history) {
@@ -66,6 +67,9 @@ Singleton {
                 summary: boundedText(notification.summary, summaryCharacterLimit),
                 body: boundedText(notification.body, bodyCharacterLimit),
                 urgency: notification.urgency,
+                progress: progressOf(notification),
+                hasInlineReply: Boolean(notification.hasInlineReply),
+                inlineReplyPlaceholder: String(notification.inlineReplyPlaceholder || ""),
                 actions: notification.actions || [],
                 notification: notification,
                 timestamp: Date.now(),
@@ -96,6 +100,7 @@ Singleton {
             popupNotifications = popupNotifications.filter(item => item.id !== notification.id)
                 .concat([notification]).slice(-historyLimit);
         }
+        notificationUpdated(notification.id);
     }
 
     function findActive(id) {
@@ -133,14 +138,48 @@ Singleton {
             ? item : Object.assign({}, item, { unread: false }));
     }
 
+    // FreeDesktop progress hint ("value", 0..100). Returns -1 when absent or non-numeric.
+    function progressOf(notification) {
+        const hints = notification?.hints;
+        if (!hints || hints.value === undefined || hints.value === null)
+            return -1;
+        const num = Number(hints.value);
+        if (!Number.isFinite(num))
+            return -1;
+        return Math.max(0, Math.min(100, Math.round(num)));
+    }
+
     // The "default" action is what a click on the notification itself should do;
-    // the remaining actions are shown as buttons.
+    // the remaining actions are shown as buttons (inline-reply gets its own input).
     function defaultActionOf(notification) {
         return (notification?.actions ?? []).find(action => action && action.identifier === "default") ?? null;
     }
 
     function buttonActionsOf(notification) {
-        return (notification?.actions ?? []).filter(action => action && action.identifier !== "default");
+        return (notification?.actions ?? []).filter(action =>
+            action
+            && action.identifier !== "default"
+            && !(notification?.hasInlineReply && action.identifier === "inline-reply")
+        );
+    }
+
+    function sendReply(id, replyText) {
+        const trimmed = String(replyText || "").trim();
+        if (!trimmed)
+            return false;
+        const record = history.find(item => item.id === id) ?? null;
+        const notification = findActive(id) ?? record?.notification ?? null;
+        if (!notification || !notification.hasInlineReply)
+            return false;
+        try {
+            notification.sendInlineReply(trimmed);
+            if (!notification.resident)
+                removePopup(id);
+            return true;
+        } catch (e) {
+            console.warn("[Notifications] Failed to send inline reply:", e);
+            return false;
+        }
     }
 
     // Click on a notification (popup or center): run its default action, or else bring
@@ -241,6 +280,9 @@ Singleton {
                 summary: item.summary,
                 body: item.body,
                 urgency: item.urgency,
+                progress: item.progress ?? -1,
+                hasInlineReply: false,
+                inlineReplyPlaceholder: "",
                 actions: [],
                 notification: null,
                 timestamp: item.timestamp,
@@ -292,6 +334,9 @@ Singleton {
                 summary: item.summary,
                 body: item.body,
                 urgency: item.urgency,
+                progress: item.progress ?? -1,
+                hasInlineReply: item.hasInlineReply ?? false,
+                inlineReplyPlaceholder: item.inlineReplyPlaceholder ?? "",
                 actions: item.actions,
                 notification: item.notification,
                 timestamp: item.timestamp,
@@ -398,6 +443,7 @@ Singleton {
         actionsSupported: true
         imageSupported: true
         persistenceSupported: true
+        inlineReplySupported: true
         keepOnReload: true
         onNotification: notification => root.receive(notification)
     }

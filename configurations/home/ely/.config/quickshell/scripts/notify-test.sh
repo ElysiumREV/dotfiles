@@ -12,7 +12,7 @@ set -u
 command -v notify-send >/dev/null 2>&1 || { echo "[Error] notify-send not found (libnotify)." >&2; exit 2; }
 
 IMAGE="${NOTIFY_TEST_IMAGE:-$HOME/Pictures/Wallpapers/.current-wallpaper.png}"
-SCENARIOS=(basic urgency timeouts long unicode icons image actions progress groups apps transient dnd)
+SCENARIOS=(basic urgency timeouts long unicode icons image actions reply progress groups apps transient dnd)
 
 say() { printf '\n\033[1m== %s\033[0m\n   %s\n' "$1" "$2"; }
 pause() { [ "${NOTIFY_TEST_AUTO:-0}" = "1" ] || read -rp "   Press Enter for the next step..." _; }
@@ -79,6 +79,69 @@ scenario_actions() {
         -A "default=Open" -A "reply=Reply" -A "archive=Archive" \
         "Message with actions" "Click one of the buttons." 2>&1)
     echo "   Selected action: ${picked:-<none: dismissed or expired>}"
+}
+
+scenario_reply() {
+    say "reply" "Inline reply: click Reply on the popup (or in history), type a message and press Enter."
+    # Use a single D-Bus connection so targeted NotificationReplied signals reach the sender.
+    python3 - <<'PY'
+from gi.repository import Gio, GLib
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+loop = GLib.MainLoop()
+state = {"id": None, "result": None}
+
+def on_signal(_conn, _sender, _path, _iface, signal_name, params):
+    nid = params.get_child_value(0).get_uint32()
+    if state["id"] is None or nid != state["id"]:
+        return
+    if signal_name == "NotificationReplied":
+        text = params.get_child_value(1).get_string()
+        state["result"] = f"replied: {text!r}"
+        loop.quit()
+    elif signal_name == "NotificationClosed":
+        if state["result"] is None:
+            reason = params.get_child_value(1).get_uint32()
+            state["result"] = f"<closed without reply (reason={reason})>"
+            loop.quit()
+
+sub = bus.signal_subscribe(
+    "org.freedesktop.Notifications",
+    "org.freedesktop.Notifications",
+    None,
+    "/org/freedesktop/Notifications",
+    None,
+    Gio.DBusSignalFlags.NONE,
+    on_signal,
+)
+
+res = bus.call_sync(
+    "org.freedesktop.Notifications",
+    "/org/freedesktop/Notifications",
+    "org.freedesktop.Notifications",
+    "Notify",
+    GLib.Variant("(susssasa{sv}i)", (
+        "Test: reply",
+        0,
+        "mail-message-new",
+        "Alice",
+        "Are you online?",
+        ["inline-reply", "Reply"],
+        {"x-kde-reply-placeholder-text": GLib.Variant("s", "Reply to Alice…")},
+        20000,
+    )),
+    GLib.VariantType("(u)"),
+    Gio.DBusCallFlags.NONE,
+    5000,
+    None,
+)
+state["id"] = res.get_child_value(0).get_uint32()
+
+GLib.timeout_add_seconds(25, lambda: (loop.quit(), False)[1])
+loop.run()
+bus.signal_unsubscribe(sub)
+print("   Reply result:", state["result"] or "<timed out>")
+PY
 }
 
 scenario_progress() {

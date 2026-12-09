@@ -16,6 +16,8 @@ Item {
     // Expanded groups by app name. The groups model is rebuilt on every new
     // notification, so the state cannot live in the delegates.
     property var expandedApps: ({})
+    // Notification id currently showing an inline-reply input in the history.
+    property int activeReplyId: -1
 
     // Keyboard navigation: Up/Down walk the group headers and cards (items marked
     // with notificationNavStop) in focus-chain order, without wrapping around.
@@ -63,6 +65,8 @@ Item {
         if (panelActive) {
             notificationService.markAllRead();
             Qt.callLater(() => historyList.forceActiveFocus());
+        } else {
+            activeReplyId = -1;
         }
     }
 
@@ -327,6 +331,8 @@ Item {
                                 onActiveFocusChanged: if (activeFocus) root.reveal(notificationCard)
                                 // Enter/Space open it, Delete removes it, Up/Down move between items.
                                 Keys.onPressed: event => {
+                                    if (root.activeReplyId === notificationCard.modelData.id)
+                                        return;
                                     if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
                                         root.moveFocus(notificationCard, event.key === Qt.Key_Down);
                                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
@@ -351,7 +357,10 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: notificationService.activate(notificationCard.modelData.id)
+                                    onClicked: {
+                                        if (root.activeReplyId !== notificationCard.modelData.id)
+                                            notificationService.activate(notificationCard.modelData.id);
+                                    }
                                 }
 
                                 RowLayout {
@@ -441,15 +450,67 @@ Item {
                                             elide: Text.ElideRight
                                         }
 
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            readonly property int progress: modelData.progress ?? -1
+                                            visible: progress >= 0
+                                            spacing: Config.Theme.spaceSm
+
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                implicitHeight: 5
+                                                radius: Config.Theme.scaledRadius(3)
+                                                color: Config.Theme.alpha(Config.Theme.colTextSec, 0.18)
+
+                                                Rectangle {
+                                                    anchors {
+                                                        left: parent.left
+                                                        top: parent.top
+                                                        bottom: parent.bottom
+                                                    }
+                                                    width: parent.width * (Math.max(0, parent.parent.progress) / 100)
+                                                    radius: parent.radius
+                                                    color: modelData.urgency === NotificationUrgency.Critical
+                                                        ? Config.Theme.colRed : Config.Theme.colHighlight
+                                                }
+                                            }
+
+                                            Text {
+                                                text: Math.max(0, parent.progress) + "%"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
                                         Flow {
                                             Layout.fillWidth: true
                                             spacing: 5
-                                            visible: modelData.active && modelData.notification
-                                                && notificationService.buttonActionsOf(modelData.notification).length > 0
+                                            readonly property bool canReply: Boolean(
+                                                modelData.active && modelData.notification?.hasInlineReply)
+                                            readonly property bool replyOpen: canReply && root.activeReplyId === modelData.id
+                                            readonly property var actionButtons: modelData.active
+                                                ? notificationService.buttonActionsOf(modelData.notification) : []
+                                            visible: actionButtons.length > 0 || (canReply && !replyOpen)
+
+                                            Widgets.LabelButton {
+                                                visible: parent.canReply && !parent.replyOpen
+                                                text: "Reply"
+                                                Accessible.name: "Reply to notification from " + modelData.appName
+                                                implicitHeight: 25
+                                                labelFontSize: 9
+                                                contentHorizontalPadding: 8
+                                                cornerRadius: Config.Theme.radiusSmall
+                                                idleTextColor: Config.Theme.colOnHighlightContainer
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                idleBackgroundColor: Config.Theme.colHighlightContainer
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                onClicked: root.activeReplyId = modelData.id
+                                            }
 
                                             Repeater {
-                                                model: modelData.active
-                                                    ? notificationService.buttonActionsOf(modelData.notification) : []
+                                                model: parent.actionButtons
 
                                                 delegate: Widgets.LabelButton {
                                                     required property var modelData
@@ -467,6 +528,56 @@ Item {
                                                 }
                                             }
                                         }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            readonly property bool replyOpen: Boolean(
+                                                modelData.active && modelData.notification?.hasInlineReply
+                                                && root.activeReplyId === modelData.id)
+                                            visible: replyOpen
+                                            spacing: Config.Theme.spaceXs
+                                            onVisibleChanged: {
+                                                if (visible)
+                                                    Qt.callLater(() => historyReplyField.forceActiveFocus());
+                                            }
+
+                                            Widgets.ThemedTextField {
+                                                id: historyReplyField
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 32
+                                                placeholderText: modelData.inlineReplyPlaceholder || "Write a reply…"
+                                                fieldRadius: Config.Theme.radiusControl
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                                onAccepted: {
+                                                    const id = modelData.id;
+                                                    const reply = text.trim();
+                                                    if (!reply)
+                                                        return;
+                                                    text = "";
+                                                    root.activeReplyId = -1;
+                                                    notificationService.sendReply(id, reply);
+                                                }
+                                            }
+
+                                            Widgets.IconButton {
+                                                iconName: "arrow_forward"
+                                                prominent: true
+                                                filled: true
+                                                implicitWidth: 32
+                                                implicitHeight: 32
+                                                enabled: historyReplyField.text.trim() !== ""
+                                                Accessible.name: "Send reply"
+                                                onClicked: {
+                                                    const id = modelData.id;
+                                                    const reply = historyReplyField.text.trim();
+                                                    if (!reply)
+                                                        return;
+                                                    historyReplyField.text = "";
+                                                    root.activeReplyId = -1;
+                                                    notificationService.sendReply(id, reply);
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -480,7 +591,10 @@ Item {
     Keys.priority: Keys.BeforeItem
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
-            notificationService.closeCenter();
+            if (root.activeReplyId >= 0)
+                root.activeReplyId = -1;
+            else
+                notificationService.closeCenter();
             event.accepted = true;
         }
     }

@@ -25,11 +25,15 @@ Scope {
     // id -> notification object for the delegates; mutated in place on purpose
     // (no change signal), so a card keeps its object while it animates out.
     property var popupCache: ({})
+    // Notification id currently showing an inline-reply text field (-1 = none).
+    property int activeReplyId: -1
 
     function syncPopups() {
         const wanted = Services.Notifications.doNotDisturb
             ? [] : Services.Notifications.popupNotifications.slice(-5);
         const ids = wanted.map(n => n.id);
+        if (root.activeReplyId >= 0 && !ids.includes(root.activeReplyId))
+            root.activeReplyId = -1;
         for (let i = popupModel.count - 1; i >= 0; --i) {
             if (!ids.includes(popupModel.get(i).nid))
                 popupModel.remove(i);
@@ -56,10 +60,23 @@ Scope {
         }
     }
 
+    function bumpPopupRevision(id) {
+        const active = Services.Notifications.findActive(id);
+        for (let i = 0; i < popupModel.count; ++i) {
+            if (popupModel.get(i).nid === id) {
+                if (active)
+                    root.popupCache[id] = active;
+                popupModel.setProperty(i, "rev", popupModel.get(i).rev + 1);
+                return;
+            }
+        }
+    }
+
     Connections {
         target: Services.Notifications
         function onPopupNotificationsChanged() { root.syncPopups(); }
         function onDoNotDisturbChanged() { root.syncPopups(); }
+        function onNotificationUpdated(id) { root.bumpPopupRevision(id); }
     }
     Component.onCompleted: syncPopups()
 
@@ -76,6 +93,7 @@ Scope {
             visible: !Services.Notifications.doNotDisturb
                 && !Services.Notifications.centerVisible
                 && Services.Notifications.popupNotifications.length > 0
+            focusable: root.activeReplyId >= 0
             implicitWidth: PopupGeometry.widthForScreen(root.focusedScreen, 360, 24)
             implicitHeight: PopupGeometry.heightForScreen(
                 root.focusedScreen, popupList.contentHeight, Config.Theme.barHeight + 12, 16
@@ -83,9 +101,17 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: root.activeReplyId >= 0
+                ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // Matches the Hyprland layer rule `^notifications$` (no_screen_share)
             // in hypr/modules/workspaces.lua, hiding popups from screen shares.
             WlrLayershell.namespace: "notifications"
+
+            FocusDismissBehavior {
+                window: popupWindow
+                active: root.activeReplyId >= 0
+                dismissAction: () => { root.activeReplyId = -1; }
+            }
 
             anchors {
                 top: true
@@ -216,12 +242,23 @@ Scope {
                             readonly property string iconSource: Services.Notifications.iconSourceOf(notification)
                             readonly property string attachment: Services.Notifications.attachmentOf(notification)
                             readonly property string bodyText: notification?.body ?? ""
+                            readonly property int progress: { rev; return Services.Notifications.progressOf(notification); }
+                            readonly property bool hasInlineReply: Boolean(notification?.hasInlineReply)
+                            readonly property bool replyOpen: hasInlineReply && root.activeReplyId === card.nid
                             readonly property real rawExpireTimeout: notification?.expireTimeout ?? -1
                             property bool isAvatar: card.iconName === "" && card.attachment !== "" && card.bodyText === ""
                             readonly property int timeoutMs: rawExpireTimeout === 0 ? 0
                                 : rawExpireTimeout < 0
                                     ? Math.max(1, Math.min(10, Config.Preferences.notifications.defaultTimeoutSeconds)) * 1000
                                     : Math.max(1, Math.round(rawExpireTimeout))
+                            onRevChanged: {
+                                if (timeoutMs > 0 && !cardHover.hovered && !replyOpen)
+                                    expireTimer.restart();
+                            }
+                            onReplyOpenChanged: {
+                                if (replyOpen)
+                                    Qt.callLater(() => replyField.forceActiveFocus());
+                            }
                             width: popupList.width
                             implicitHeight: cardContent.implicitHeight + 24
                             radius: Config.Theme.radiusCard
@@ -244,7 +281,7 @@ Scope {
                                 // Expiration must not depend on the layer window's visible
                                 // state: it can briefly report false while being created or
                                 // reconfigured, which would pause the timeout indefinitely.
-                                running: card.timeoutMs > 0 && !cardHover.hovered
+                                running: card.timeoutMs > 0 && !cardHover.hovered && !card.replyOpen
                                 onTriggered: card.leave(() => Services.Notifications.expirePopup(card.nid))
                             }
 
@@ -260,10 +297,12 @@ Scope {
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: mouse => {
-                                    if (mouse.button === Qt.LeftButton)
-                                        Services.Notifications.activate(card.nid);
-                                    else
+                                    if (mouse.button === Qt.LeftButton) {
+                                        if (!card.replyOpen)
+                                            Services.Notifications.activate(card.nid);
+                                    } else {
                                         card.leave(() => Services.Notifications.dismiss(card.nid));
+                                    }
                                 }
                             }
 
@@ -382,11 +421,66 @@ Scope {
                                     }
                                 }
 
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    visible: card.progress >= 0
+                                    spacing: Config.Theme.spaceSm
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 6
+                                        radius: Config.Theme.scaledRadius(3)
+                                        color: Config.Theme.alpha(Config.Theme.colTextSec, 0.18)
+
+                                        Rectangle {
+                                            anchors {
+                                                left: parent.left
+                                                top: parent.top
+                                                bottom: parent.bottom
+                                            }
+                                            width: parent.width * (Math.max(0, card.progress) / 100)
+                                            radius: parent.radius
+                                            color: card.notification?.urgency === NotificationUrgency.Critical
+                                                ? Config.Theme.colRed : Config.Theme.colHighlight
+
+                                            Behavior on width {
+                                                NumberAnimation {
+                                                    duration: Config.Theme.motionFast
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: Math.max(0, card.progress) + "%"
+                                        color: Config.Theme.colTextSec
+                                        font.family: Config.Theme.fontFamily
+                                        font.weight: Config.Theme.fontWeightStrong
+                                        font.pixelSize: Config.Theme.fontSizeCaption
+                                    }
+                                }
+
                                 Flow {
                                     Layout.fillWidth: true
                                     spacing: 6
                                     readonly property var actionButtons: Services.Notifications.buttonActionsOf(card.notification)
-                                    visible: actionButtons.length > 0
+                                    visible: actionButtons.length > 0 || (card.hasInlineReply && !card.replyOpen)
+
+                                    LabelButton {
+                                        visible: card.hasInlineReply && !card.replyOpen
+                                        text: "Reply"
+                                        Accessible.name: "Reply to notification"
+                                        implicitHeight: 27
+                                        labelFontSize: 10
+                                        contentHorizontalPadding: 9
+                                        cornerRadius: Config.Theme.scaledRadius(7)
+                                        idleTextColor: Config.Theme.colOnHighlightContainer
+                                        hoverTextColor: Config.Theme.colOnHighlightContainer
+                                        idleBackgroundColor: Config.Theme.colHighlightContainer
+                                        hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                        onClicked: root.activeReplyId = card.nid
+                                    }
 
                                     Repeater {
                                         model: parent.actionButtons
@@ -403,6 +497,53 @@ Scope {
                                             idleBackgroundColor: Config.Theme.alpha(Config.Theme.colTextSec, 0.12)
                                             hoverBackgroundColor: Config.Theme.alpha(Config.Theme.colHighlight, 0.22)
                                             onClicked: if (modelData) modelData.invoke()
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    visible: card.replyOpen
+                                    spacing: Config.Theme.spaceXs
+
+                                    ThemedTextField {
+                                        id: replyField
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 34
+                                        placeholderText: card.notification?.inlineReplyPlaceholder || "Write a reply…"
+                                        fieldRadius: Config.Theme.radiusControl
+                                        font.pixelSize: Config.Theme.fontSizeSmall
+                                        onAccepted: {
+                                            const id = card.nid;
+                                            const reply = text.trim();
+                                            if (!reply)
+                                                return;
+                                            text = "";
+                                            root.activeReplyId = -1;
+                                            Services.Notifications.sendReply(id, reply);
+                                        }
+                                        Keys.onEscapePressed: event => {
+                                            root.activeReplyId = -1;
+                                            event.accepted = true;
+                                        }
+                                    }
+
+                                    IconButton {
+                                        iconName: "arrow_forward"
+                                        prominent: true
+                                        filled: true
+                                        implicitWidth: 34
+                                        implicitHeight: 34
+                                        enabled: replyField.text.trim() !== ""
+                                        Accessible.name: "Send reply"
+                                        onClicked: {
+                                            const id = card.nid;
+                                            const reply = replyField.text.trim();
+                                            if (!reply)
+                                                return;
+                                            replyField.text = "";
+                                            root.activeReplyId = -1;
+                                            Services.Notifications.sendReply(id, reply);
                                         }
                                     }
                                 }

@@ -39,6 +39,7 @@ hl.bind(
 	{ description = "Windows: Toggle fullscreen" }
 )
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo(), { description = "Windows: Toggle pseudo mode" })
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.window.pin(), { description = "Windows: Pin floating window" })
 hl.bind(
 	mainMod .. " + B",
 	hl.dsp.exec_cmd("qs ipc call shell toggleBrowserChooser"),
@@ -134,6 +135,14 @@ for i = 1, 10 do
 		{ description = "Workspaces: Move window to workspace " .. i }
 	)
 end
+
+-- Switch to the previously active workspace (code:49 = key below Esc on both US altgr-intl and ABNT2)
+hl.bind(mainMod .. " + code:49", function()
+	local last = hl.get_last_workspace()
+	if last and last.id then
+		hl.dispatch(hl.dsp.focus({ workspace = last.id }))
+	end
+end, { description = "Workspaces: Switch to last workspace" })
 
 -- Scroll entre workspaces
 hl.bind(
@@ -249,14 +258,53 @@ hl.bind(
 	{ description = "QuickShell: Search wallpapers online" }
 )
 
+-- Presentation zoom (cursor.zoom_factor)
+local function adjust_zoom(delta)
+	local cur = tonumber(hl.get_config("cursor.zoom_factor")) or 1.0
+	local next_zoom = math.max(1.0, math.min(5.0, cur + delta))
+	hl.config({ cursor = { zoom_factor = next_zoom } })
+end
+
+hl.bind(
+	mainMod .. " + CTRL + mouse_up",
+	function()
+		adjust_zoom(0.5)
+	end,
+	{ description = "Display: Zoom in at cursor" }
+)
+hl.bind(
+	mainMod .. " + CTRL + mouse_down",
+	function()
+		adjust_zoom(-0.5)
+	end,
+	{ description = "Display: Zoom out at cursor" }
+)
+hl.bind(
+	mainMod .. " + CTRL + 0",
+	function()
+		hl.config({ cursor = { zoom_factor = 1.0 } })
+	end,
+	{ description = "Display: Reset cursor zoom" }
+)
+
 -- Scratchpad — special workspace shown on top of the current one.
 hl.bind(
 	mainMod .. " + TAB",
 	hl.dsp.workspace.toggle_special("scratch"),
 	{ description = "Workspaces: Toggle scratchpad" }
 )
-hl.bind(
-	mainMod .. " + SHIFT + TAB",
-	hl.dsp.window.move({ workspace = "special:scratch" }),
-	{ description = "Workspaces: Move window to scratchpad" }
-)
+hl.bind(mainMod .. " + SHIFT + TAB", function()
+	local win = hl.get_active_window()
+	if not win then
+		return
+	end
+	if win.workspace and win.workspace.special then
+		local mon = hl.get_active_monitor()
+		local ws = (mon and mon.active_workspace) or hl.get_active_workspace()
+		if ws and not ws.special then
+			hl.dispatch(hl.dsp.window.move({ workspace = ws.id }))
+		end
+	else
+		hl.dispatch(hl.dsp.window.move({ workspace = "special:scratch" }))
+	end
+end, { description = "Workspaces: Send window to/from scratchpad" })

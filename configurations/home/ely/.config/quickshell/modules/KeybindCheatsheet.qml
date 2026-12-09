@@ -59,6 +59,7 @@ Scope {
             "escape": "Esc",
             "tab": "Tab",
             "slash": "/",
+            "keycode 49": "' / `",
             "left": "←",
             "right": "→",
             "up": "↑",

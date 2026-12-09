@@ -84,6 +84,10 @@ hl.config({
 		enabled = animate,
 	},
 
+	binds = {
+		hide_special_on_workspace_change = true,
+	},
+
 	misc = {
 		disable_hyprland_logo = true,
 		disable_splash_rendering = true,
@@ -140,3 +144,4 @@ hl.animation({ leaf = "workspacesOut", enabled = animate, speed = speed(1.94), b
 local scratchpad = style.scratchpad
 hl.animation({ leaf = "specialWorkspaceIn", enabled = animate, speed = scratchpad.time_in, bezier = "easeOutQuint", style = scratchpad.style })
 hl.animation({ leaf = "specialWorkspaceOut", enabled = animate, speed = scratchpad.time_out, bezier = "easeOutQuint", style = scratchpad.style })
+hl.animation({ leaf = "zoomFactor", enabled = animate, speed = speed(3), bezier = "easeOutQuint" })

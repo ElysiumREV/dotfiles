@@ -220,12 +220,41 @@ hl.on("monitor.added", function(monitor)
 	end
 end)
 
+local function enable_internal()
+	hl.monitor({ output = INTERNAL, mode = "1920x1080@60", position = "auto-right", scale = 1, cm = "auto" })
+end
+
 hl.on("monitor.removed", function(monitor)
 	if monitor then
 		layout[monitor.name] = nil
 		store(layout_file, layout)
 	end
+	-- Never leave the laptop with 0 active outputs if the external monitor is unplugged in clamshell mode.
+	if #externals(false) == 0 then
+		enable_internal()
+	end
 end)
+
+-- Smart clamshell mode: closing the lid turns off the internal panel ONLY when
+-- a physical external display is connected; opening it restores the panel.
+hl.bind("switch:on:Lid Switch", function()
+	local ext = externals(false)
+	if #ext == 0 then
+		return
+	end
+	-- Ensure external displays aren't mirroring the panel we are about to disable.
+	for _, m in ipairs(ext) do
+		hl.monitor({ output = m.name, mode = "preferred", position = "auto-right", scale = 1, cm = "auto" })
+	end
+	hl.monitor({ output = INTERNAL, disabled = true })
+end, { locked = true, description = "Monitors: Clamshell mode on lid close" })
+
+hl.bind("switch:off:Lid Switch", function()
+	enable_internal()
+	for _, m in ipairs(externals(true)) do
+		apply(m, true)
+	end
+end, { locked = true, description = "Monitors: Restore internal panel on lid open" })
 
 -- Re-apply on every config load; reloads reset runtime monitor rules.
 for _, m in ipairs(externals(true)) do

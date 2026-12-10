@@ -8,6 +8,8 @@ Rectangle {
     required property string title
     required property string iconName
     required property string value
+    property string subtitle: ""
+    property bool showProgress: true
     property real progress: 0
     property bool muted: false
     // false plays the exit; exitFinished() then lets the owner drop the window
@@ -69,7 +71,8 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Config.Theme.spaceSm
+            Layout.alignment: Qt.AlignVCenter
+            spacing: root.showProgress ? Config.Theme.spaceSm : 2
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Config.Theme.spaceSm
@@ -87,14 +90,27 @@ Rectangle {
                     text: root.value
                     color: root.muted ? Config.Theme.colTextSec : Config.Theme.colFg
                     font.family: Config.Theme.fontFamilyDisplay
-                    font.pixelSize: Config.Theme.fontSizeLarge
+                    font.pixelSize: root.value.length <= 6
+                        ? Config.Theme.fontSizeLarge : Config.Theme.fontSize + 3
                     font.variableAxes: Config.Theme.fontAxesDisplay
                     font.weight: Config.Theme.fontWeightStrong
                 }
             }
 
+            Text {
+                Layout.fillWidth: true
+                visible: !root.showProgress && root.subtitle !== ""
+                text: root.subtitle
+                color: Config.Theme.colMuted
+                font.family: Config.Theme.fontFamily
+                font.weight: Config.Theme.fontWeight
+                font.pixelSize: Config.Theme.fontSizeCaption
+                elide: Text.ElideRight
+            }
+
             Rectangle {
                 id: progressTrack
+                visible: root.showProgress
                 Layout.fillWidth: true
                 Layout.preferredHeight: Config.Theme.osdBarHeight
                 radius: Config.Theme.osdBarRadius

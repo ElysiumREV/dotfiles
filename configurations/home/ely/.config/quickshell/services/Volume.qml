@@ -10,6 +10,9 @@ Singleton {
     readonly property var pipewire: Pipewire
     readonly property var audioSink: pipewire.defaultAudioSink
     readonly property var audioSource: pipewire.defaultAudioSource
+    readonly property bool sinkReady: Boolean(audioSink?.ready)
+    readonly property bool sourceReady: Boolean(audioSource?.ready)
+    signal userVolumeAdjusted()
 
     function audioNodes(isSink, isStream) {
         return (Pipewire.nodes?.values ?? []).filter(node =>
@@ -115,6 +118,7 @@ Singleton {
             if (nextVolume > 0 && audioIface.muted)
                 audioIface.muted = false
             updateProperties()
+            userVolumeAdjusted()
         }
     }
 
@@ -136,6 +140,7 @@ Singleton {
                 audioIface.muted = true
             }
             updateProperties()
+            userVolumeAdjusted()
         }
     }
 

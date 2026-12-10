@@ -121,8 +121,7 @@ ShellRoot {
     KeybindCheatsheet { id: keybindCheatsheet }
     ScreenshotSelector { id: screenshotSelector }
     NotificationPopups {}
-    VolumeOSD {}
-    BrightnessOSD {}
+    SystemOSD {}
     LazyLoader {
         activeAsync: Services.WindowControl.logoutVisible
 

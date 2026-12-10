@@ -23,6 +23,7 @@ Singleton {
     // so rapid key repeats and scroll steps build on each other cleanly.
     property int pendingVolume: -1
     readonly property int volume: pendingVolume >= 0 ? pendingVolume : rawVolume
+    signal volumeAdjusted(int percent)
     readonly property string identity: activePlayer?.identity ?? ""
     readonly property string desktopEntry: activePlayer?.desktopEntry ?? ""
     readonly property string dbusName: activePlayer?.dbusName ?? ""
@@ -204,6 +205,7 @@ Singleton {
         pendingVolume = clamped
         pendingVolumeTimer.restart()
         activePlayer.volume = clamped / 100
+        volumeAdjusted(clamped)
     }
 
     function increaseVolume(step = 5) {

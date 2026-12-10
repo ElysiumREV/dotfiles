@@ -10,6 +10,8 @@ Singleton {
     property real brightness: 0
     property int maxValue: 1
     property bool supported: false
+    property bool initialized: false
+    signal brightnessAdjusted(int percent)
 
     readonly property int percentage: Math.round(brightness * 100)
 
@@ -57,6 +59,7 @@ Singleton {
 
         // The UI is updated immediately.
         brightness = value
+        initialized = true
 
         // Ignores hardware reads started before the user's change.
         settingBrightness = true
@@ -66,6 +69,7 @@ Singleton {
         // round, not floor: 0.15 * 100 is 14.999… in floating point.
         const valuePercentNumber =
             Math.round(value * 100)
+        brightnessAdjusted(valuePercentNumber)
 
         // Avoids leaving the screen completely black.
         const valuePercent =
@@ -168,6 +172,7 @@ Singleton {
                 root.brightness =
                     value / root.maxValue
             }
+            root.initialized = true
         }
     }
 

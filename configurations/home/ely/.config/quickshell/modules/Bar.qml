@@ -458,6 +458,66 @@ Variants {
                                             onClicked: Services.Caffeine.toggle()
                                         }
                                     }
+
+                                    // Night light is on (click or Enter/Space toggles it off).
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: Services.DisplayFilter.nightLight
+                                        activeFocusOnTab: visible
+                                        text: Config.Icons.glyph("bedtime")
+                                        color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
+                                            : Config.Theme.colYellow
+                                        font.family: Config.Icons.familyFor(text)
+                                        font.pixelSize: Config.Theme.iconSizeSm
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: "Night Light is on ("
+                                            + Services.DisplayFilter.temperature + " K); turn it off"
+
+                                        Keys.onPressed: event => {
+                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                                    || event.key === Qt.Key_Space) {
+                                                Services.DisplayFilter.toggleNightLight();
+                                                event.accepted = true;
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            anchors.margins: -4
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Services.DisplayFilter.toggleNightLight()
+                                        }
+                                    }
+
+                                    // Active context profile (click or Enter/Space restores defaults).
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: Services.ContextProfiles.activeProfile !== null
+                                        activeFocusOnTab: visible
+                                        text: Config.Icons.glyph(Services.ContextProfiles.activeProfile?.icon || "tune")
+                                        color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
+                                            : Config.Theme.colHighlight
+                                        font.family: Config.Icons.familyFor(text)
+                                        font.pixelSize: Config.Theme.iconSizeSm
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: (Services.ContextProfiles.activeProfile?.label || "Profile")
+                                            + " profile is active; restore defaults"
+
+                                        Keys.onPressed: event => {
+                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                                    || event.key === Qt.Key_Space) {
+                                                Services.ContextProfiles.deactivate();
+                                                event.accepted = true;
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            anchors.margins: -4
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Services.ContextProfiles.deactivate()
+                                        }
+                                    }
                                 }
 
                             }

@@ -91,6 +91,7 @@ Singleton {
         "play_arrow": 0xF040A, // md-play
         "power_settings_new": 0xF0425, // md-power
         "public": 0xF059F, // md-web
+        "push_pin": 0xF0403, // md-pin
         "refresh": 0xF0450, // md-refresh
         "region": 0xF0489, // md-selection
         "repeat": 0xF0456, // md-repeat

@@ -91,16 +91,239 @@ PanelWindow {
         return weight + Math.max(1, 30 - gaps);
     }
 
-    // Special first result: "> command" runs a shell command; a math expression
-    // ("2+2*3", "15% * 80", "sqrt(2)") shows its result. Enter acts on it unless
-    // the selection was moved down into the applications.
-    readonly property bool commandMode: searchText.replace(/^\s+/, "").startsWith(">")
-    readonly property string commandText: commandMode ? searchText.replace(/^\s+/, "").slice(1).trim() : ""
-    readonly property var calcValue: commandMode ? null : Calculator.evaluate(searchText)
+    // Special modes:
+    //   ": action"  -> quick shell actions (command palette)
+    //   "> command" -> run a shell command
+    //   math expr   -> calculator ("2+2*3", "15% * 80", "sqrt(2)")
+    readonly property string trimmedSearch: searchText.replace(/^\s+/, "")
+    readonly property bool paletteMode: trimmedSearch.startsWith(":")
+    readonly property string paletteQuery: paletteMode ? normalizeSearchText(trimmedSearch.slice(1)) : ""
+    readonly property bool commandMode: trimmedSearch.startsWith(">")
+    readonly property string commandText: commandMode ? trimmedSearch.slice(1).trim() : ""
+    readonly property var calcValue: (commandMode || paletteMode) ? null : Calculator.evaluate(searchText)
     readonly property string calcText: calcValue === null ? "" : Calculator.format(calcValue)
     readonly property string specialKind: commandMode ? "command" : (calcValue !== null ? "calc" : "")
     property bool specialSelected: false
     onSpecialKindChanged: specialSelected = specialKind !== ""
+
+    readonly property var paletteCommands: [
+        {
+            cmd: "settings",
+            title: "Open Settings",
+            description: "Appearance, bar, shell and network preferences",
+            icon: "settings",
+            keywords: "preferences config theme matugen",
+            run: monitor => Services.WindowControl.openSettings(monitor)
+        },
+        {
+            cmd: "dark",
+            title: "Dark mode",
+            description: Config.Preferences.theme.mode === "dark" ? "Currently active" : "Switch Matugen palette to dark mode",
+            icon: "bedtime",
+            keywords: "theme color mode night",
+            run: () => Services.WallpaperManager.setColorMode("dark")
+        },
+        {
+            cmd: "light",
+            title: "Light mode",
+            description: Config.Preferences.theme.mode === "light" ? "Currently active" : "Switch Matugen palette to light mode",
+            icon: "brightness_high",
+            keywords: "theme color mode day paper",
+            run: () => Services.WallpaperManager.setColorMode("light")
+        },
+        {
+            cmd: "style",
+            title: "Cycle visual style",
+            description: "Current: " + Config.Theme.style.displayName + " (Material / Terminal)",
+            icon: "contrast",
+            keywords: "material terminal theme appearance",
+            run: () => Services.StyleControl.cycle()
+        },
+        {
+            cmd: "material",
+            title: "Material style",
+            description: Config.Theme.styleId === "material" ? "Currently active" : "Switch visual style to Material",
+            icon: "contrast",
+            keywords: "style theme rounded",
+            run: () => Services.StyleControl.setStyle("material")
+        },
+        {
+            cmd: "terminal",
+            title: "Terminal style",
+            description: Config.Theme.styleId === "terminal" ? "Currently active" : "Switch visual style to Terminal",
+            icon: "terminal",
+            keywords: "style theme tui square",
+            run: () => Services.StyleControl.setStyle("terminal")
+        },
+        {
+            cmd: "wallpaper",
+            title: "Choose wallpaper",
+            description: "Pick from local wallpapers folder",
+            icon: "wallpaper",
+            keywords: "background image picker",
+            run: monitor => Services.WindowControl.openWallpaper(monitor)
+        },
+        {
+            cmd: "wallhaven",
+            title: "Search Wallhaven",
+            description: "Browse and download wallpapers online",
+            icon: "travel_explore",
+            keywords: "background online download",
+            run: monitor => Services.WindowControl.openWallhaven(monitor)
+        },
+        {
+            cmd: "caffeine",
+            title: "Toggle Keep awake",
+            description: Services.Caffeine.active ? "Currently On (click/Enter to turn off)" : "Prevent dimming, lock and suspend",
+            icon: "coffee",
+            keywords: "awake idle inhibitor",
+            run: () => Services.Caffeine.toggle()
+        },
+        {
+            cmd: "night",
+            title: "Toggle Night Light",
+            description: Services.DisplayFilter.nightLight
+                ? "Currently On (" + Services.DisplayFilter.temperature + " K)"
+                : "Warm display color temperature (" + Services.DisplayFilter.temperature + " K)",
+            icon: "bedtime",
+            keywords: "sunset warm blue light hyprsunset",
+            run: () => Services.DisplayFilter.toggleNightLight()
+        },
+        {
+            cmd: "dnd",
+            title: "Toggle Do Not Disturb",
+            description: Services.Notifications.doNotDisturb ? "Currently On (popups silenced)" : "Silence notification popups",
+            icon: "notifications_off",
+            keywords: "notifications mute quiet",
+            run: () => { Services.Notifications.doNotDisturb = !Services.Notifications.doNotDisturb; }
+        },
+        {
+            cmd: "focus",
+            title: "Focus profile",
+            description: Services.ContextProfiles.active === "focus" ? "Currently active (turn off)" : Services.ContextProfiles.summary("focus"),
+            icon: "center_focus_strong",
+            keywords: "profile work study dnd",
+            run: () => Services.ContextProfiles.toggle("focus")
+        },
+        {
+            cmd: "gaming",
+            title: "Gaming profile",
+            description: Services.ContextProfiles.active === "gaming" ? "Currently active (turn off)" : Services.ContextProfiles.summary("gaming"),
+            icon: "sports_esports",
+            keywords: "profile performance game",
+            run: () => Services.ContextProfiles.toggle("gaming")
+        },
+        {
+            cmd: "battery",
+            title: "Battery profile",
+            description: Services.ContextProfiles.active === "battery" ? "Currently active (turn off)" : Services.ContextProfiles.summary("battery"),
+            icon: "battery_saver",
+            keywords: "profile power saver eco",
+            run: () => Services.ContextProfiles.toggle("battery")
+        },
+        {
+            cmd: "record",
+            title: "Toggle screen recording",
+            description: Services.ScreenRecorder.recording ? "Stop active recording" : "Start recording screen or window",
+            icon: "videocam",
+            keywords: "screen video capture",
+            run: () => Services.ScreenRecorder.toggle()
+        },
+        {
+            cmd: "clipboard",
+            title: "Clipboard history",
+            description: "Browse recently copied items",
+            icon: "content_paste",
+            keywords: "copy paste history",
+            run: monitor => Services.WindowControl.toggleClipboardHistory(monitor)
+        },
+        {
+            cmd: "mixer",
+            title: "Volume mixer",
+            description: "Open per-application audio controls",
+            icon: "volume_up",
+            keywords: "audio sound pipewire",
+            run: monitor => Services.Notifications.toggleCenter(monitor, "volume")
+        },
+        {
+            cmd: "shortcuts",
+            title: "Shortcut hub",
+            description: "Open quick shortcuts and profiles tab",
+            icon: "bolt",
+            keywords: "hub quick actions",
+            run: monitor => Services.Notifications.toggleCenter(monitor, "shortcuts")
+        },
+        {
+            cmd: "reload",
+            title: "Reload Hyprland",
+            description: "Run hyprctl reload config-only",
+            icon: "refresh",
+            keywords: "hyprland config refresh",
+            run: () => Quickshell.execDetached(["hyprctl", "reload", "config-only"])
+        },
+        {
+            cmd: "lock",
+            title: "Lock screen",
+            description: "Lock the current session via loginctl",
+            icon: "lock",
+            keywords: "hyprlock session",
+            run: () => Quickshell.execDetached(["loginctl", "lock-session"])
+        },
+        {
+            cmd: "logout",
+            title: "Power & session menu",
+            description: "Lock, logout, suspend, reboot or shutdown",
+            icon: "power_settings_new",
+            keywords: "shutdown reboot suspend poweroff wlogout",
+            run: () => Services.WindowControl.toggleLogout()
+        }
+    ]
+
+    readonly property var filteredPaletteCommands: {
+        if (!root.paletteMode)
+            return [];
+        const tokens = root.paletteQuery.split(/\s+/).filter(Boolean);
+        if (tokens.length === 0)
+            return root.paletteCommands;
+        const ranked = [];
+        for (const item of root.paletteCommands) {
+            const cmdNorm = root.normalizeSearchText(item.cmd);
+            const titleNorm = root.normalizeSearchText(item.title);
+            const descNorm = root.normalizeSearchText(item.description);
+            const kwNorm = root.normalizeSearchText(item.keywords);
+            let relevance = 0;
+            let matches = true;
+            for (const token of tokens) {
+                const best = Math.max(
+                    root.scoreField(cmdNorm, token, 600),
+                    root.scoreField(titleNorm, token, 450),
+                    root.scoreField(kwNorm, token, 250),
+                    root.scoreField(descNorm, token, 120)
+                );
+                if (best === 0) {
+                    matches = false;
+                    break;
+                }
+                relevance += best;
+            }
+            if (matches)
+                ranked.push({ item: item, relevance: relevance });
+        }
+        ranked.sort((a, b) => b.relevance - a.relevance);
+        return ranked.map(entry => entry.item);
+    }
+
+    readonly property var activeResults: root.paletteMode ? root.filteredPaletteCommands : root.filteredApplications
+
+    function runPaletteSelected() {
+        const item = filteredPaletteCommands[selectedIndex];
+        if (!item)
+            return;
+        const monitor = Hyprland.monitorFor(targetScreen);
+        closeLauncher();
+        if (typeof item.run === "function")
+            item.run(monitor);
+    }
 
     function runSpecial(inTerminal) {
         if (specialKind === "calc") {
@@ -122,7 +345,7 @@ PanelWindow {
     }
 
     readonly property var filteredApplications: {
-        if (root.commandMode)
+        if (root.commandMode || root.paletteMode)
             return [];
         // Depend on usage changes only while usage-based ordering is enabled.
         const prioritizeUsage = Config.Preferences.launcher.prioritizeUsage;
@@ -220,6 +443,10 @@ PanelWindow {
     }
 
     function launchSelected() {
+        if (paletteMode) {
+            runPaletteSelected();
+            return;
+        }
         // Enter pressed right after typing: apply the pending query first,
         // otherwise the results of the previous query would be launched.
         if (searchDebounce.running) {
@@ -305,14 +532,14 @@ PanelWindow {
                     spacing: 10
 
                     Text {
-                        text: Config.Icons.glyph("apps")
+                        text: Config.Icons.glyph(root.paletteMode ? "bolt" : "apps")
                         font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeXl
                         color: Config.Theme.colHighlight
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: "Applications"
+                        text: root.paletteMode ? "Quick Commands" : "Applications"
                         color: Config.Theme.colFg
                         font.family: Config.Theme.fontFamilyDisplay
                         font.pixelSize: Config.Theme.fontSizeLarge
@@ -370,7 +597,7 @@ PanelWindow {
                             onActiveFocusChanged: {
                                 root.keyboardNavigationActive = activeFocus;
                             }
-                            placeholderText: "Search applications..."
+                            placeholderText: "Search apps, :actions, >shell, or math…"
                             flat: true
                             horizontalTextPadding: 6
                             selectByMouse: true
@@ -383,13 +610,13 @@ PanelWindow {
                                     root.keyboardNavigationActive = true;
                                     if (root.specialSelected) {
                                         // From the special result into the applications.
-                                        if (root.filteredApplications.length > 0) {
+                                        if (root.activeResults.length > 0) {
                                             root.specialSelected = false;
                                             root.selectedIndex = 0;
                                         }
                                     } else {
                                         root.selectedIndex = Math.min(root.selectedIndex + 1,
-                                            Math.max(0, root.filteredApplications.length - 1));
+                                            Math.max(0, root.activeResults.length - 1));
                                     }
                                     event.accepted = true;
                                 } else if (event.key === Qt.Key_Up) {
@@ -490,9 +717,13 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: root.filteredApplications
+                    model: root.activeResults
                     currentIndex: root.selectedIndex
                     spacing: Config.Theme.spaceXs
+                    onCurrentIndexChanged: {
+                        if (root.keyboardNavigationActive && currentIndex >= 0)
+                            positionViewAtIndex(currentIndex, ListView.Contain);
+                    }
                     // One selection highlight that slides between rows (same
                     // motion as the ArchMenu tab indicator); the rows themselves
                     // stay transparent when selected
@@ -533,26 +764,49 @@ PanelWindow {
                             anchors.leftMargin: Config.Theme.spaceMd
                             anchors.rightMargin: 14
                             spacing: Config.Theme.spaceMd
+
                             IconImage {
+                                visible: !root.paletteMode
                                 implicitSize: 32
-                                source: modelData.icon ? "image://icon/" + modelData.icon : ""
+                                source: (!root.paletteMode && modelData.icon) ? "image://icon/" + modelData.icon : ""
                                 asynchronous: true
                             }
+
+                            Rectangle {
+                                visible: root.paletteMode
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
+                                radius: Config.Theme.radiusControl
+                                color: Config.Theme.colHighlightContainer
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.paletteMode ? Config.Icons.glyph(modelData.icon || "bolt") : ""
+                                    color: Config.Theme.colOnHighlightContainer
+                                    font.family: Config.Icons.familyFor(text)
+                                    font.pixelSize: Config.Theme.iconSizeMd
+                                }
+                            }
+
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
                                     Layout.fillWidth: true
-                                    text: modelData.name
+                                    text: root.paletteMode
+                                        ? (":" + modelData.cmd + "  ·  " + modelData.title)
+                                        : modelData.name
                                     color: Config.Theme.onSelection(Config.Theme.colFg, rowSelected)
                                     font.family: Config.Theme.fontFamily
-                                    font.weight: Config.Theme.fontWeight
+                                    font.weight: root.paletteMode ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
                                     font.pixelSize: Config.Theme.fontSize
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: modelData.genericName || modelData.comment || "Application"
+                                    text: root.paletteMode
+                                        ? (modelData.description || "")
+                                        : (modelData.genericName || modelData.comment || "Application")
                                     color: Config.Theme.onSelection(Config.Theme.colTextSec, rowSelected)
                                     font.family: Config.Theme.fontFamily
                                     font.weight: Config.Theme.fontWeight
@@ -587,7 +841,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         visible: appList.count === 0 && root.specialKind === ""
-                        text: "No applications found"
+                        text: root.paletteMode ? "No matching commands" : "No applications found"
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
                         font.weight: Config.Theme.fontWeight
@@ -597,7 +851,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "= math     > command     ↑ ↓ navigate     ↵ open     ESC close"
+                    text: ": actions     > shell     = math     ↑ ↓ navigate     ↵ run     ESC close"
                     color: Config.Theme.colMuted
                     font.family: Config.Theme.fontFamily
                     font.weight: Config.Theme.fontWeight

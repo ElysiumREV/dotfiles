@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "../." as Config
 import "../services" as Services
 import "../widgets" as Widgets
@@ -15,10 +16,18 @@ PanelWindow {
     property bool keepVisible: false
     property string searchText: ""
     property int selectedIndex: 0
+    property double nowMs: Date.now()
     readonly property var filteredEntries: {
         const query = searchText.trim().toLocaleLowerCase();
-        return Services.ClipboardHistory.entries.filter(entry =>
-            !query || entry.text.toLocaleLowerCase().includes(query));
+        return Services.ClipboardHistory.entries.filter(entry => {
+            if (!query)
+                return true;
+            if (entry.kind === "image") {
+                const haystack = ("image " + Services.ClipboardHistory.imageLabel(entry)).toLocaleLowerCase();
+                return haystack.includes(query);
+            }
+            return entry.text.toLocaleLowerCase().includes(query);
+        });
     }
     readonly property bool requestedVisible: Services.WindowControl.clipboardVisible
         && Hyprland.monitorFor(targetScreen) === Services.WindowControl.clipboardMonitor
@@ -47,8 +56,8 @@ PanelWindow {
         Services.WindowControl.closeOverlays();
     }
 
-    function copyEntry(text): void {
-        Quickshell.clipboardText = text;
+    function copyEntry(entry): void {
+        Services.ClipboardHistory.copyEntry(entry);
         closeMenu();
     }
 
@@ -59,6 +68,26 @@ PanelWindow {
             return;
         Services.ClipboardHistory.remove(entry.id);
         selectedIndex = Math.max(0, Math.min(selectedIndex, filteredEntries.length - 1));
+    }
+
+    function togglePinSelected(): void {
+        const entry = filteredEntries[selectedIndex];
+        if (!entry)
+            return;
+        const targetId = entry.id;
+        Services.ClipboardHistory.togglePin(targetId);
+        const nextIndex = filteredEntries.findIndex(item => item.id === targetId);
+        selectedIndex = nextIndex >= 0
+            ? nextIndex
+            : Math.max(0, Math.min(selectedIndex, filteredEntries.length - 1));
+        historyList.positionViewAtIndex(selectedIndex, ListView.Contain);
+    }
+
+    function lineCountOf(text): int {
+        const trimmed = String(text || "").replace(/\r\n/g, "\n").replace(/\n+$/, "");
+        if (!trimmed)
+            return 0;
+        return trimmed.split("\n").length;
     }
 
     function moveSelection(offset): void {
@@ -73,6 +102,7 @@ PanelWindow {
     function syncRequestedVisibility() {
         if (requestedVisible) {
             searchText = "";
+            nowMs = Date.now();
             Qt.callLater(() => {
                 if (root.requestedVisible)
                     searchField.forceActiveFocus();
@@ -80,6 +110,13 @@ PanelWindow {
         } else {
             searchText = "";
         }
+    }
+
+    Timer {
+        interval: 15000
+        repeat: true
+        running: root.requestedVisible
+        onTriggered: root.nowMs = Date.now()
     }
 
     Component.onCompleted: syncRequestedVisibility()
@@ -149,18 +186,36 @@ PanelWindow {
                         font.family: Config.Icons.familyFor(text)
                         font.pixelSize: Config.Theme.iconSizeXl
                     }
-                    Text {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: "Clipboard history"
-                        color: Config.Theme.colFg
-                        font.family: Config.Theme.fontFamilyDisplay
-                        font.pixelSize: Config.Theme.fontSizeLarge
-                        font.variableAxes: Config.Theme.fontAxesDisplay
-                        font.weight: Config.Theme.fontWeightStrong
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Clipboard history"
+                            color: Config.Theme.colFg
+                            font.family: Config.Theme.fontFamilyDisplay
+                            font.pixelSize: Config.Theme.fontSizeLarge
+                            font.variableAxes: Config.Theme.fontAxesDisplay
+                            font.weight: Config.Theme.fontWeightStrong
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: Services.ClipboardHistory.entries.length > 0
+                            text: {
+                                const total = Services.ClipboardHistory.entries.length;
+                                const pinned = Services.ClipboardHistory.pinnedCount;
+                                return total + (total === 1 ? " item" : " items")
+                                    + (pinned > 0 ? " · " + pinned + " pinned" : "");
+                            }
+                            color: Config.Theme.colTextSec
+                            font.family: Config.Theme.fontFamily
+                            font.weight: Config.Theme.fontWeight
+                            font.pixelSize: Config.Theme.fontSizeCaption
+                        }
                     }
                     Widgets.LabelButton {
                         id: clearButton
-                        text: "Clear"
+                        text: Services.ClipboardHistory.pinnedCount > 0 ? "Clear unpinned" : "Clear"
                         labelFontSize: Config.Theme.fontSizeSmall
                         idleTextColor: Config.Theme.colTextSec
                         hoverTextColor: Config.Theme.colOnHighlightContainer
@@ -169,9 +224,10 @@ PanelWindow {
                         outlineOnFocus: true
                         activeFocusOnTab: true
                         Keys.onEscapePressed: root.closeMenu()
-                        enabled: Services.ClipboardHistory.entries.length > 0
+                        enabled: Services.ClipboardHistory.unpinnedCount > 0
                         onClicked: {
                             Services.ClipboardHistory.clear();
+                            root.selectedIndex = Math.max(0, Math.min(root.selectedIndex, root.filteredEntries.length - 1));
                             searchField.forceActiveFocus();
                         }
                     }
@@ -211,7 +267,10 @@ PanelWindow {
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             const entry = root.filteredEntries[root.selectedIndex];
                             if (entry)
-                                root.copyEntry(entry.text);
+                                root.copyEntry(entry);
+                            event.accepted = true;
+                        } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) {
+                            root.togglePinSelected();
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier)) {
                             // Plain Delete keeps editing the search text.
@@ -246,12 +305,15 @@ PanelWindow {
                         id: itemDelegate
                         required property var modelData
                         required property int index
+                        readonly property bool isImage: modelData.kind === "image"
+                        readonly property bool pinned: modelData.pinned === true
+                        readonly property int lineCount: isImage ? 0 : root.lineCountOf(modelData.text)
                         width: historyList.width
-                        height: Math.max(58, preview.implicitHeight + 22)
+                        height: isImage ? 92 : Math.max(66, contentRow.implicitHeight + 22)
                         padding: 11
                         highlighted: root.selectedIndex === index
                         activeFocusOnTab: true
-                        onClicked: root.copyEntry(modelData.text)
+                        onClicked: root.copyEntry(modelData)
                         Keys.onPressed: event => {
                             if (event.key === Qt.Key_Escape) {
                                 root.closeMenu();
@@ -261,6 +323,11 @@ PanelWindow {
                                 const nextItem = historyList.itemAtIndex(root.selectedIndex);
                                 if (nextItem)
                                     nextItem.forceActiveFocus();
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_P) {
+                                root.selectedIndex = index;
+                                root.togglePinSelected();
+                                Qt.callLater(() => historyList.itemAtIndex(root.selectedIndex)?.forceActiveFocus());
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Delete) {
                                 root.selectedIndex = index;
@@ -276,40 +343,119 @@ PanelWindow {
                                 : itemDelegate.hovered || itemDelegate.activeFocus
                                 ? Config.Theme.alpha(Config.Theme.colHighlight, 0.13)
                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.08)
-                            border.width: itemDelegate.activeFocus ? 1 : 0
-                            border.color: Config.Theme.colHighlight
+                            border.width: itemDelegate.activeFocus ? 1
+                                : (itemDelegate.pinned ? 1 : 0)
+                            border.color: itemDelegate.activeFocus
+                                ? Config.Theme.colHighlight
+                                : Config.Theme.alpha(Config.Theme.colHighlight, 0.4)
                         }
 
-                        Text {
-                            id: preview
-                            anchors.fill: parent
-                            anchors.rightMargin: Config.Theme.controlMinSize + Config.Theme.spaceXs
-                            text: modelData.text.replace(/[\r\n\t]+/g, " ")
-                            color: Config.Theme.onSelection(Config.Theme.colFg, itemDelegate.highlighted)
-                            font.family: Config.Theme.fontFamily
-                            font.weight: Config.Theme.fontWeight
-                            font.pixelSize: Config.Theme.fontSizeSmall
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 3
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
+                        RowLayout {
+                            id: contentRow
+                            anchors {
+                                left: parent.left
+                                right: actionButtons.left
+                                verticalCenter: parent.verticalCenter
+                                leftMargin: 12
+                                rightMargin: Config.Theme.spaceXs
+                            }
+                            spacing: Config.Theme.spaceSm
+
+                            ClippingRectangle {
+                                visible: itemDelegate.isImage
+                                Layout.preferredWidth: 112
+                                Layout.preferredHeight: 70
+                                radius: Config.Theme.radiusSmall
+                                color: Config.Theme.colOsdBg
+
+                                Image {
+                                    anchors.fill: parent
+                                    source: itemDelegate.isImage && itemDelegate.modelData.path
+                                        ? "file://" + itemDelegate.modelData.path : ""
+                                    sourceSize.width: 224
+                                    sourceSize.height: 140
+                                    asynchronous: true
+                                    cache: false
+                                    fillMode: Image.PreserveAspectCrop
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                Text {
+                                    id: preview
+                                    Layout.fillWidth: true
+                                    text: itemDelegate.isImage
+                                        ? ("Image · " + Services.ClipboardHistory.imageLabel(itemDelegate.modelData))
+                                        : itemDelegate.modelData.text.replace(/[\r\n\t]+/g, " ")
+                                    color: Config.Theme.onSelection(Config.Theme.colFg, itemDelegate.highlighted)
+                                    font.family: Config.Theme.fontFamily
+                                    font.weight: itemDelegate.isImage ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
+                                    font.pixelSize: Config.Theme.fontSizeSmall
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: itemDelegate.isImage ? 2 : 3
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (itemDelegate.pinned ? "Pinned · " : "")
+                                        + Services.ClipboardHistory.formatRelativeTime(itemDelegate.modelData.timestamp, root.nowMs)
+                                        + (itemDelegate.lineCount > 1 ? " · " + itemDelegate.lineCount + " lines" : "")
+                                    color: Config.Theme.onSelection(
+                                        itemDelegate.pinned ? Config.Theme.colHighlight : Config.Theme.colMuted,
+                                        itemDelegate.highlighted
+                                    )
+                                    font.family: Config.Theme.fontFamily
+                                    font.weight: itemDelegate.pinned ? Config.Theme.fontWeightStrong : Config.Theme.fontWeight
+                                    font.pixelSize: Config.Theme.fontSizeCaption
+                                    elide: Text.ElideRight
+                                }
+                            }
                         }
 
-                        Widgets.IconButton {
+                        Row {
+                            id: actionButtons
                             anchors.right: parent.right
+                            anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: itemDelegate.hovered || itemDelegate.highlighted || itemDelegate.activeFocus
-                                || hovered || activeFocus
-                            iconName: "close"
-                            idleIconColor: Config.Theme.onSelection(Config.Theme.colTextSec, itemDelegate.highlighted)
-                            iconSize: Config.Theme.iconSizeXs
-                            implicitWidth: Config.Theme.controlMinSize
-                            implicitHeight: Config.Theme.controlMinSize
-                            focusPolicy: Qt.NoFocus
-                            Accessible.name: "Remove from clipboard history"
-                            onClicked: {
-                                root.selectedIndex = itemDelegate.index;
-                                root.removeSelected();
+                            spacing: 2
+
+                            Widgets.IconButton {
+                                visible: itemDelegate.pinned || itemDelegate.hovered
+                                    || itemDelegate.highlighted || itemDelegate.activeFocus
+                                    || hovered || activeFocus
+                                iconName: "push_pin"
+                                selected: itemDelegate.pinned
+                                selectedIconColor: Config.Theme.onSelection(Config.Theme.colHighlight, itemDelegate.highlighted)
+                                idleIconColor: Config.Theme.onSelection(Config.Theme.colTextSec, itemDelegate.highlighted)
+                                iconSize: Config.Theme.iconSizeXs
+                                implicitWidth: Config.Theme.controlMinSize
+                                implicitHeight: Config.Theme.controlMinSize
+                                focusPolicy: Qt.NoFocus
+                                Accessible.name: itemDelegate.pinned ? "Unpin clipboard entry" : "Pin clipboard entry"
+                                onClicked: {
+                                    root.selectedIndex = itemDelegate.index;
+                                    root.togglePinSelected();
+                                }
+                            }
+
+                            Widgets.IconButton {
+                                visible: itemDelegate.hovered || itemDelegate.highlighted || itemDelegate.activeFocus
+                                    || hovered || activeFocus
+                                iconName: "close"
+                                idleIconColor: Config.Theme.onSelection(Config.Theme.colTextSec, itemDelegate.highlighted)
+                                iconSize: Config.Theme.iconSizeXs
+                                implicitWidth: Config.Theme.controlMinSize
+                                implicitHeight: Config.Theme.controlMinSize
+                                focusPolicy: Qt.NoFocus
+                                Accessible.name: "Remove from clipboard history"
+                                onClicked: {
+                                    root.selectedIndex = itemDelegate.index;
+                                    root.removeSelected();
+                                }
                             }
                         }
                     }
@@ -317,7 +463,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "↑ ↓ select · Enter copy · Shift+Del remove · Esc close · up to 50 items"
+                    text: "↑ ↓ select · ↵ copy · Ctrl+P pin · Shift+Del remove · Esc close"
                     color: Config.Theme.colTextSec
                     font.family: Config.Theme.fontFamily
                     font.weight: Config.Theme.fontWeight

@@ -23,3 +23,4 @@ singleton DisplayFilter 1.0 DisplayFilter.qml
 singleton Caffeine 1.0 Caffeine.qml
 singleton AutoPowerProfile 1.0 AutoPowerProfile.qml
 singleton StyleControl 1.0 StyleControl.qml
+singleton CalendarTasks 1.0 CalendarTasks.qml

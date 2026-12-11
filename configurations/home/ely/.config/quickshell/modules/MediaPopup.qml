@@ -79,6 +79,12 @@ PanelWindow {
                 root.media.cycleLoop();
             } else if (event.key === Qt.Key_L && root.media.likeSupported) {
                 root.media.toggleLike();
+            } else if ((event.key === Qt.Key_Tab || event.key === Qt.Key_BracketRight)
+                       && root.media.playerCount > 1) {
+                root.media.cyclePlayer(1);
+            } else if ((event.key === Qt.Key_Backtab || event.key === Qt.Key_BracketLeft)
+                       && root.media.playerCount > 1) {
+                root.media.cyclePlayer(-1);
             } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
                 const forward = event.key === Qt.Key_Right;
                 if (root.media.canSeek && root.media.hasProgress)
@@ -126,6 +132,36 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: root.compactLayout ? 10 : 14
             spacing: root.compactLayout ? 6 : 8
+
+            // Multi-player switcher (only shown when 2+ players are running).
+            Flow {
+                Layout.fillWidth: true
+                visible: root.media.playerCount > 1
+                spacing: Config.Theme.spaceXs
+
+                Repeater {
+                    model: root.media.allowedPlayers
+                    delegate: Widgets.LabelButton {
+                        required property var modelData
+                        readonly property bool selected: modelData === root.media.activePlayer
+                        text: root.media.playerDisplayName(modelData) + (modelData?.isPlaying ? " •" : "")
+                        labelFontSize: Config.Theme.fontSizeCaption
+                        contentHorizontalPadding: 9
+                        contentVerticalPadding: 4
+                        outlineOnFocus: true
+                        idleBackgroundColor: selected
+                            ? Config.Theme.colHighlightContainer
+                            : Config.Theme.alpha(Config.Theme.colTextSec, 0.10)
+                        hoverBackgroundColor: Config.Theme.colHighlightContainer
+                        idleTextColor: selected
+                            ? Config.Theme.colOnHighlightContainer
+                            : Config.Theme.colTextSec
+                        hoverTextColor: Config.Theme.colOnHighlightContainer
+                        Accessible.name: "Switch player to " + root.media.playerDisplayName(modelData)
+                        onClicked: root.media.selectPlayerByDbus(modelData.dbusName)
+                    }
+                }
+            }
 
             RowLayout {
                 Layout.fillWidth: true

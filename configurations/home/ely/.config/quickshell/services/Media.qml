@@ -9,7 +9,9 @@ Singleton {
     id: root
 
     readonly property var allowedPlayers: Mpris.players.values.filter(player => isAllowedPlayer(player))
+    property string preferredDbusName: ""
     readonly property var activePlayer: selectPlayer()
+    readonly property int playerCount: allowedPlayers.length
 
     readonly property bool connected: activePlayer !== null
     readonly property bool playing: activePlayer?.isPlaying ?? false
@@ -54,12 +56,14 @@ Singleton {
 
     readonly property string displayTitle: title || "Unknown Title"
     readonly property string displayArtist: artist || "Unknown Artist"
-    readonly property string displayName: {
-        if (!connected) return "MPRIS"
-        if (isSpotify(activePlayer)) return "Spotify"
-        if (isSpotifast(activePlayer)) return "Spotifast"
-        if (isYoutubeMusic(activePlayer)) return "YouTube Music"
-        return identity || "MPRIS"
+    readonly property string displayName: connected ? playerDisplayName(activePlayer) : "MPRIS"
+
+    function playerDisplayName(player) {
+        if (!player) return "MPRIS"
+        if (isSpotify(player)) return "Spotify"
+        if (isSpotifast(player)) return "Spotifast"
+        if (isYoutubeMusic(player)) return "YouTube Music"
+        return player.identity || "MPRIS"
     }
 
     function normalized(value) {
@@ -121,6 +125,11 @@ Singleton {
 
         if (!players.length) return null
 
+        if (preferredDbusName !== "") {
+            const preferred = players.find(player => player.dbusName === preferredDbusName)
+            if (preferred) return preferred
+        }
+
         const playingPlayer = players.find(player => player.isPlaying)
         if (playingPlayer) return playingPlayer
 
@@ -128,6 +137,19 @@ Singleton {
         if (spotify) return spotify
 
         return players[0]
+    }
+
+    function selectPlayerByDbus(dbusName) {
+        preferredDbusName = String(dbusName || "")
+    }
+
+    function cyclePlayer(delta) {
+        const players = allowedPlayers
+        if (players.length < 2)
+            return
+        const idx = players.indexOf(activePlayer)
+        const nextIdx = (Math.max(0, idx) + (delta || 1) + players.length) % players.length
+        preferredDbusName = players[nextIdx].dbusName || ""
     }
 
     function togglePlayPause() {

@@ -27,9 +27,11 @@ PanelWindow {
     readonly property bool requestedVisible: Services.WindowControl.browserChooserVisible
         && Hyprland.monitorFor(targetScreen) === Services.WindowControl.browserChooserMonitor
 
-    // Non-Firefox browsers, shown only when their desktop entry exists.
+    // Non-Firefox browsers, shown only when one of their desktop entries exists.
     readonly property var extraBrowsers: [
-        { desktopId: "google-chrome", label: "Google Chrome", detail: "Work / study",
+        { desktopIds: ["helium-browser", "helium"], label: "Helium", detail: "Work / study",
+          command: ["helium-browser"], newWindowFlag: "--new-window" },
+        { desktopIds: ["google-chrome"], label: "Google Chrome", detail: "Work / study",
           command: ["google-chrome-stable"], newWindowFlag: "--new-window" }
     ]
 
@@ -68,7 +70,13 @@ PanelWindow {
             }
         }
         for (const browser of root.extraBrowsers) {
-            const entry = DesktopEntries.byId(browser.desktopId);
+            const ids = browser.desktopIds || [browser.desktopId];
+            let entry = null;
+            for (const id of ids) {
+                entry = DesktopEntries.byId(id);
+                if (entry)
+                    break;
+            }
             if (entry)
                 list.push(Object.assign({ icon: entry.icon }, browser));
         }

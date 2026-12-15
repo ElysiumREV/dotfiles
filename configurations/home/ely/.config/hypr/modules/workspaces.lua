@@ -174,12 +174,12 @@ hl.window_rule({
 	move = { "(monitor_w-window_w-40)", "(monitor_h*0.04)" },
 })
 
--- Google Meet PiP uses "Meet - <code>" without the browser's " - Google Chrome"
--- / " — Mozilla Firefox" suffix, so matching no spaces after "Meet - " avoids
--- catching full tabbed browser windows on a Meet call.
+-- Google Meet PiP uses "Meet - <code>" without the browser's " - Helium" /
+-- " - Google Chrome" / " — Mozilla Firefox" suffix, so matching no spaces
+-- after "Meet - " avoids catching full tabbed browser windows on a Meet call.
 hl.window_rule({
 	match = {
-		class = "^(google-chrome|chromium|firefox|brave-browser)$",
+		class = "^(helium|helium-browser|google-chrome|chromium|firefox|brave-browser)$",
 		title = "^Meet - [^ ]+$",
 	},
 	float = true,

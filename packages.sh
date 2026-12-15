@@ -231,7 +231,7 @@ INTEL_PKGS=(
 # AUR
 AUR_PKGS=(
   aur-scanner
-  google-chrome # work/study browser; policies in system/common/etc/chrome-policies
+  helium-browser-bin # work/study browser (Chrome policies kept in system/common/etc/chrome-policies)
   breeze-plus
   darkly-bin
   kde-material-you-colors

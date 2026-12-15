@@ -12,11 +12,8 @@ if command -v pacman >/dev/null; then
   sudo install -Dm644 etc/pacman.d/hooks/proton-vpn-on-demand.hook /etc/pacman.d/hooks/proton-vpn-on-demand.hook
 fi
 
-echo "==> Políticas do Chrome/Chromium (privacidade e Memory Saver)"
-# Mesmo arquivo para os dois; cada um lê o seu diretório.
-for dir in /etc/opt/chrome/policies/managed /etc/chromium/policies/managed; do
-  sudo install -Dm644 etc/chrome-policies/work-browser.json "$dir/work-browser.json"
-done
+echo "==> Políticas do Chrome (privacidade e Memory Saver; Helium usa as próprias)"
+sudo install -Dm644 etc/chrome-policies/work-browser.json /etc/opt/chrome/policies/managed/work-browser.json
 
 echo "==> Serviços só sob demanda"
 # CUPS e Avahi: ficam só os sockets (sobem quando algo usa a porta)

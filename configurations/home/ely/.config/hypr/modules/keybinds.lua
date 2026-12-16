@@ -47,7 +47,7 @@ hl.bind(
 )
 hl.bind(
 	mainMod .. " + T",
-	hl.dsp.exec_cmd(terminal .. " -e btop"),
+	hl.dsp.exec_cmd(terminal .. " --class btop-float -e btop"),
 	{ description = "System: Open resource monitor" }
 )
 hl.bind(

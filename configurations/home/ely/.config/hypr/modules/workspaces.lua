@@ -20,6 +20,7 @@ hl.window_rule({
 	name = "float-share-picker",
 	match = { class = "hyprland-share-picker" },
 	float = true,
+	center = true,
 })
 
 -- Disable blur for xwayland context menus
@@ -52,7 +53,7 @@ hl.workspace_rule({ workspace = "4", layout = "lua:socials" })
 hl.window_rule({
 	name = "music",
 	-- Spotify's class is "Spotify" or "spotify" depending on X11/Wayland
-	match = { class = "^(com.github.th_ch.youtube_music|[Ss]potify|spotifast)$" },
+	match = { class = "^(com[.]github[.]th_ch[.]youtube_music|pear-desktop|[Ss]potify|spotifast|rocks[.]spotifast[.]spotifast)$" },
 	workspace = "special:scratch silent",
 })
 
@@ -80,12 +81,21 @@ hl.window_rule({
 	},
 	float = true,
 })
-
--- EpicGamesLauncher
 hl.window_rule({
-	name = "Epic",
+	name = "steam-dialogs",
 	match = {
-		class = "EpicGamesLauncher",
+		class = "^steam$",
+		title = "^(Steam Settings|Special Offers|Sign in to Steam)$",
+	},
+	float = true,
+	center = true,
+})
+
+-- Other game launchers (Epic, Heroic, Lutris, PrismLauncher) → workspace 9
+hl.window_rule({
+	name = "game-launchers",
+	match = {
+		class = "^(EpicGamesLauncher|heroic|net[.]lutris[.]Lutris|lutris|org[.]prismlauncher[.]PrismLauncher)$",
 	},
 	workspace = 9,
 })
@@ -118,17 +128,35 @@ hl.window_rule({
 -- Workspace 10: sem gaps
 hl.workspace_rule({ workspace = "10", gaps_in = 0, gaps_out = 0 })
 
--- Unity / Unreal → workspace 6, sem efeitos
+-- Dev tools / infra → workspace 5
 hl.window_rule({
-	name = "fix-unity",
-	match = { class = "^(Unity|unityhub|unreal)$" },
-	workspace = 6,
+	name = "dev-tools",
+	match = { class = "^(bruno|Docker Desktop|DBeaver)$" },
+	workspace = 5,
+})
+
+-- Unity / Unreal → workspace 5 (silent so slow startups and child windows do not
+-- steal focus while working elsewhere), with compositor effects disabled.
+hl.window_rule({
+	name = "fix-engines",
+	match = { class = "^(Unity|unityhub|UnrealEditor|UnrealEngine|unreal)$" },
+	workspace = "5 silent",
 	rounding = 0,
 	opacity = "1.0 override",
 	no_blur = true,
 	no_anim = true,
 	no_shadow = true,
 	decorate = false,
+})
+-- Keep floating Unreal/Unity popups, menus and tooltips from stealing focus on XWayland
+hl.window_rule({
+	name = "fix-engines-popups",
+	match = {
+		class = "^(Unity|UnrealEditor|UnrealEngine|unreal)$",
+		float = true,
+	},
+	no_follow_mouse = true,
+	no_initial_focus = true,
 })
 
 -- Fix IntelliJ IDEA floating popups stealing focus
@@ -151,6 +179,7 @@ hl.window_rule({
 	no_screen_share = true,
 	center = true,
 	float = true,
+	size = { "(monitor_w*0.55)", "(monitor_h*0.65)" },
 })
 
 hl.window_rule({
@@ -158,20 +187,43 @@ hl.window_rule({
 	match = {
 		class = "^com[.]moonlight_stream[.]Moonlight$",
 	},
+	workspace = 10,
 	fullscreen = true,
 	idle_inhibit = "fullscreen",
 })
 
--- Picture-in-Picture (top right)
+-- Dolphin: float centered over any workspace so quick file lookups do not break tiling
 hl.window_rule({
-	match = { title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$" },
+	name = "dolphin-float",
+	match = {
+		class = "^org[.]kde[.]dolphin$",
+	},
+	float = true,
+	center = true,
+	size = { "(monitor_w*0.68)", "(monitor_h*0.70)" },
+})
+
+-- btop (SUPER+T): float centered over any workspace without disturbing tiling
+hl.window_rule({
+	name = "btop-float",
+	match = {
+		class = "^btop-float$",
+	},
+	float = true,
+	center = true,
+	size = { "(monitor_w*0.72)", "(monitor_h*0.72)" },
+})
+
+-- Picture-in-Picture (top right, below the top bar)
+hl.window_rule({
+	match = { title = "^(([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)|([Ii]magem em imagem))(.*)$" },
 	float = true,
 	pin = true,
 	keep_aspect_ratio = true,
 	size = { 600, 338 },
 	border_size = 0,
 	opacity = "1 override 1 override",
-	move = { "(monitor_w-window_w-40)", "(monitor_h*0.04)" },
+	move = { "(monitor_w-window_w-40)", "(monitor_h*0.06)" },
 })
 
 -- Google Meet PiP uses "Meet - <code>" without the browser's " - Helium" /
@@ -217,12 +269,6 @@ hl.window_rule({ match = { class = "xdg-desktop-portal-gtk" }, float = true, cen
 hl.window_rule({ match = { class = "^(ark|org[.]kde[.]ark)$" }, float = true, center = true })
 hl.window_rule({ match = { class = "^kitty$", title = "^Google Drive$" }, float = true, center = true })
 hl.window_rule({
-	match = { title = "^(Choose wallpaper)(.*)$" },
-	float = true,
-	center = true,
-	size = { "(monitor_w*0.60)", "(monitor_h*0.65)" },
-})
-hl.window_rule({
 	match = { class = "^(pavucontrol|org.pulseaudio.pavucontrol|nm-connection-editor)$" },
 	float = true,
 	center = true,
@@ -233,7 +279,6 @@ hl.window_rule({
 hl.window_rule({ match = { class = ".*plasmawindowed.*" }, float = true })
 hl.window_rule({ match = { class = "kcm_.*" }, float = true })
 hl.window_rule({ match = { class = ".*bluedevilwizard" }, float = true })
-hl.window_rule({ match = { title = "^(.*)Welcome$" }, float = true })
 hl.window_rule({ match = { title = ".*Shell conflicts.*" }, float = true })
 hl.window_rule({
 	match = { class = "org.freedesktop.impl.portal.desktop.kde" },
@@ -257,7 +302,7 @@ hl.window_rule({
 
 -- --- Tearing ---
 hl.window_rule({ match = { title = ".*\\.exe" }, immediate = true })
-hl.window_rule({ match = { title = ".*minecraft.*" }, immediate = true })
+hl.window_rule({ match = { title = ".*[Mm]inecraft.*" }, immediate = true })
 hl.window_rule({ match = { class = "^(steam_app).*" }, immediate = true })
 
 -- No shadow for tiled windows

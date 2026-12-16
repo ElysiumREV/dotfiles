@@ -41,6 +41,7 @@ ShellRoot {
         function toggleWallpaper(): void { Services.WindowControl.toggleWallpaper(); }
         function toggleWallhaven(): void { Services.WindowControl.toggleWallhaven(); }
         function toggleSettings(): void { Services.WindowControl.toggleSettings(); }
+        function toggleLeftSidebar(): void { Services.WindowControl.toggleLeftSidebar(Hyprland.focusedMonitor); }
         function toggleClipboardHistory(): void {
             Services.WindowControl.toggleClipboardHistory(Hyprland.focusedMonitor);
         }

@@ -22,6 +22,9 @@ Singleton {
     property var googleDriveMonitor: null
     property bool settingsVisible: false
     property var settingsMonitor: null
+    property string settingsRequestedSection: ""
+    property bool leftSidebarVisible: false
+    property var leftSidebarMonitor: null
 
     function closeOverlays(): void {
         launcherVisible = false;
@@ -40,6 +43,8 @@ Singleton {
         googleDriveMonitor = null;
         settingsVisible = false;
         settingsMonitor = null;
+        leftSidebarVisible = false;
+        leftSidebarMonitor = null;
     }
 
     function openLauncher(monitor): void {
@@ -130,8 +135,9 @@ Singleton {
         clipboardVisible = true;
     }
 
-    function openSettings(monitor): void {
+    function openSettings(monitor, section): void {
         closeOverlays();
+        settingsRequestedSection = section ? String(section) : "";
         settingsMonitor = monitor;
         settingsVisible = true;
     }
@@ -140,7 +146,22 @@ Singleton {
         if (settingsVisible) {
             closeOverlays();
         } else {
-            openSettings(Hyprland.focusedMonitor);
+            openSettings(Hyprland.focusedMonitor, "");
+        }
+    }
+
+    function openLeftSidebar(monitor): void {
+        closeOverlays();
+        leftSidebarMonitor = monitor || Hyprland.focusedMonitor;
+        leftSidebarVisible = true;
+    }
+
+    function toggleLeftSidebar(monitor): void {
+        const target = monitor || Hyprland.focusedMonitor;
+        if (leftSidebarVisible && leftSidebarMonitor === target) {
+            closeOverlays();
+        } else {
+            openLeftSidebar(target);
         }
     }
 }

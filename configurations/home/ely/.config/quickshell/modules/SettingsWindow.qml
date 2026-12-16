@@ -41,6 +41,12 @@ PanelWindow {
             label: "Network",
             icon: "dns",
             subtitle: "Default DNS servers and per-network overrides."
+        },
+        {
+            id: "ai",
+            label: "AI",
+            icon: "auto_awesome",
+            subtitle: "Local Ollama, installed CLIs, and API backends for the left sidebar."
         }
     ]
 
@@ -78,12 +84,16 @@ PanelWindow {
         const clamped = Math.max(0, Math.min(index, sections.length - 1));
         activeSection = clamped;
         contentFlickable.contentY = 0;
+        if (sections[clamped] && sections[clamped].id === "ai" && !Services.AiChat.detectedOnce)
+            Services.AiChat.refreshDetection();
     }
 
     function focusActiveNav() {
         const item = navRepeater.itemAt(activeSection);
         if (item)
             item.forceActiveFocus();
+        else
+            root.contentItem.forceActiveFocus();
     }
 
     function handleGlobalKey(event) {
@@ -93,7 +103,7 @@ PanelWindow {
             return true;
         }
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
-        if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
+        if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
             selectSection(event.key - Qt.Key_1);
             focusActiveNav();
             event.accepted = true;
@@ -126,6 +136,18 @@ PanelWindow {
         if (!requestedVisible || openPrepared)
             return;
         openPrepared = true;
+        const req = Services.WindowControl.settingsRequestedSection;
+        if (req) {
+            for (let i = 0; i < sections.length; i++) {
+                if (sections[i].id === req) {
+                    activeSection = i;
+                    break;
+                }
+            }
+            Services.WindowControl.settingsRequestedSection = "";
+        }
+        if (sections[activeSection] && sections[activeSection].id === "ai")
+            Services.AiChat.refreshDetection();
         contentFlickable.contentY = 0;
         Services.WallpaperManager.refreshSourceColors();
         Qt.callLater(() => {
@@ -143,6 +165,7 @@ PanelWindow {
     }
 
     contentItem {
+        focus: root.requestedVisible
         Keys.onPressed: event => root.handleGlobalKey(event)
     }
 
@@ -216,7 +239,10 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 enabled: root.requestedVisible
-                onClicked: mouse => mouse.accepted = true
+                onClicked: mouse => {
+                    root.contentItem.forceActiveFocus();
+                    mouse.accepted = true;
+                }
             }
 
             RowLayout {
@@ -370,7 +396,7 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: "Ctrl+1-4 sections · ESC close"
+                            text: "Ctrl+1-5 sections · ESC close"
                             color: Config.Theme.colMuted
                             font.family: Config.Theme.fontFamily
                             font.weight: Config.Theme.fontWeight
@@ -867,6 +893,15 @@ PanelWindow {
                                 SettingCard {
                                     Widgets.PreferenceSwitch {
                                         Layout.fillWidth: true
+                                        text: "AI sidebar button"
+                                        accessibleLabel: "Show the AI assistant sidebar button in the bar"
+                                        checked: Config.Preferences.bar.showAiButton
+                                        hint: "Shows a discrete sparkle button on the left of the bar to toggle the AI sidebar (Super+Shift+A works either way)."
+                                        onToggled: Config.Preferences.bar.showAiButton = checked
+                                    }
+
+                                    Widgets.PreferenceSwitch {
+                                        Layout.fillWidth: true
                                         text: "Focused application"
                                         accessibleLabel: "Show the focused application in the bar"
                                         checked: Config.Preferences.bar.showFocusedApp
@@ -1021,6 +1056,418 @@ PanelWindow {
                                         font.family: Config.Theme.fontFamily
                                         font.weight: Config.Theme.fontWeight
                                         font.pixelSize: Config.Theme.fontSizeSmall
+                                    }
+                                }
+                            }
+
+                            // 4: AI
+                            ColumnLayout {
+                                id: aiSection
+                                visible: root.activeSection === 4
+                                Layout.fillWidth: true
+                                spacing: Config.Theme.spaceMd
+
+                                readonly property var allProviderEntries: {
+                                    const list = [{
+                                        id: "auto",
+                                        label: "Auto (Ollama → API → CLI)"
+                                    }];
+                                    for (let i = 0; i < Services.AiChat.providers.length; i++) {
+                                        const p = Services.AiChat.providers[i];
+                                        list.push({
+                                            id: p.id,
+                                            label: p.label + " — " + p.detail
+                                        });
+                                    }
+                                    return list;
+                                }
+
+                                readonly property var apiKeyProviders: [
+                                    { id: "gemini_api", label: "Gemini API (Google AI Studio)" },
+                                    { id: "openai", label: "OpenAI API" },
+                                    { id: "openrouter", label: "OpenRouter" },
+                                    { id: "anthropic", label: "Anthropic API" },
+                                    { id: "custom", label: "Custom OpenAI-compatible API" }
+                                ]
+
+                                property int selectedApiKeyIndex: 0
+                                readonly property string selectedApiKeyProvider: apiKeyProviders[selectedApiKeyIndex]?.id || "gemini_api"
+
+                                // Card 1: Active backend, model & system prompt
+                                SettingCard {
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Active backend"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSize
+                                            }
+                                            Text {
+                                                text: "Resolved: " + Services.AiChat.activeDisplayLabel
+                                                color: Services.AiChat.effectiveProvider
+                                                    ? Config.Theme.colHighlight : Config.Theme.colYellow
+                                                font.family: Config.Theme.fontFamily
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Widgets.LabelButton {
+                                            text: Services.AiChat.detecting ? "Scanning..." : "Refresh"
+                                            enabled: !Services.AiChat.detecting
+                                            contentHorizontalPadding: 12
+                                            contentVerticalPadding: 6
+                                            outlineOnFocus: true
+                                            idleBackgroundColor: Config.Theme.colPanel
+                                            hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                            idleTextColor: Config.Theme.colTextSec
+                                            hoverTextColor: Config.Theme.colOnHighlightContainer
+                                            onClicked: Services.AiChat.refreshDetection()
+                                        }
+                                    }
+
+                                    Widgets.ThemedComboBox {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        popupAbove: false
+                                        model: aiSection.allProviderEntries.map(e => e.label)
+                                        currentIndex: {
+                                            const cur = Services.AiChat.configuredProvider;
+                                            for (let i = 0; i < aiSection.allProviderEntries.length; i++) {
+                                                if (aiSection.allProviderEntries[i].id === cur)
+                                                    return i;
+                                            }
+                                            return 0;
+                                        }
+                                        onActivated: index => {
+                                            if (index >= 0 && index < aiSection.allProviderEntries.length)
+                                                Services.AiChat.selectProvider(aiSection.allProviderEntries[index].id);
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.topMargin: Config.Theme.spaceXs
+                                        text: "Model override (leave blank for backend default)"
+                                        color: Config.Theme.colTextSec
+                                        font.family: Config.Theme.fontFamily
+                                        font.pixelSize: Config.Theme.fontSizeCaption
+                                    }
+
+                                    Widgets.ThemedTextField {
+                                        id: modelField
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        placeholderText: Services.AiChat.activeModelName || "Default model"
+                                        text: Config.Preferences.ai.model
+                                        onEditingFinished: Services.AiChat.selectModel(text)
+                                    }
+
+                                    Flow {
+                                        visible: Services.AiChat.suggestedModelsFor(Services.AiChat.effectiveProvider).length > 0
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceXs
+
+                                        Repeater {
+                                            model: Services.AiChat.suggestedModelsFor(Services.AiChat.effectiveProvider)
+                                            delegate: Widgets.LabelButton {
+                                                required property string modelData
+                                                readonly property bool active: Services.AiChat.activeModelName === modelData
+                                                text: modelData
+                                                contentHorizontalPadding: 10
+                                                contentVerticalPadding: 5
+                                                outlineOnFocus: true
+                                                idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                onClicked: Services.AiChat.selectModel(modelData)
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.topMargin: Config.Theme.spaceXs
+                                        text: "System prompt (optional)"
+                                        color: Config.Theme.colTextSec
+                                        font.family: Config.Theme.fontFamily
+                                        font.pixelSize: Config.Theme.fontSizeCaption
+                                    }
+
+                                    Widgets.ThemedTextField {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        placeholderText: "e.g. Answer concisely in Portuguese."
+                                        text: Config.Preferences.ai.systemPrompt
+                                        onEditingFinished: Config.Preferences.ai.systemPrompt = text.trim()
+                                    }
+                                }
+
+                                // Card 2: Local Ollama & Installed CLIs
+                                SettingCard {
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "Local Ollama & Installed CLIs"
+                                            color: Config.Theme.colFg
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSize
+                                        }
+
+                                        Rectangle {
+                                            implicitHeight: 22
+                                            implicitWidth: ollamaBadge.implicitWidth + 14
+                                            radius: 11
+                                            color: Services.AiChat.ollamaRunning
+                                                ? Config.Theme.alpha(Config.Theme.colGreen, 0.18)
+                                                : Config.Theme.alpha(Config.Theme.colTextSec, 0.14)
+
+                                            Text {
+                                                id: ollamaBadge
+                                                anchors.centerIn: parent
+                                                text: Services.AiChat.ollamaRunning
+                                                    ? ("Ollama online (" + Services.AiChat.ollamaModels.length + ")")
+                                                    : "Ollama offline"
+                                                color: Services.AiChat.ollamaRunning
+                                                    ? Config.Theme.colGreen : Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        Widgets.ThemedTextField {
+                                            id: ollamaUrlField
+                                            Layout.fillWidth: true
+                                            implicitHeight: 34
+                                            placeholderText: "http://127.0.0.1:11434"
+                                            text: Config.Preferences.ai.ollamaUrl
+                                            onEditingFinished: {
+                                                Config.Preferences.ai.ollamaUrl = text.trim() || "http://127.0.0.1:11434";
+                                                Services.AiChat.refreshDetection();
+                                            }
+                                        }
+
+                                        Widgets.LabelButton {
+                                            text: "Use Ollama"
+                                            enabled: Services.AiChat.ollamaRunning && Services.AiChat.ollamaModels.length > 0
+                                            contentHorizontalPadding: 12
+                                            contentVerticalPadding: 6
+                                            idleBackgroundColor: Services.AiChat.configuredProvider === "ollama"
+                                                ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                            hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                            idleTextColor: Services.AiChat.configuredProvider === "ollama"
+                                                ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                            hoverTextColor: Config.Theme.colOnHighlightContainer
+                                            onClicked: Services.AiChat.selectProvider("ollama")
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.topMargin: Config.Theme.spaceXs
+                                        implicitHeight: 1
+                                        color: Config.Theme.alpha(Config.Theme.colBorderSubtle, 0.4)
+                                    }
+
+                                    Repeater {
+                                        model: Services.AiChat.detectedClis
+                                        delegate: RowLayout {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            spacing: Config.Theme.spaceSm
+
+                                            Text {
+                                                text: Config.Icons.glyph("terminal")
+                                                font.family: Config.Icons.familyFor(text)
+                                                font.pixelSize: Config.Theme.iconSizeSm
+                                                color: modelData.available ? Config.Theme.colHighlight : Config.Theme.colMuted
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 0
+                                                Text {
+                                                    text: modelData.name
+                                                    color: modelData.available ? Config.Theme.colFg : Config.Theme.colTextSec
+                                                    font.family: Config.Theme.fontFamily
+                                                    font.weight: Config.Theme.fontWeightStrong
+                                                    font.pixelSize: Config.Theme.fontSizeSmall
+                                                }
+                                                Text {
+                                                    text: modelData.available ? modelData.path : ("Command '" + modelData.binary + "' not found")
+                                                    color: Config.Theme.colTextSec
+                                                    font.family: Config.Theme.fontFamily
+                                                    font.pixelSize: Config.Theme.fontSizeCaption
+                                                    elide: Text.ElideMiddle
+                                                    Layout.fillWidth: true
+                                                }
+                                            }
+
+                                            Widgets.LabelButton {
+                                                text: Services.AiChat.configuredProvider === modelData.id ? "Active" : "Use"
+                                                enabled: Boolean(modelData.available)
+                                                contentHorizontalPadding: 10
+                                                contentVerticalPadding: 5
+                                                idleBackgroundColor: Services.AiChat.configuredProvider === modelData.id
+                                                    ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                idleTextColor: Services.AiChat.configuredProvider === modelData.id
+                                                    ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                onClicked: Services.AiChat.selectProvider(modelData.id)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Card 3: API Keys & Custom Endpoint
+                                SettingCard {
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        Text {
+                                            text: Config.Icons.glyph("key")
+                                            font.family: Config.Icons.familyFor(text)
+                                            font.pixelSize: Config.Theme.iconSizeSm
+                                            color: Config.Theme.colHighlight
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "API Keys"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSize
+                                            }
+                                            Text {
+                                                text: "Stored locally in ~/.local/share/quickshell/ai_secrets.json (chmod 600, never backed up to git)."
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        Widgets.ThemedComboBox {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 36
+                                            popupAbove: false
+                                            model: aiSection.apiKeyProviders.map(p => {
+                                                const has = Boolean(Services.AiChat.apiKeysConfigured[p.id]);
+                                                return p.label + (has ? " ✓" : "");
+                                            })
+                                            currentIndex: aiSection.selectedApiKeyIndex
+                                            onActivated: index => {
+                                                aiSection.selectedApiKeyIndex = index;
+                                                apiKeyInput.text = "";
+                                            }
+                                        }
+
+                                        Widgets.LabelButton {
+                                            text: Services.AiChat.configuredProvider === aiSection.selectedApiKeyProvider
+                                                ? "Active" : "Use"
+                                            enabled: Services.AiChat.isProviderAvailable(aiSection.selectedApiKeyProvider)
+                                            contentHorizontalPadding: 12
+                                            contentVerticalPadding: 6
+                                            idleBackgroundColor: Services.AiChat.configuredProvider === aiSection.selectedApiKeyProvider
+                                                ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                            hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                            idleTextColor: Services.AiChat.configuredProvider === aiSection.selectedApiKeyProvider
+                                                ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                            hoverTextColor: Config.Theme.colOnHighlightContainer
+                                            onClicked: Services.AiChat.selectProvider(aiSection.selectedApiKeyProvider)
+                                        }
+                                    }
+
+                                    Widgets.ThemedTextField {
+                                        visible: aiSection.selectedApiKeyProvider === "custom"
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        placeholderText: "Custom Base URL (e.g. https://api.groq.com/openai/v1)"
+                                        text: Config.Preferences.ai.customBaseUrl
+                                        onEditingFinished: Config.Preferences.ai.customBaseUrl = text.trim()
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        Widgets.ThemedTextField {
+                                            id: apiKeyInput
+                                            Layout.fillWidth: true
+                                            implicitHeight: 36
+                                            echoMode: TextInput.Password
+                                            placeholderText: Services.AiChat.apiKeysConfigured[aiSection.selectedApiKeyProvider]
+                                                ? "Key saved (paste new key to replace)"
+                                                : "Paste API key..."
+                                            onAccepted: {
+                                                if (text.trim()) {
+                                                    Services.AiChat.saveApiKey(aiSection.selectedApiKeyProvider, text);
+                                                    text = "";
+                                                }
+                                            }
+                                        }
+
+                                        Widgets.LabelButton {
+                                            text: "Save"
+                                            enabled: !Services.AiChat.savingSecret && apiKeyInput.text.trim().length > 0
+                                            contentHorizontalPadding: 12
+                                            contentVerticalPadding: 6
+                                            idleBackgroundColor: Config.Theme.colHighlightContainer
+                                            hoverBackgroundColor: Config.Theme.colHighlight
+                                            idleTextColor: Config.Theme.colOnHighlightContainer
+                                            hoverTextColor: Config.Theme.colOnHighlight
+                                            onClicked: {
+                                                Services.AiChat.saveApiKey(aiSection.selectedApiKeyProvider, apiKeyInput.text);
+                                                apiKeyInput.text = "";
+                                            }
+                                        }
+
+                                        Widgets.LabelButton {
+                                            text: "Clear"
+                                            enabled: !Services.AiChat.savingSecret
+                                                && Boolean(Services.AiChat.apiKeysConfigured[aiSection.selectedApiKeyProvider])
+                                            contentHorizontalPadding: 10
+                                            contentVerticalPadding: 6
+                                            idleBackgroundColor: Config.Theme.colPanel
+                                            hoverBackgroundColor: Config.Theme.alpha(Config.Theme.colRed, 0.2)
+                                            idleTextColor: Config.Theme.colTextSec
+                                            hoverTextColor: Config.Theme.colRed
+                                            onClicked: Services.AiChat.saveApiKey(aiSection.selectedApiKeyProvider, "")
+                                        }
+                                    }
+
+                                    Text {
+                                        visible: Services.AiChat.secretNotice !== ""
+                                        text: Services.AiChat.secretNotice
+                                        color: Config.Theme.colHighlight
+                                        font.family: Config.Theme.fontFamily
+                                        font.pixelSize: Config.Theme.fontSizeCaption
                                     }
                                 }
                             }

@@ -23,7 +23,9 @@ Singleton {
         "add": 0xF0415, // md-plus
         "add_to_drive": 0xF02B6, // md-google_drive
         "apps": 0xF003B, // md-apps
+        "arrow_downward": 0xF0045, // md-arrow_down
         "arrow_forward": 0xF0054, // md-arrow_right
+        "auto_awesome": 0xF0674, // md-creation
         "balance": 0xF05D1, // md-scale_balance
         "battery": 0xF0079, // md-battery
         "battery_alert": 0xF0083, // md-battery_alert
@@ -43,17 +45,22 @@ Singleton {
         "brightness_medium": 0xF00DF, // md-brightness_6
         "calculate": 0xF00EC, // md-calculator
         "center_focus_strong": 0xF02F1, // md-image_filter_center_focus
+        "check": 0xF012C, // md-check
         "check_circle": 0xF05E0, // md-check_circle
         "chevron_left": 0xF0141, // md-chevron_left
         "chevron_right": 0xF0142, // md-chevron_right
         "circle": 0xF0765, // md-circle
         "close": 0xF0156, // md-close
+        "close_fullscreen": 0xF004C, // md-arrow_collapse
+        "cloud": 0xF015F, // md-cloud
         "coffee": 0xF0176, // md-coffee
         "computer": 0xF0322, // md-laptop
+        "content_copy": 0xF018F, // md-content_copy
         "content_paste": 0xF0192, // md-content_paste
         "contrast": 0xF0197, // md-contrast_circle
         "create_new_folder": 0xF0257, // md-folder_plus
         "delete_outline": 0xF09E7, // md-delete_outline
+        "delete_sweep": 0xF05E9, // md-delete_sweep
         "desktop_windows": 0xF0379, // md-monitor
         "developer_board": 0xF0697, // md-developer_board
         "dns": 0xF01D6, // md-dns
@@ -66,6 +73,7 @@ Singleton {
         "fiber_manual_record": 0xF044A, // md-record
         "folder_open": 0xF0770, // md-folder_open
         "health_and_safety": 0xF0565, // md-shield_check
+        "key": 0xF0306, // md-key
         "lan": 0xF0317, // md-lan
         "link": 0xF0337, // md-link
         "link_off": 0xF0338, // md-link_off
@@ -84,6 +92,8 @@ Singleton {
         "notifications": 0xF009A, // md-bell
         "notifications_active": 0xF009E, // md-bell_ring
         "notifications_off": 0xF009B, // md-bell_off
+        "open_in_full": 0xF004D, // md-arrow_expand
+        "open_in_new": 0xF03CC, // md-open_in_new
         "pause": 0xF03E4, // md-pause
         "person_add": 0xF0014, // md-account_plus
         // Used as the CPU icon in the bar (SystemStatus), so it maps to a chip, not a calendar
@@ -99,15 +109,18 @@ Singleton {
         "restart_alt": 0xF0709, // md-restart
         "schedule": 0xF0150, // md-clock_outline
         "search": 0xF0349, // md-magnify
+        "send": 0xF048A, // md-send
         "settings": 0xF0493, // md-cog
         "shuffle": 0xF049F, // md-shuffle_variant
         "signal_wifi_0_bar": 0xF092F, // md-wifi_strength_outline
         "signal_wifi_4_bar": 0xF0928, // md-wifi_strength_4
         "skip_next": 0xF04AD, // md-skip_next
         "skip_previous": 0xF04AE, // md-skip_previous
+        "smart_toy": 0xF06A9, // md-robot
         "speed": 0xF04C5, // md-speedometer
         "sports_esports": 0xF0297, // md-gamepad_variant
         "stop": 0xF04DB, // md-stop
+        "stop_circle": 0xF0666, // md-stop_circle_outline
         "swap_horiz": 0xF04E1, // md-swap_horizontal
         "sync": 0xF04E6, // md-sync
         "terminal": 0xF018D, // md-console

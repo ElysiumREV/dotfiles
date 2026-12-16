@@ -134,11 +134,80 @@ Variants {
                                 && Hyprland.monitorFor(modelData) === Services.WindowControl.settingsMonitor
                         }
 
+                        Widgets.PopupLoadState {
+                            id: leftSidebarPopupState
+                            requested: Services.WindowControl.leftSidebarVisible
+                                && Hyprland.monitorFor(modelData) === Services.WindowControl.leftSidebarMonitor
+                        }
+
+                        QsModules.ModuleGroup {
+                            id: aiSidebarGroup
+
+                            readonly property bool sidebarOpen: Services.WindowControl.leftSidebarVisible
+                                && Services.WindowControl.leftSidebarMonitor === Hyprland.monitorFor(modelData)
+
+                            visible: Config.Preferences.bar.showAiButton
+                            interactive: true
+                            backgroundVisible: false
+                            selected: sidebarOpen
+                            contentWidth: aiSidebarIcon.implicitWidth + 6
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Toggle AI assistant sidebar"
+                            activeFocusOnTab: true
+
+                            Keys.onPressed: event => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                        || event.key === Qt.Key_Space) {
+                                    Services.WindowControl.toggleLeftSidebar(Hyprland.monitorFor(modelData));
+                                    event.accepted = true;
+                                }
+                            }
+
+                            MouseArea {
+                                id: aiSidebarMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Services.WindowControl.toggleLeftSidebar(Hyprland.monitorFor(modelData))
+                            }
+
+                            Widgets.HintToolTip {
+                                text: Services.AiChat.streaming
+                                    ? "AI Assistant (responding...)"
+                                    : "AI Assistant (Super+Shift+A)"
+                                shown: aiSidebarMouse.containsMouse
+                            }
+
+                            Text {
+                                id: aiSidebarIcon
+                                anchors.centerIn: parent
+                                text: Config.Icons.glyph("auto_awesome")
+                                font.family: Config.Icons.familyFor(text)
+                                font.pixelSize: Config.Theme.iconSizeSm
+                                font.variableAxes: Config.Icons.axes(aiSidebarGroup.sidebarOpen || Services.AiChat.streaming)
+                                renderType: Config.Icons.renderType(aiSidebarGroup.sidebarOpen || Services.AiChat.streaming)
+                                color: (aiSidebarGroup.sidebarOpen || Services.AiChat.streaming || aiSidebarGroup.highlighted)
+                                    ? Config.Theme.colHighlight
+                                    : Config.Theme.colTextSec
+
+                                SequentialAnimation on opacity {
+                                    running: Services.AiChat.streaming && !aiSidebarGroup.sidebarOpen
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: 0.45; to: 1.0; duration: 700; easing.type: Easing.InOutQuad }
+                                    NumberAnimation { from: 1.0; to: 0.45; duration: 700; easing.type: Easing.InOutQuad }
+                                    onStopped: aiSidebarIcon.opacity = 1.0
+                                }
+                            }
+                        }
+
                         QsModules.ModuleGroup {
                             id: focusedAppGroup
 
                             backgroundVisible: false
-                            anchors.left: parent.left
+                            anchors.left: aiSidebarGroup.visible ? aiSidebarGroup.right : parent.left
+                            anchors.leftMargin: aiSidebarGroup.visible ? Config.Theme.moduleSpacing : 0
                             anchors.verticalCenter: parent.verticalCenter
                             visible: Config.Preferences.bar.showFocusedApp && adaptiveLayout < 2
                             // Fits the whole title; only elides past the cap or
@@ -146,7 +215,9 @@ Variants {
                             contentWidth: visible ? Math.max(0, Math.min(
                                 focusedAppTitle.implicitWidth,
                                 adaptiveLayout === 0 ? 480 : 240,
-                                mediaGroup.x - Config.Theme.moduleSpacing - 12
+                                mediaGroup.x
+                                    - (aiSidebarGroup.visible ? (aiSidebarGroup.width + Config.Theme.moduleSpacing) : 0)
+                                    - Config.Theme.moduleSpacing - 12
                             )) : 0
                         }
 
@@ -231,6 +302,15 @@ Variants {
                             QsModules.SettingsWindow {
                                 targetScreen: modelData
                                 keepVisible: settingsPopupState.active
+                            }
+                        }
+
+                        LazyLoader {
+                            activeAsync: leftSidebarPopupState.active
+
+                            QsModules.LeftSidebar {
+                                targetScreen: modelData
+                                keepVisible: leftSidebarPopupState.active
                             }
                         }
 

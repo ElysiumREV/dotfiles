@@ -14,6 +14,7 @@ Singleton {
     property alias recorder: settingsAdapter.recorder
     property alias dns: settingsAdapter.dns
     property alias display: settingsAdapter.display
+    property alias ai: settingsAdapter.ai
     // True once settings.json was read (values are the defaults before that).
     property bool loaded: false
 
@@ -34,6 +35,7 @@ Singleton {
             id: settingsAdapter
 
             property JsonObject bar: JsonObject {
+                property bool showAiButton: true
                 property bool showFocusedApp: true
                 property bool showDate: true
                 property bool showTray: true
@@ -82,6 +84,18 @@ Singleton {
                 property bool nightLight: false
                 property int temperature: 4000
                 property int gamma: 100
+            }
+
+            property JsonObject ai: JsonObject {
+                // "auto" picks the best available backend (Ollama -> API key -> CLI).
+                // Explicit values: ollama, agy, claude, codex, gemini_cli, opencode,
+                // gemini_api, openai, openrouter, anthropic, custom.
+                property string provider: "auto"
+                // Empty uses the backend's default (or first detected Ollama model).
+                property string model: ""
+                property string ollamaUrl: "http://127.0.0.1:11434"
+                property string customBaseUrl: ""
+                property string systemPrompt: ""
             }
 
             property JsonObject theme: JsonObject {

@@ -80,6 +80,11 @@ hl.bind(
 	hl.dsp.exec_cmd("qs ipc call shell toggleSettings"),
 	{ description = "QuickShell: Open settings" }
 )
+hl.bind(
+	mainMod .. " + SHIFT + A",
+	hl.dsp.exec_cmd("qs ipc call shell toggleLeftSidebar"),
+	{ description = "QuickShell: Toggle AI sidebar" }
+)
 
 -- Focus
 hl.bind(

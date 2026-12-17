@@ -34,18 +34,27 @@ hl.layer_rule({
 	no_screen_share = true,
 })
 
--- Discord / Vesktop / Telegram → workspace 4
+-- Krita → workspace 4 (opaque & no blur so Hyprland never alters canvas colors)
+hl.window_rule({
+	name = "krita",
+	match = { class = "^(krita|org[.]kde[.]krita)$" },
+	workspace = 4,
+	opacity = "1.0 override",
+	no_blur = true,
+})
+
+-- Discord / Vesktop / Telegram / ZapFast / Salinha → workspace 5
 hl.window_rule({
 	name = "socials",
 	-- Salinha's class is "Salinha" (StartupWMClass), so both spellings
 	match = { class = "^(vesktop|discord.*|com[.]discord[.].*|org[.]telegram[.]desktop|zapfast|salinha|Salinha)$" },
-	workspace = 4,
+	workspace = 5,
 })
 
--- Workspace 4: chat apps in the main area, the rest in a side column
+-- Workspace 5: chat apps in the main area, the rest in a side column
 -- (layout defined in modules/layouts.lua)
 -- Lua layouts are referenced with the "lua:" prefix
-hl.workspace_rule({ workspace = "4", layout = "lua:socials" })
+hl.workspace_rule({ workspace = "5", layout = "lua:socials" })
 
 -- Music players → scratchpad (special:scratch, toggled in modules/keybinds.lua).
 -- Silent: a player starting (autostart, launcher) stays hidden in the
@@ -128,19 +137,19 @@ hl.window_rule({
 -- Workspace 10: sem gaps
 hl.workspace_rule({ workspace = "10", gaps_in = 0, gaps_out = 0 })
 
--- Dev tools / infra → workspace 5
+-- Dev tools / infra → workspace 6
 hl.window_rule({
 	name = "dev-tools",
 	match = { class = "^(bruno|Docker Desktop|DBeaver)$" },
-	workspace = 5,
+	workspace = 6,
 })
 
--- Unity / Unreal → workspace 5 (silent so slow startups and child windows do not
+-- Unity / Unreal → workspace 6 (silent so slow startups and child windows do not
 -- steal focus while working elsewhere), with compositor effects disabled.
 hl.window_rule({
 	name = "fix-engines",
 	match = { class = "^(Unity|unityhub|UnrealEditor|UnrealEngine|unreal)$" },
-	workspace = "5 silent",
+	workspace = "6 silent",
 	rounding = 0,
 	opacity = "1.0 override",
 	no_blur = true,

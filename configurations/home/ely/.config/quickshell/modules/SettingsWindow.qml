@@ -1092,6 +1092,7 @@ PanelWindow {
 
                                 property int selectedApiKeyIndex: 0
                                 readonly property string selectedApiKeyProvider: apiKeyProviders[selectedApiKeyIndex]?.id || "gemini_api"
+                                readonly property var availableModels: Services.AiChat.suggestedModelsFor(Services.AiChat.effectiveProvider)
 
                                 // Card 1: Active backend, model & system prompt
                                 SettingCard {
@@ -1153,42 +1154,46 @@ PanelWindow {
 
                                     Text {
                                         Layout.topMargin: Config.Theme.spaceXs
-                                        text: "Model override (leave blank for backend default)"
+                                        text: aiSection.availableModels.length > 0
+                                            ? ("Model (" + aiSection.availableModels.length + " available)")
+                                            : "Model override (leave blank for backend default)"
                                         color: Config.Theme.colTextSec
                                         font.family: Config.Theme.fontFamily
                                         font.pixelSize: Config.Theme.fontSizeCaption
+                                    }
+
+                                    Widgets.ThemedComboBox {
+                                        id: settingsModelCombo
+                                        visible: aiSection.availableModels.length > 0
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        popupAbove: false
+                                        popupMaxHeight: 260
+                                        model: ["Backend default"].concat(aiSection.availableModels)
+                                        currentIndex: {
+                                            const chosen = String(Config.Preferences.ai.model || "").trim();
+                                            if (!chosen)
+                                                return 0;
+                                            const idx = aiSection.availableModels.indexOf(chosen);
+                                            return idx >= 0 ? (idx + 1) : 0;
+                                        }
+                                        onActivated: index => {
+                                            if (index <= 0)
+                                                Services.AiChat.selectModel("");
+                                            else if (index - 1 < aiSection.availableModels.length)
+                                                Services.AiChat.selectModel(aiSection.availableModels[index - 1]);
+                                        }
                                     }
 
                                     Widgets.ThemedTextField {
                                         id: modelField
                                         Layout.fillWidth: true
                                         implicitHeight: 36
-                                        placeholderText: Services.AiChat.activeModelName || "Default model"
+                                        placeholderText: aiSection.availableModels.length > 0
+                                            ? "Or type a custom model ID..."
+                                            : (Services.AiChat.activeModelName || "Default model")
                                         text: Config.Preferences.ai.model
                                         onEditingFinished: Services.AiChat.selectModel(text)
-                                    }
-
-                                    Flow {
-                                        visible: Services.AiChat.suggestedModelsFor(Services.AiChat.effectiveProvider).length > 0
-                                        Layout.fillWidth: true
-                                        spacing: Config.Theme.spaceXs
-
-                                        Repeater {
-                                            model: Services.AiChat.suggestedModelsFor(Services.AiChat.effectiveProvider)
-                                            delegate: Widgets.LabelButton {
-                                                required property string modelData
-                                                readonly property bool active: Services.AiChat.activeModelName === modelData
-                                                text: modelData
-                                                contentHorizontalPadding: 10
-                                                contentVerticalPadding: 5
-                                                outlineOnFocus: true
-                                                idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
-                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
-                                                idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
-                                                hoverTextColor: Config.Theme.colOnHighlightContainer
-                                                onClicked: Services.AiChat.selectModel(modelData)
-                                            }
-                                        }
                                     }
 
                                     Text {

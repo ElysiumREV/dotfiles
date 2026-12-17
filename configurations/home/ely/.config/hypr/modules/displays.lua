@@ -15,6 +15,7 @@
 -- The desktop keeps the plain fallback rule from hyprland.lua.
 
 local power = require("modules.power")
+local monitor_workspaces = require("modules.monitor_workspaces")
 
 if not power.has_battery then
 	return
@@ -292,4 +293,5 @@ hl.bind("SUPER + CTRL + SHIFT + P", function()
 		apply(m, false)
 	end
 	store(layout_file, layout)
+	monitor_workspaces.schedule_sync(300)
 end, { description = "Monitors: Toggle mirror / extend on external display" })

@@ -101,7 +101,13 @@ Singleton {
         if (apiKeysConfigured && Object.prototype.hasOwnProperty.call(apiKeysConfigured, id))
             return apiKeysConfigured[id] ? "API key saved" : "No API key";
         const cli = cliInfo(id);
-        return cli && cli.available ? "Installed" : "Not installed";
+        if (cli && cli.available) {
+            const count = Array.isArray(cli.models) ? cli.models.length : 0;
+            return count > 0
+                ? ("Installed · " + count + (count === 1 ? " model" : " models"))
+                : "Installed";
+        }
+        return "Not installed";
     }
 
     function providerLabel(id): string {
@@ -208,6 +214,9 @@ Singleton {
     function suggestedModelsFor(providerId) {
         if (providerId === "ollama")
             return ollamaModels;
+        const cli = cliInfo(providerId);
+        if (cli && Array.isArray(cli.models) && cli.models.length > 0)
+            return cli.models;
         return defaultApiModels[providerId] || [];
     }
 

@@ -127,11 +127,47 @@ def detect_ollama(base_url: str) -> dict:
         return {"running": False, "url": url, "models": []}
 
 
+def detect_opencode_models(exe: str) -> list:
+    if not exe:
+        return []
+    env = os.environ.copy()
+    env["PATH"] = extended_path()
+    env.setdefault("NO_COLOR", "1")
+    env.setdefault("TERM", "dumb")
+    try:
+        res = subprocess.run(
+            [exe, "models"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            cwd=os.path.expanduser("~"),
+            env=env,
+        )
+        if res.returncode != 0:
+            return []
+        models = []
+        seen = set()
+        for raw in res.stdout.splitlines():
+            line = raw.strip()
+            if not line or " " in line or "/" not in line:
+                continue
+            if line not in seen:
+                seen.add(line)
+                models.append(line)
+        # Put built-in opencode/* (free) models first, then other providers alphabetically.
+        models.sort(key=lambda m: (0 if m.startswith("opencode/") else 1, m))
+        return models
+    except Exception:
+        return []
+
+
 def cmd_detect(ollama_url: str) -> int:
     secrets = load_secrets()
     clis = []
     for cid, label, binary in CLI_SPECS:
         found = find_cli(binary)
+        models = detect_opencode_models(found) if cid == "opencode" and found else []
         clis.append(
             {
                 "id": cid,
@@ -139,6 +175,7 @@ def cmd_detect(ollama_url: str) -> int:
                 "binary": binary,
                 "available": bool(found),
                 "path": found,
+                "models": models,
             }
         )
 
@@ -536,7 +573,7 @@ def stream_cli(payload: dict, provider: str) -> None:
     messages = payload.get("messages") or []
     system_prompt = str(payload.get("systemPrompt") or "").strip()
 
-    supports_session = provider in ("agy", "claude")
+    supports_session = provider in ("agy", "claude", "opencode")
     prompt = format_prompt_for_cli(
         messages, system_prompt, has_session=bool(supports_session and cli_session)
     )
@@ -572,10 +609,13 @@ def stream_cli(payload: dict, provider: str) -> None:
             cmd += ["-m", model]
         cmd.append(prompt)
     else:  # opencode
-        cmd = [exe, "run"]
+        cmd = [exe, "run", "--format", "json", "--archived"]
         if model:
             cmd += ["-m", model]
+        if cli_session:
+            cmd += ["--session", cli_session]
         cmd.append(prompt)
+        stream_json = True
 
     env = os.environ.copy()
     env["PATH"] = extended_path()
@@ -584,6 +624,7 @@ def stream_cli(payload: dict, provider: str) -> None:
 
     proc = subprocess.Popen(
         cmd,
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -595,6 +636,7 @@ def stream_cli(payload: dict, provider: str) -> None:
 
     emitted_any = False
     last_assistant_text = ""
+    opencode_part_texts = {}
 
     try:
         assert proc.stdout is not None
@@ -625,6 +667,7 @@ def stream_cli(payload: dict, provider: str) -> None:
                 or obj.get("conversation_id")
                 or obj.get("conversationId")
                 or obj.get("sessionId")
+                or obj.get("sessionID")
                 or step_upd.get("conversation_id")
                 or res_obj.get("conversation_id")
             )
@@ -712,8 +755,30 @@ def stream_cli(payload: dict, provider: str) -> None:
                         emit({"type": "replace", "text": text})
                 continue
 
-            # Direct text/delta events
+            # Direct text/delta events (including OpenCode --format json part.text)
             if ev_type in ("text", "delta", "assistant_delta"):
+                part = obj.get("part") if isinstance(obj.get("part"), dict) else None
+                if part is not None:
+                    part_delta = part.get("delta")
+                    if isinstance(part_delta, str) and part_delta:
+                        emitted_any = True
+                        last_assistant_text += part_delta
+                        emit({"type": "delta", "text": part_delta})
+                        continue
+                    part_text = part.get("text")
+                    if isinstance(part_text, str) and part_text:
+                        part_id = str(part.get("id") or "default")
+                        prev_part = opencode_part_texts.get(part_id, "")
+                        if part_text.startswith(prev_part):
+                            delta = part_text[len(prev_part):]
+                        else:
+                            delta = part_text
+                        opencode_part_texts[part_id] = part_text
+                        if delta:
+                            emitted_any = True
+                            last_assistant_text += delta
+                            emit({"type": "delta", "text": delta})
+                        continue
                 text = str(obj.get("text") or obj.get("delta") or obj.get("content") or "")
                 if text:
                     emitted_any = True

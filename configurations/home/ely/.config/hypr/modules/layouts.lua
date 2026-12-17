@@ -1,7 +1,7 @@
 --------------------
 -- CUSTOM LAYOUTS
 --------------------
--- "socials" (workspace 4): chat apps side by side in a main area on the left,
+-- "socials" (workspace 5): chat apps side by side in a main area on the left,
 -- everything else (Telegram, ZapFast...) stacked in a narrow column on the right.
 -- Placement depends on the app, not on the order windows were opened in,
 -- which is what dwindle/master would do.

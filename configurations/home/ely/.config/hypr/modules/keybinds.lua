@@ -5,6 +5,7 @@
 local terminal = "kitty"
 local fileManager = "dolphin"
 local mainMod = "SUPER"
+local monitor_workspaces = require("modules.monitor_workspaces")
 
 -- Apps
 hl.bind(
@@ -131,17 +132,21 @@ hl.bind(
 	{ repeating = true, description = "Windows: Decrease height" }
 )
 
--- Workspaces
+-- Workspaces (1..10 per independent monitor: 1..10 on primary, 11..20 on 2nd, etc.)
 for i = 1, 10 do
 	local key = i % 10 -- 10 → tecla 0
 	hl.bind(
 		mainMod .. " + " .. key,
-		hl.dsp.focus({ workspace = i }),
+		function()
+			hl.dispatch(hl.dsp.focus({ workspace = monitor_workspaces.workspace_for(i) }))
+		end,
 		{ description = "Workspaces: Go to workspace " .. i }
 	)
 	hl.bind(
 		mainMod .. " + SHIFT + " .. key,
-		hl.dsp.window.move({ workspace = i }),
+		function()
+			hl.dispatch(hl.dsp.window.move({ workspace = monitor_workspaces.workspace_for(i) }))
+		end,
 		{ description = "Workspaces: Move window to workspace " .. i }
 	)
 end
@@ -154,16 +159,16 @@ hl.bind(mainMod .. " + code:49", function()
 	end
 end, { description = "Workspaces: Switch to last workspace" })
 
--- Scroll entre workspaces
+-- Scroll entre workspaces ocupados do monitor atual (pula vazios)
 hl.bind(
 	mainMod .. " + mouse_down",
-	hl.dsp.focus({ workspace = "e+1" }),
-	{ description = "Workspaces: Next workspace" }
+	hl.dsp.focus({ workspace = "m+1" }),
+	{ description = "Workspaces: Next occupied workspace on monitor" }
 )
 hl.bind(
 	mainMod .. " + mouse_up",
-	hl.dsp.focus({ workspace = "e-1" }),
-	{ description = "Workspaces: Previous workspace" }
+	hl.dsp.focus({ workspace = "m-1" }),
+	{ description = "Workspaces: Previous occupied workspace on monitor" }
 )
 
 -- Mover/redimensionar com mouse

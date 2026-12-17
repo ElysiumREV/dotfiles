@@ -93,11 +93,11 @@ PanelWindow {
     }
 
     function scrollToBottom(force) {
-        if (!chatList || chatList.count === 0)
+        if (!chatFlick || Services.AiChat.messageCount === 0)
             return;
-        const distFromBottom = chatList.contentHeight - (chatList.contentY + chatList.height);
-        if (force || distFromBottom < 140)
-            chatList.positionViewAtEnd();
+        const maxY = chatFlick.maxContentY;
+        if (force || (maxY - chatFlick.contentY) < 280)
+            chatFlick.contentY = maxY;
     }
 
     function prepareOpen() {
@@ -213,6 +213,7 @@ PanelWindow {
                     color: Config.Theme.alpha(Config.Theme.colHighlight, 0.16)
 
                     Text {
+                        id: headerSparkleIcon
                         anchors.centerIn: parent
                         text: Config.Icons.glyph("auto_awesome")
                         font.family: Config.Icons.familyFor(text)
@@ -226,7 +227,7 @@ PanelWindow {
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.45; to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
                             NumberAnimation { from: 1.0; to: 0.45; duration: 600; easing.type: Easing.InOutQuad }
-                            onStopped: parent.opacity = 1.0
+                            onStopped: headerSparkleIcon.opacity = 1.0
                         }
                     }
                 }
@@ -376,16 +377,21 @@ PanelWindow {
                     Layout.fillWidth: true
                     implicitHeight: 34
                     popupAbove: false
+                    popupMaxHeight: 260
                     emptyText: "Default model"
-                    model: root.activeModels
+                    model: ["Default"].concat(root.activeModels)
                     currentIndex: {
-                        const active = Services.AiChat.activeModelName;
-                        const idx = root.activeModels.indexOf(active);
-                        return idx >= 0 ? idx : 0;
+                        const chosen = String(Config.Preferences.ai.model || "").trim();
+                        if (!chosen)
+                            return 0;
+                        const idx = root.activeModels.indexOf(chosen);
+                        return idx >= 0 ? (idx + 1) : 0;
                     }
                     onActivated: index => {
-                        if (index >= 0 && index < root.activeModels.length)
-                            Services.AiChat.selectModel(root.activeModels[index]);
+                        if (index <= 0)
+                            Services.AiChat.selectModel("");
+                        else if (index - 1 < root.activeModels.length)
+                            Services.AiChat.selectModel(root.activeModels[index - 1]);
                     }
                 }
             }
@@ -531,51 +537,63 @@ PanelWindow {
                     }
                 }
 
-                // Messages list
-                ListView {
-                    id: chatList
+                // Messages viewport (Flickable + Column + Repeater gives exact contentHeight
+                // for variable-height markdown/code bubbles, preventing scrollbar jumps and
+                // keeping the scroll-to-bottom button accurate to the pixel).
+                Flickable {
+                    id: chatFlick
                     visible: Services.AiChat.messageCount > 0
                     anchors.fill: parent
                     clip: true
-                    spacing: Config.Theme.spaceMd
-                    topMargin: 4
-                    bottomMargin: 8
-                    model: Services.AiChat.messagesModel
+                    contentWidth: width
+                    contentHeight: chatColumn.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
+                    flickableDirection: Flickable.VerticalFlick
 
-                    readonly property bool showScrollDown: !atYEnd
-                        && contentHeight > height + 40
+                    readonly property real maxContentY: Math.max(0, contentHeight - height)
+                    readonly property bool showScrollDown: maxContentY > 24 && (maxContentY - contentY) > 24
 
                     ScrollBar.vertical: Widgets.ThemeScrollBar {
                         policy: ScrollBar.AsNeeded
                     }
 
-                    onCountChanged: Qt.callLater(() => root.scrollToBottom(true))
                     onContentHeightChanged: {
                         if (Services.AiChat.streaming)
                             Qt.callLater(() => root.scrollToBottom(false));
                     }
 
-                    delegate: Item {
-                        id: msgRow
-                        required property int index
-                        required property string role
-                        required property string content
-                        required property bool error
-                        required property string provider
-                        required property string timestamp
+                    Column {
+                        id: chatColumn
+                        width: chatFlick.width - 10
+                        topPadding: 4
+                        bottomPadding: 8
+                        spacing: Config.Theme.spaceMd
 
-                        readonly property bool isUser: role === "user"
-                        readonly property bool isLastMessage: index === Services.AiChat.messageCount - 1
-                        readonly property bool isStreamingThis: !isUser
-                            && Services.AiChat.streaming
-                            && index === Services.AiChat.activeAssistantIndex
-                        readonly property var segments: (!isUser && !error)
-                            ? AiMarkdown.parseSegments(content, root.markdownTheme)
-                            : []
+                        Repeater {
+                            id: chatRepeater
+                            model: Services.AiChat.messagesModel
+                            onCountChanged: Qt.callLater(() => root.scrollToBottom(true))
 
-                        width: chatList.width - 10
-                        implicitHeight: isUser ? userContainer.implicitHeight : assistantCard.implicitHeight
+                            delegate: Item {
+                                id: msgRow
+                                required property int index
+                                required property string role
+                                required property string content
+                                required property bool error
+                                required property string provider
+                                required property string timestamp
+
+                                readonly property bool isUser: role === "user"
+                                readonly property bool isLastMessage: index === Services.AiChat.messageCount - 1
+                                readonly property bool isStreamingThis: !isUser
+                                    && Services.AiChat.streaming
+                                    && index === Services.AiChat.activeAssistantIndex
+                                readonly property var segments: (!isUser && !error)
+                                    ? AiMarkdown.parseSegments(content, root.markdownTheme)
+                                    : []
+
+                                width: chatColumn.width
+                                implicitHeight: isUser ? userContainer.implicitHeight : assistantCard.implicitHeight
 
                         // --- User message pill (right-aligned) ---
                         ColumnLayout {
@@ -981,13 +999,15 @@ PanelWindow {
                                 }
                             }
                         }
+                            }
+                        }
                     }
                 }
 
                 // Floating "scroll to bottom" button
                 Rectangle {
                     id: scrollDownFab
-                    visible: Services.AiChat.messageCount > 0 && chatList.showScrollDown
+                    visible: Services.AiChat.messageCount > 0 && chatFlick.showScrollDown
                     anchors {
                         right: parent.right
                         bottom: parent.bottom

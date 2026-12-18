@@ -201,11 +201,14 @@ hl.window_rule({
 	idle_inhibit = "fullscreen",
 })
 
--- Dolphin: float centered over any workspace so quick file lookups do not break tiling
+-- Dolphin: float centered over any workspace so quick file lookups do not break tiling.
+-- `float = false` limits this to the main window so child dialogs (Properties,
+-- Confirm Delete, Rename, etc.), which KDE already opens floating, keep their native size.
 hl.window_rule({
 	name = "dolphin-float",
 	match = {
 		class = "^org[.]kde[.]dolphin$",
+		float = false,
 	},
 	float = true,
 	center = true,

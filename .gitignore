@@ -4,3 +4,5 @@ configurations/home/ely/.config/fish/fish_variables
 .cache_ggshield
 configurations/home/ely/.config/kitty/power-*.conf
 .claude/settings.local.json
+__pycache__/
+*.pyc

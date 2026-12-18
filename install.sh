@@ -346,6 +346,7 @@ ensure_essential_services() {
   ensure_system_service bluetooth.service
   ensure_system_service upower.service
   ensure_system_service cups.socket
+  ensure_system_service paccache.timer
 
   ensure_user_service pipewire.socket
   ensure_user_service pipewire-pulse.socket
@@ -700,9 +701,6 @@ MANAGED_DOTFILE_DIRS=(
   .config/Vencord/styles
   .config/zed/styles
   .config/xdg-desktop-portal
-  .config/bspwm
-  .config/sxhkd
-  .config/picom
 )
 
 # Arquivos gerados em runtime dentro das pastas gerenciadas (mesmos do .gitignore)
@@ -710,7 +708,7 @@ MANAGED_DOTFILE_DIRS=(
 is_orphan_ignored() {
   local rel_home="$1"
   case "$rel_home" in
-  .config/fish/fish_variables | .config/kitty/power-*.conf)
+  .config/fish/fish_variables | .config/kitty/power-*.conf | .config/quickshell/scripts/__pycache__/* | *.pyc)
     return 0
     ;;
   esac
@@ -1005,7 +1003,7 @@ copy_dotfiles() {
   prune_old_backups
 }
 
-# Lê uma chave de .theme em ~/.config/quickshell/settings.json (ex.: mode, style).
+# Lê uma chave de .theme em ~/.config/quickshell/settings.json (ex.: mode, scheme, contrast).
 read_quickshell_theme_value() {
   local key="$1"
   local settings_file="$HOME/.config/quickshell/settings.json"
@@ -1014,10 +1012,10 @@ read_quickshell_theme_value() {
   [[ -f "$settings_file" ]] || return 0
 
   if command -v jq >/dev/null 2>&1; then
-    value=$(jq -r --arg key "$key" '.theme[$key] // empty' "$settings_file" 2>/dev/null || true)
+    value=$(jq -r --arg key "$key" '.theme[$key] | if . == null then empty else tostring end' "$settings_file" 2>/dev/null || true)
   else
-    value=$(grep -oE "\"$key\"[[:space:]]*:[[:space:]]*\"[^\"]+\"" "$settings_file" 2>/dev/null |
-      sed -E 's/.*"([^"]+)"$/\1/' | head -1 || true)
+    value=$(grep -oE "\"$key\"[[:space:]]*:[[:space:]]*(\"[^\"]+\"|-?[0-9]+(\.[0-9]+)?)" "$settings_file" 2>/dev/null |
+      sed -E 's/^[^:]+:[[:space:]]*"?([^"]+)"?$/\1/' | head -1 || true)
   fi
 
   printf '%s' "$value"
@@ -1032,10 +1030,25 @@ seed_wallpaper() {
   local apply_colors="$HOME/.config/quickshell/scripts/apply_colors.sh"
   local apply_style="$HOME/.config/quickshell/scripts/apply_style.sh"
   local state_style_file="$HOME/.local/state/quickshell/style"
-  local mode style
+  local mode style scheme contrast source_prefer source_index light_style
 
   mode="$(read_quickshell_theme_value mode)"
   [[ "$mode" == "dark" || "$mode" == "light" ]] || mode="dark"
+
+  scheme="$(read_quickshell_theme_value scheme)"
+  scheme="${scheme:-scheme-tonal-spot}"
+
+  contrast="$(read_quickshell_theme_value contrast)"
+  contrast="${contrast:-0}"
+
+  source_prefer="$(read_quickshell_theme_value sourcePrefer)"
+  source_prefer="${source_prefer:-dominant}"
+
+  source_index="$(read_quickshell_theme_value sourceColorIndex)"
+  source_index="${source_index:--1}"
+
+  light_style="$(read_quickshell_theme_value lightStyle)"
+  [[ "$light_style" == "paper" || "$light_style" == "material" ]] || light_style="paper"
 
   style="$(read_quickshell_theme_value style)"
   if [[ -z "$style" && -f "$state_style_file" ]]; then
@@ -1043,13 +1056,15 @@ seed_wallpaper() {
   fi
   style="${style:-material}"
 
+  local color_args=("$mode" "$scheme" "$contrast" "$source_prefer" "$source_index" "$light_style")
+
   # Re-run em máquina já configurada: copy_dotfiles restaurou os arquivos de
   # cor (backup.exclude) do repo, então regenera a partir do wallpaper em uso
-  # mantendo o modo (dark/light) salvo na máquina.
+  # mantendo o modo, esquema e opções do Matugen salvos na máquina.
   if [[ -f "$current" ]]; then
     if [[ -x "$apply_colors" ]]; then
-      info "Regenerando cores a partir do wallpaper atual (modo: $mode)..."
-      "$apply_colors" "$current" "$mode" >/dev/null ||
+      info "Regenerando cores a partir do wallpaper atual (modo: $mode, esquema: $scheme)..."
+      "$apply_colors" "$current" "${color_args[@]}" >/dev/null ||
         WARNINGS+=("apply_colors.sh falhou; troque o wallpaper pelo Quickshell (SUPER+W).")
     fi
     success "Wallpaper atual já existe."
@@ -1059,8 +1074,8 @@ seed_wallpaper() {
     warn "apply_colors.sh não encontrado em $apply_colors."
     WARNINGS+=("Cores iniciais não geradas. Escolha um wallpaper pelo Quickshell (SUPER+W).")
   else
-    info "Gerando cores iniciais com o wallpaper padrão (modo: $mode)..."
-    if "$apply_colors" "$seed" "$mode"; then
+    info "Gerando cores iniciais com o wallpaper padrão (modo: $mode, esquema: $scheme)..."
+    if "$apply_colors" "$seed" "${color_args[@]}"; then
       success "Cores geradas."
     else
       WARNINGS+=("apply_colors.sh terminou com erro; confira se o matugen está instalado.")
@@ -1164,7 +1179,8 @@ setup_fish() {
 
   if [[ -z "$fish_path" || ! -x "$fish_path" ]]; then
     warn "Fish não foi encontrado ou não é executável."
-    return 1
+    WARNINGS+=("Fish não encontrado; instale o pacote fish e defina-o como shell padrão.")
+    return 0
   fi
 
   # Garante que o Fish esteja listado como shell válido.
@@ -1255,7 +1271,7 @@ update_configuration() {
   setup_fish
 
   if command -v hyprctl >/dev/null 2>&1; then
-    hyprctl reload 2>/dev/null || true
+    hyprctl reload config-only 2>/dev/null || true
   fi
 }
 

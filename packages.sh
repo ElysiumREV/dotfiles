@@ -74,6 +74,7 @@ PKGS_SYSTEM=(
   blueman
   upower
   power-profiles-daemon
+  pacman-contrib # checkupdates e paccache.timer (limpeza semanal do cache do pacman)
   udisks2
   ufw
   cups

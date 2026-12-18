@@ -192,7 +192,6 @@ PACMAN_APPS=(
   partitionmanager
   discord
   telegram-desktop
-  mpd
   mpv
   vlc
   imv

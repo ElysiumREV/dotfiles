@@ -457,6 +457,7 @@ install_pywalfox() {
   local pywalfox_bin="$HOME/.local/bin/pywalfox"
   local manifest="$HOME/.mozilla/native-messaging-hosts/pywalfox.json"
   local newly_installed=0
+  local symlink_ok=0
 
   if ! command -v pipx &>/dev/null; then
     warn "pipx não encontrado; Pywalfox ignorado."
@@ -464,10 +465,13 @@ install_pywalfox() {
     return 0
   fi
 
+  if [[ -x "$pywalfox_bin" \
+    && "$(readlink -f /usr/local/bin/pywalfox 2>/dev/null || true)" == "$(readlink -f "$pywalfox_bin")" ]]; then
+    symlink_ok=1
+  fi
+
   if awk '$1 == "pywalfox" { found = 1 } END { exit !found }' < <(pipx list --short 2>/dev/null || true); then
-    if [[ -x "$pywalfox_bin" \
-      && "$(readlink -f /usr/local/bin/pywalfox 2>/dev/null || true)" == "$(readlink -f "$pywalfox_bin")" \
-      && -f "$manifest" ]]; then
+    if ((symlink_ok == 1)) && [[ -f "$manifest" ]]; then
       success "Pywalfox já está instalado e registrado."
       return 0
     fi
@@ -480,6 +484,7 @@ install_pywalfox() {
       return 0
     fi
     newly_installed=1
+    symlink_ok=0
   fi
 
   if [[ ! -x "$pywalfox_bin" ]]; then
@@ -491,7 +496,7 @@ install_pywalfox() {
   # O Firefox chama o host nativo como `pywalfox`, pelo PATH. A sessão do
   # Hyprland normalmente não inclui ~/.local/bin, então expomos o comando
   # em /usr/local/bin (que está sempre no PATH).
-  if [[ "$(readlink -f /usr/local/bin/pywalfox 2>/dev/null || true)" != "$(readlink -f "$pywalfox_bin")" ]]; then
+  if ((symlink_ok == 0)); then
     if ! sudo ln -sf "$pywalfox_bin" /usr/local/bin/pywalfox; then
       WARNINGS+=("Não foi possível criar /usr/local/bin/pywalfox; o Firefox pode não achar o host nativo.")
     fi
@@ -878,6 +883,23 @@ fix_hardcoded_paths() {
   fi
 }
 
+# Copia uma subárvore de dotfiles fazendo backup de conflitos antes.
+# Uso: copy_dotfile_tree <src> <dst> <mensagem_ok> [mensagem_ausente]
+copy_dotfile_tree() {
+  local src="$1" dst="$2" ok_msg="$3" missing_msg="${4:-}"
+
+  if [[ ! -d "$src" ]]; then
+    [[ -n "$missing_msg" ]] && warn "$missing_msg"
+    return 1
+  fi
+
+  mkdir -p "$dst"
+  backup_dotfile_conflicts "$src" "$dst"
+  cp -a --remove-destination "$src/." "$dst/"
+  success "$ok_msg"
+  return 0
+}
+
 copy_dotfiles() {
   info "Copiando dotfiles..."
 
@@ -934,62 +956,43 @@ copy_dotfiles() {
   fi
 
   # Temas de cursor (XCursor-Pro-Dark e a versão hyprcursor)
-  if [[ -d "$DOTFILES_SOURCE/.local/share/icons" ]]; then
-    mkdir -p "$HOME/.local/share/icons"
-    backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/share/icons" "$HOME/.local/share/icons"
+  copy_dotfile_tree \
+    "$DOTFILES_SOURCE/.local/share/icons" \
+    "$HOME/.local/share/icons" \
+    "Temas de cursor copiados." \
+    "Temas de cursor não encontrados em: $DOTFILES_SOURCE/.local/share/icons" || true
 
-    cp -a --remove-destination "$DOTFILES_SOURCE/.local/share/icons/." "$HOME/.local/share/icons/"
-
-    success "Temas de cursor copiados."
-  else
-    warn "Temas de cursor não encontrados em: $DOTFILES_SOURCE/.local/share/icons"
-  fi
-
-  # Fontes que não vêm de pacote (ex.: OpenMono, baixada da release oficial
-  # em github.com/anomalyco/openmono; só os estilos usados, para não inchar o repo)
-  if [[ -d "$DOTFILES_SOURCE/.local/share/fonts" ]]; then
-    mkdir -p "$HOME/.local/share/fonts"
-    backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/share/fonts" "$HOME/.local/share/fonts"
-
-    cp -a --remove-destination "$DOTFILES_SOURCE/.local/share/fonts/." "$HOME/.local/share/fonts/"
+  # Fontes que não vêm de pacote (ex.: Google Sans Flex, usada no estilo Material)
+  if copy_dotfile_tree \
+    "$DOTFILES_SOURCE/.local/share/fonts" \
+    "$HOME/.local/share/fonts" \
+    "Fontes locais copiadas."; then
     fc-cache -f "$HOME/.local/share/fonts" >/dev/null 2>&1 || true
-    success "Fontes locais copiadas."
   fi
 
   # Atalhos .desktop próprios (ex.: browser-chooser, o navegador padrão que
   # pergunta qual navegador abre o link). Exec usa caminho absoluto.
-  if [[ -d "$DOTFILES_SOURCE/.local/share/applications" ]]; then
-    mkdir -p "$HOME/.local/share/applications"
-    backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/share/applications" "$HOME/.local/share/applications"
-
-    cp -a --remove-destination "$DOTFILES_SOURCE/.local/share/applications/." "$HOME/.local/share/applications/"
+  if copy_dotfile_tree \
+    "$DOTFILES_SOURCE/.local/share/applications" \
+    "$HOME/.local/share/applications" \
+    "Atalhos .desktop copiados."; then
     fix_hardcoded_paths "$DOTFILES_SOURCE/.local/share/applications" "$HOME/.local/share/applications"
     update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
-    success "Atalhos .desktop copiados."
   fi
 
   # Estado de apps que vale manter (ex.: dolphinstaterc guarda o tamanho da
   # janela; sem ele o Dolphin abre em 280x280 e espreme a barra lateral)
-  if [[ -d "$DOTFILES_SOURCE/.local/state" ]]; then
-    mkdir -p "$HOME/.local/state"
-    backup_dotfile_conflicts "$DOTFILES_SOURCE/.local/state" "$HOME/.local/state"
-
-    cp -a --remove-destination "$DOTFILES_SOURCE/.local/state/." "$HOME/.local/state/"
-
-    success "Estado de apps copiado."
-  fi
+  copy_dotfile_tree \
+    "$DOTFILES_SOURCE/.local/state" \
+    "$HOME/.local/state" \
+    "Estado de apps copiado." || true
 
   # Pictures
-  if [[ -d "$DOTFILES_SOURCE/Pictures" ]]; then
-    mkdir -p "$HOME/Pictures"
-    backup_dotfile_conflicts "$DOTFILES_SOURCE/Pictures" "$HOME/Pictures"
-
-    cp -a --remove-destination "$DOTFILES_SOURCE/Pictures/." "$HOME/Pictures/"
-
-    success "Pictures copiado."
-  else
-    warn "Pictures não encontrado."
-  fi
+  copy_dotfile_tree \
+    "$DOTFILES_SOURCE/Pictures" \
+    "$HOME/Pictures" \
+    "Pictures copiado." \
+    "Pictures não encontrado." || true
 
   clean_orphan_dotfiles "$DOTFILES_SOURCE"
 

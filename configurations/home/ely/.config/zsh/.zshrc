@@ -13,6 +13,11 @@ path=("$HOME/.local/bin" $path)
 export EDITOR="nvim"
 export VISUAL="nvim"
 
+# Fallback for TTY/SSH sessions outside UWSM
+if [[ -z "${SSH_AUTH_SOCK:-}" && -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket" ]]; then
+    export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"
+fi
+
 # --- History (XDG state, keeps $HOME clean) ---
 HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
 mkdir -p "${HISTFILE:h}"

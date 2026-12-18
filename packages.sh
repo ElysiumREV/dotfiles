@@ -13,6 +13,7 @@
 
 PKGS_BASE=(
   git
+  openssh
   base-devel
   curl
   pciutils
@@ -162,6 +163,7 @@ PKGS_DEV=(
   ripgrep
   fd
   lazygit
+  git-delta
   tree-sitter-cli
   nodejs
   npm

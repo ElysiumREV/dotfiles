@@ -1,2 +1,40 @@
 [core]
 	hooksPath = /home/ely/.local/share/ggshield/git-hooks
+	pager = sh -c 'command -v delta >/dev/null 2>&1 && exec delta || exec less -FRX'
+
+[interactive]
+	diffFilter = sh -c 'command -v delta >/dev/null 2>&1 && exec delta --color-only || exec cat'
+
+[init]
+	defaultBranch = main
+
+[pull]
+	rebase = true
+
+[fetch]
+	prune = true
+
+[push]
+	autoSetupRemote = true
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+
+[merge]
+	conflictStyle = zdiff3
+
+[rerere]
+	enabled = true
+
+[branch]
+	sort = -committerdate
+
+[column]
+	ui = auto
+
+[delta]
+	navigate = true
+	line-numbers = true
+	syntax-theme = base16
+	hyperlinks = true

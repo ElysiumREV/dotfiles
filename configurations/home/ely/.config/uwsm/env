@@ -1,5 +1,6 @@
-# Shell (Zsh XDG config dir)
+# Shell (Zsh XDG config dir) & SSH agent socket
 export ZDOTDIR="$HOME/.config/zsh"
+export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"
 
 # GTK / GDK
 export GDK_BACKEND="wayland,x11,*"

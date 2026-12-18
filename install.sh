@@ -351,6 +351,7 @@ ensure_essential_services() {
   ensure_user_service pipewire.socket
   ensure_user_service pipewire-pulse.socket
   ensure_user_service wireplumber.service
+  ensure_user_service ssh-agent.socket
 
   # Agente de polkit: janela de senha quando um app pede permissão de admin
   # (Partition Manager, kio-admin no Dolphin...). Só habilita, sem --now:
@@ -1275,11 +1276,34 @@ setup_git_identity() {
   success "Identidade do git salva em ~/.gitconfig."
 }
 
+# Garante AddKeysToAgent yes em ~/.ssh/config (sem tocar em chaves existentes)
+# para digitar a passphrase da chave SSH só uma vez por sessão.
+setup_ssh_agent() {
+  local ssh_dir="$HOME/.ssh"
+  local ssh_cfg="$ssh_dir/config"
+
+  mkdir -p "$ssh_dir"
+  chmod 700 "$ssh_dir"
+
+  if [[ -f "$ssh_cfg" ]] && grep -Eiq '^[[:space:]]*AddKeysToAgent[[:space:]]+' "$ssh_cfg"; then
+    success "SSH AddKeysToAgent já configurado em ~/.ssh/config."
+  else
+    local prefix=""
+    [[ -s "$ssh_cfg" ]] && prefix=$'\n'
+    printf '%sHost *\n  AddKeysToAgent yes\n' "$prefix" >>"$ssh_cfg"
+    chmod 600 "$ssh_cfg"
+    success "AddKeysToAgent configurado em ~/.ssh/config."
+  fi
+
+  ensure_user_service ssh-agent.socket
+}
+
 update_configuration() {
   copy_dotfiles
   seed_wallpaper
   setup_neovim
   setup_git_identity
+  setup_ssh_agent
 
   setup_zsh
 

@@ -48,7 +48,7 @@ if systemctl is-active --quiet cups.service; then
   sudo systemctl start cups.socket
 fi
 # VPNs: não iniciam no boot. Proton sobe via D-Bus quando o app pede,
-# o WARP (warp-svc) sobe pela função warp-cli do fish.
+# o WARP (warp-svc) sobe sob demanda pela função warp-cli do shell (.zshrc).
 for unit in proton.VPN.service warp-svc.service; do
   systemctl cat "$unit" >/dev/null 2>&1 && sudo systemctl disable --now "$unit" || true
 done

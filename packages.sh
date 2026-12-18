@@ -21,7 +21,13 @@ PKGS_BASE=(
   gvfs
   gvfs-mtp
   gnome-keyring
-  fish
+  zsh
+  zsh-autosuggestions
+  zsh-syntax-highlighting
+  zsh-completions
+  zoxide
+  fzf
+  bat
   starship
   neovim
   vim

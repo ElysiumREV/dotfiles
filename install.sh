@@ -695,7 +695,7 @@ MANAGED_DOTFILE_DIRS=(
   .config/quickshell
   .config/pipewire/pipewire.conf.d
   .config/matugen
-  .config/fish
+  .config/zsh
   .config/fontconfig
   .config/kde-material-you-colors
   .config/Vencord/styles
@@ -708,7 +708,7 @@ MANAGED_DOTFILE_DIRS=(
 is_orphan_ignored() {
   local rel_home="$1"
   case "$rel_home" in
-  .config/fish/fish_variables | .config/kitty/power-*.conf | .config/quickshell/scripts/__pycache__/* | *.pyc)
+  .config/kitty/power-*.conf | .config/quickshell/scripts/__pycache__/* | *.pyc)
     return 0
     ;;
   esac
@@ -1166,41 +1166,54 @@ setup_neovim() {
 }
 
 # ============================================================
-# FISH
+# ZSH
 # ============================================================
 
-setup_fish() {
-  info "Configurando Fish como shell padrão..."
+setup_zsh() {
+  info "Configurando Zsh como shell padrão..."
 
-  local fish_path current_shell user_name
+  local zsh_path current_shell user_name zshenv_file zshenv_line
+
+  # Garante ~/.zshenv apontando ZDOTDIR para ~/.config/zsh mesmo fora do UWSM (TTY/SSH).
+  zshenv_file="$HOME/.zshenv"
+  # shellcheck disable=SC2016
+  zshenv_line='export ZDOTDIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"'
+  if [[ ! -f "$zshenv_file" ]] || ! grep -Fq 'ZDOTDIR=' "$zshenv_file"; then
+    printf '%s\n' "$zshenv_line" >>"$zshenv_file"
+    success "ZDOTDIR configurado em ~/.zshenv."
+  fi
 
   user_name="$(id -un)"
-  fish_path="$(command -v fish || true)"
+  if [[ -x /usr/bin/zsh ]]; then
+    zsh_path="/usr/bin/zsh"
+  else
+    zsh_path="$(command -v zsh || true)"
+  fi
 
-  if [[ -z "$fish_path" || ! -x "$fish_path" ]]; then
-    warn "Fish não foi encontrado ou não é executável."
-    WARNINGS+=("Fish não encontrado; instale o pacote fish e defina-o como shell padrão.")
+  if [[ -z "$zsh_path" || ! -x "$zsh_path" ]]; then
+    warn "Zsh não foi encontrado ou não é executável."
+    WARNINGS+=("Zsh não encontrado; instale o pacote zsh e defina-o como shell padrão.")
     return 0
   fi
 
-  # Garante que o Fish esteja listado como shell válido.
-  if ! grep -Fxq "$fish_path" /etc/shells; then
-    info "Adicionando Fish a /etc/shells..."
-    echo "$fish_path" | sudo tee -a /etc/shells >/dev/null
+  # Garante que o Zsh esteja listado como shell válido.
+  if ! grep -Fxq "$zsh_path" /etc/shells; then
+    info "Adicionando Zsh a /etc/shells..."
+    echo "$zsh_path" | sudo tee -a /etc/shells >/dev/null
   fi
 
   current_shell="$(getent passwd "$user_name" | cut -d: -f7)"
 
-  if [[ "$current_shell" != "$fish_path" ]]; then
-    info "Alterando shell padrão para Fish..."
+  if [[ "$current_shell" != "$zsh_path" ]]; then
+    info "Alterando shell padrão para Zsh..."
 
-    if ! sudo usermod --shell "$fish_path" "$user_name"; then
-      die "Não foi possível definir o Fish como shell padrão."
+    if ! sudo usermod --shell "$zsh_path" "$user_name"; then
+      die "Não foi possível definir o Zsh como shell padrão."
     fi
 
-    success "Fish definido como shell padrão."
+    success "Zsh definido como shell padrão."
   else
-    success "Fish já é o shell padrão."
+    success "Zsh já é o shell padrão."
   fi
 }
 
@@ -1268,7 +1281,7 @@ update_configuration() {
   setup_neovim
   setup_git_identity
 
-  setup_fish
+  setup_zsh
 
   if command -v hyprctl >/dev/null 2>&1; then
     hyprctl reload config-only 2>/dev/null || true

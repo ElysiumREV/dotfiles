@@ -1320,6 +1320,134 @@ full_install() {
   update_configuration
 }
 
+# Atualiza configurações, verifica pacotes faltantes do packages.sh (perguntando
+# se quer instalar) e atualiza o sistema completo: pacman, AUR (com gate do
+# aur-scan; se houver alerta, recusa o AUR e avisa no resumo) e Flatpak.
+update_aur_with_scan() {
+  local extra_aur=("$@")
+  local pending_aur=() aur_targets=() pkg
+  local -A seen=()
+
+  if command -v paru >/dev/null 2>&1; then
+    info "Verificando atualizações pendentes do AUR..."
+    mapfile -t pending_aur < <(paru -Quaq 2>/dev/null || true)
+  elif [[ ${#extra_aur[@]} -eq 0 ]]; then
+    warn "paru não encontrado; não foi possível verificar atualizações do AUR."
+    WARNINGS+=("paru não encontrado; atualizações do AUR não foram verificadas.")
+    return 0
+  fi
+
+  for pkg in "${pending_aur[@]}" "${extra_aur[@]}"; do
+    [[ -n "$pkg" && -z "${seen[$pkg]:-}" ]] || continue
+    seen["$pkg"]=1
+    aur_targets+=("$pkg")
+  done
+
+  if [[ ${#aur_targets[@]} -eq 0 ]]; then
+    success "Pacotes AUR já estão atualizados."
+    return 0
+  fi
+
+  local gate="${AUR_SCAN_GATE:-high}"
+
+  if ! command -v aur-scan >/dev/null 2>&1; then
+    warn "aur-scan não encontrado; atualização automática do AUR pulada por segurança."
+    WARNINGS+=("AUR pulado (aur-scan ausente) para: ${aur_targets[*]}. Atualize manualmente com: paru -Sua")
+    return 0
+  fi
+
+  echo
+  info "Escaneando e atualizando pacotes AUR (${#aur_targets[@]}) com aur-scan (gate: $gate)..."
+  for pkg in "${aur_targets[@]}"; do
+    echo -e "  ${CYAN}•${RESET} $pkg"
+  done
+
+  # aur-scan install baixa, escaneia exatamente os bytes que serão compilados
+  # (incluindo dependências AUR) e bloqueia o build se houver alerta >= gate.
+  if aur-scan install --gate "$gate" --noconfirm "${aur_targets[@]}"; then
+    success "Pacotes AUR verificados pelo aur-scan e atualizados."
+  else
+    warn "aur-scan encontrou alertas ou falhou no AUR; atualização do AUR recusada. Seguindo para o Flatpak..."
+    WARNINGS+=("AUR pulado (alerta/bloqueio do aur-scan para: ${aur_targets[*]}). Revise e atualize manualmente com: paru -Sua")
+  fi
+}
+
+update_flatpak_packages() {
+  if ! command -v flatpak >/dev/null 2>&1; then
+    return 0
+  fi
+
+  local installed_apps
+  installed_apps="$(flatpak list --app --columns=application 2>/dev/null || true)"
+  if [[ -z "$installed_apps" ]]; then
+    success "Nenhum aplicativo Flatpak instalado."
+    return 0
+  fi
+
+  info "Atualizando aplicativos Flatpak..."
+  if flatpak update -y; then
+    success "Flatpak atualizado."
+  else
+    warn "Falha ao atualizar aplicativos Flatpak."
+    WARNINGS+=("Falha ao atualizar Flatpaks. Rode manualmente: flatpak update")
+  fi
+}
+
+sync_and_upgrade() {
+  update_configuration
+
+  local all_official=("${PACMAN_PKGS[@]}" "${PACMAN_APPS[@]}")
+  local missing_official=() missing_aur=()
+  local selected_official=() selected_aur=()
+  local pkg response
+
+  mapfile -t missing_official < <(pacman -T "${all_official[@]}" || true)
+  if [[ ${#AUR_PKGS[@]} -gt 0 ]]; then
+    mapfile -t missing_aur < <(pacman -T "${AUR_PKGS[@]}" || true)
+  fi
+
+  if [[ ${#missing_official[@]} -eq 0 && ${#missing_aur[@]} -eq 0 ]]; then
+    success "Todos os pacotes do packages.sh já estão instalados."
+  else
+    echo
+    if [[ ${#missing_official[@]} -gt 0 ]]; then
+      echo -e "${YELLOW}${BOLD}Pacotes oficiais faltando (${#missing_official[@]}):${RESET}"
+      for pkg in "${missing_official[@]}"; do
+        echo -e "  ${CYAN}•${RESET} $pkg"
+      done
+    fi
+    if [[ ${#missing_aur[@]} -gt 0 ]]; then
+      echo -e "${YELLOW}${BOLD}Pacotes AUR faltando (${#missing_aur[@]}):${RESET}"
+      for pkg in "${missing_aur[@]}"; do
+        echo -e "  ${CYAN}•${RESET} $pkg"
+      done
+    fi
+
+    echo
+    read -rp "Instalar os pacotes faltantes listados acima? [y/N] " response
+    if [[ "${response,,}" == "y" ]]; then
+      selected_official=("${missing_official[@]}")
+      selected_aur=("${missing_aur[@]}")
+    else
+      info "Pacotes faltantes ignorados."
+    fi
+  fi
+
+  start_sudo_keepalive
+  sync_system_once
+
+  if [[ ${#selected_official[@]} -gt 0 ]]; then
+    validate_pacman_packages "${selected_official[@]}"
+    info "Instalando pacotes oficiais faltantes..."
+    sudo pacman -S --noconfirm --needed "${selected_official[@]}"
+    success "Pacotes oficiais faltantes instalados."
+  fi
+
+  ensure_essential_services
+  update_aur_with_scan "${selected_aur[@]}"
+  update_flatpak_packages
+}
+
 # ============================================================
 # Main
 # ============================================================
@@ -1334,6 +1462,7 @@ Opções:
   -f, --full      Instalação completa (dependências + dotfiles)
   -d, --deps      Apenas instalar dependências e ajustes de sistema
   -u, --update    Apenas atualizar dotfiles/configurações
+  -s, --sync      Atualizar configs, checar pacotes faltantes e atualizar sistema (pacman + AUR/aur-scan + Flatpak)
   -h, --help      Mostra esta ajuda
 EOF
 }
@@ -1353,6 +1482,7 @@ main() {
   -f | --full) action="full" ;;
   -d | --deps) action="deps" ;;
   -u | --update) action="update" ;;
+  -s | --sync) action="sync" ;;
   "") ;;
   *)
     die "Opção inválida: $1 (use --help para ver as opções)."
@@ -1368,6 +1498,7 @@ main() {
     echo "1) Instalação Completa"
     echo "2) Instalar dependências"
     echo "3) Atualizar configuração"
+    echo "4) Sincronizar configs e atualizar sistema"
     echo "0) Sair"
     echo
 
@@ -1378,6 +1509,7 @@ main() {
     1) action="full" ;;
     2) action="deps" ;;
     3) action="update" ;;
+    4) action="sync" ;;
     0) exit 0 ;;
     *) die "Opção inválida." ;;
     esac
@@ -1387,6 +1519,7 @@ main() {
   full) full_install ;;
   deps) install_dependencies ;;
   update) update_configuration ;;
+  sync) sync_and_upgrade ;;
   esac
 
   echo

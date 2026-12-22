@@ -22,6 +22,8 @@ PANELS=(
     toggleKeybindCheatsheet
     toggleWallpaper
     toggleWallhaven
+    toggleSettings
+    toggleLeftSidebar
     toggleBrowserChooser
     toggleGoogleDrive
     toggleLogout

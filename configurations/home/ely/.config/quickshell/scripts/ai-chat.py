@@ -26,6 +26,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -634,6 +635,26 @@ def stream_cli(payload: dict, provider: str) -> None:
     )
     ACTIVE_CHILD = proc
 
+    # Drain stderr concurrently so verbose CLIs cannot deadlock on the pipe buffer.
+    stderr_chunks = []
+    stderr_bytes = 0
+    stderr_cap = 65536
+
+    def drain_stderr() -> None:
+        nonlocal stderr_bytes
+        if proc.stderr is None:
+            return
+        try:
+            for chunk in proc.stderr:
+                if stderr_bytes < stderr_cap:
+                    stderr_chunks.append(chunk)
+                    stderr_bytes += len(chunk)
+        except Exception:
+            pass
+
+    stderr_thread = threading.Thread(target=drain_stderr, daemon=True)
+    stderr_thread.start()
+
     emitted_any = False
     last_assistant_text = ""
     opencode_part_texts = {}
@@ -805,10 +826,9 @@ def stream_cli(payload: dict, provider: str) -> None:
                 emit({"type": "error", "message": str(err)})
                 return
 
-        stderr_text = ""
-        if proc.stderr is not None:
-            stderr_text = proc.stderr.read().strip()
         ret = proc.wait()
+        stderr_thread.join(timeout=1.0)
+        stderr_text = "".join(stderr_chunks).strip()
         if ret != 0 and not emitted_any:
             msg = stderr_text.splitlines()[-1] if stderr_text else f"{binary} exited with status {ret}."
             emit({"type": "error", "message": msg})
@@ -816,6 +836,23 @@ def stream_cli(payload: dict, provider: str) -> None:
         emit({"type": "done"})
     finally:
         ACTIVE_CHILD = None
+        if proc.poll() is None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=2.0)
+            except Exception:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=2.0)
+                except Exception:
+                    pass
+        for stream in (proc.stdout, proc.stderr):
+            if stream is not None:
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+        stderr_thread.join(timeout=0.5)
 
 
 def cmd_chat() -> int:

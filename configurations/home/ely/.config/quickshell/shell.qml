@@ -37,7 +37,6 @@ ShellRoot {
         function toggleGoogleDrive(): void { Services.WindowControl.toggleGoogleDrive(); }
         function screenshotRegion(): void { screenshotSelector.open("region"); }
         function screenshotWindow(): void { screenshotSelector.open("window"); }
-        function cancelScreenshot(): void { screenshotSelector.close(); }
         function toggleWallpaper(): void { Services.WindowControl.toggleWallpaper(); }
         function toggleWallhaven(): void { Services.WindowControl.toggleWallhaven(); }
         function toggleSettings(): void { Services.WindowControl.toggleSettings(); }
@@ -82,9 +81,6 @@ ShellRoot {
         }
         function toggleDoNotDisturb(): void {
             Services.Notifications.doNotDisturb = !Services.Notifications.doNotDisturb;
-        }
-        function syncBrightness(): void {
-            Services.Brightness.readBrightness();
         }
         function increaseBrightness(): void {
             Services.Brightness.increaseBrightness();

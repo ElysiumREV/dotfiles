@@ -7,7 +7,6 @@ import Quickshell
 import Quickshell.Hyprland
 
 ColumnLayout {
-    required property var menu
     Layout.fillWidth: true
     Layout.fillHeight: true
     spacing: Config.Theme.spaceSm

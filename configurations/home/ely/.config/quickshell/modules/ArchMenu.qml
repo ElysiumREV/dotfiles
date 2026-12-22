@@ -37,8 +37,12 @@ PanelWindow {
     }
 
     function revealNetworkRow(row, list) {
+        if (!row || !list)
+            return;
         ensureItemVisible(list, row.y, row.height);
         Qt.callLater(() => {
+            if (!root.visible || !row || !content || !content.contentItem)
+                return;
             const viewport = content.contentItem;
             const position = row.mapToItem(viewport, 0, 0);
             ensureItemVisible(viewport, position.y, row.height);
@@ -299,7 +303,7 @@ PanelWindow {
                     implicitWidth: 38
                     implicitHeight: 36
                     Accessible.name: "Open session options"
-                    ToolTip.text: "Open wlogout"
+                    ToolTip.text: "Open session menu"
                     ToolTip.visible: hovered
                     onClicked: {
                         Services.Notifications.closeCenter();
@@ -954,9 +958,7 @@ PanelWindow {
                     }
                 }
 
-                ArchParts.ShortcutsPage {
-                    menu: root
-                }
+                ArchParts.ShortcutsPage {}
 
             }
 

@@ -30,7 +30,8 @@ PanelWindow {
 
     readonly property var quickProviders: Services.AiChat.quickProviders
     readonly property var activeModels: Services.AiChat.suggestedModelsFor(Services.AiChat.effectiveProvider)
-    readonly property string monoFont: "JetBrainsMono Nerd Font"
+    readonly property string monoFont: Config.Theme.styleId === "terminal"
+        ? Config.Theme.fontFamily : "JetBrainsMono Nerd Font"
 
     readonly property int compactWidth: PopupGeometry.widthForScreen(targetScreen, 450, 24)
     readonly property int expandedWidth: PopupGeometry.widthForScreen(
@@ -424,7 +425,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignHCenter
                         width: 52
                         height: 52
-                        radius: 26
+                        radius: Config.Theme.scaledRadius(26)
                         color: Config.Theme.alpha(Config.Theme.colHighlight, 0.14)
 
                         Text {
@@ -669,7 +670,7 @@ PanelWindow {
                                     bottomMargin: 10
                                 }
                                 width: 3
-                                radius: 2
+                                radius: Config.Theme.scaledRadius(2)
                                 color: msgRow.error
                                     ? Config.Theme.colRed
                                     : Config.Theme.alpha(Config.Theme.colHighlight, msgRow.isStreamingThis ? 0.95 : 0.55)
@@ -767,7 +768,7 @@ PanelWindow {
                                             required property int index
                                             width: 7
                                             height: 7
-                                            radius: 4
+                                            radius: Config.Theme.scaledRadius(4)
                                             color: Config.Theme.colHighlight
                                             opacity: 0.35
 
@@ -978,7 +979,7 @@ PanelWindow {
                                     Rectangle {
                                         width: 6
                                         height: 6
-                                        radius: 3
+                                        radius: Config.Theme.scaledRadius(3)
                                         anchors.verticalCenter: parent.verticalCenter
                                         color: Config.Theme.colHighlight
 
@@ -1016,7 +1017,7 @@ PanelWindow {
                     }
                     width: 34
                     height: 34
-                    radius: 17
+                    radius: Config.Theme.scaledRadius(17)
                     color: Config.Theme.colPanel
                     border.width: Config.Theme.borderWidth
                     border.color: Config.Theme.alpha(Config.Theme.colHighlight, 0.45)
@@ -1027,7 +1028,7 @@ PanelWindow {
                         iconSize: 16
                         implicitWidth: 32
                         implicitHeight: 32
-                        buttonRadius: 16
+                        buttonRadius: Config.Theme.scaledRadius(16)
                         idleIconColor: Config.Theme.colHighlight
                         Accessible.name: "Scroll to latest message"
                         onClicked: root.scrollToBottom(true)
@@ -1035,9 +1036,9 @@ PanelWindow {
                 }
             }
 
-            // Inline error bar (shown when sending failed before creating a bubble)
+            // Inline error bar (shown whenever sending failed before creating a bubble)
             Rectangle {
-                visible: Services.AiChat.lastError !== "" && Services.AiChat.messageCount === 0
+                visible: Services.AiChat.lastError !== "" && !Services.AiChat.lastErrorInBubble
                 Layout.fillWidth: true
                 implicitHeight: errLabel.implicitHeight + 16
                 radius: Config.Theme.radiusControl

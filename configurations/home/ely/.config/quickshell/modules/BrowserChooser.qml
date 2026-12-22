@@ -123,6 +123,7 @@ PanelWindow {
     FileView {
         id: xdgFirefoxProfiles
         path: Quickshell.env("HOME") + "/.config/mozilla/firefox/profiles.ini"
+        printErrors: false
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
@@ -135,6 +136,7 @@ PanelWindow {
     FileView {
         id: legacyFirefoxProfiles
         path: Quickshell.env("HOME") + "/.mozilla/firefox/profiles.ini"
+        printErrors: false
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {

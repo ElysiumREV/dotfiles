@@ -395,15 +395,6 @@ PanelWindow {
         return ranked.map(item => item.entry);
     }
 
-    function openLauncher() {
-        refreshApplications();
-        searchText = "";
-        appliedSearchText = "";
-        selectedIndex = 0;
-        keyboardNavigationActive = true;
-        Services.WindowControl.openLauncher(Hyprland.monitorFor(targetScreen));
-    }
-
     function closeLauncher() {
         searchDebounce.stop();
         searchText = "";

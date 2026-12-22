@@ -754,7 +754,7 @@ PanelWindow {
                     // Prefetching is opportunistic; a failure does not interrupt browsing.
                 }
             }
-            root.runNextPrefetch();
+            Qt.callLater(() => root.runNextPrefetch());
         }
     }
 

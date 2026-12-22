@@ -98,10 +98,6 @@ Singleton {
         return (idx >= 0 && idx <= 4) ? idx : -1;
     }
 
-    function activeScheme() {
-        return currentScheme;
-    }
-
     function applyColorsCommand(path, mode, scheme, contrast, prefer, sourceIndex, lightStyle) {
         return [
             "bash",

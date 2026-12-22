@@ -416,6 +416,7 @@ Singleton {
     }
 
     function openCenter(monitor, tab) {
+        WindowControl.closeOverlays(true);
         centerRequestedTab = tab || "notifications";
         centerMonitor = monitor;
         centerVisible = true;

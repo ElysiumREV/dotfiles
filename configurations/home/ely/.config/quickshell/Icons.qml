@@ -27,7 +27,6 @@ Singleton {
         "arrow_forward": 0xF0054, // md-arrow_right
         "auto_awesome": 0xF0674, // md-creation
         "balance": 0xF05D1, // md-scale_balance
-        "battery": 0xF0079, // md-battery
         "battery_alert": 0xF0083, // md-battery_alert
         "battery_android_full": 0xF0079, // md-battery
         "battery_charging_full": 0xF0084, // md-battery_charging
@@ -52,7 +51,6 @@ Singleton {
         "circle": 0xF0765, // md-circle
         "close": 0xF0156, // md-close
         "close_fullscreen": 0xF004C, // md-arrow_collapse
-        "cloud": 0xF015F, // md-cloud
         "coffee": 0xF0176, // md-coffee
         "computer": 0xF0322, // md-laptop
         "content_copy": 0xF018F, // md-content_copy
@@ -93,7 +91,6 @@ Singleton {
         "notifications_active": 0xF009E, // md-bell_ring
         "notifications_off": 0xF009B, // md-bell_off
         "open_in_full": 0xF004D, // md-arrow_expand
-        "open_in_new": 0xF03CC, // md-open_in_new
         "pause": 0xF03E4, // md-pause
         "person_add": 0xF0014, // md-account_plus
         // Used as the CPU icon in the bar (SystemStatus), so it maps to a chip, not a calendar
@@ -103,7 +100,6 @@ Singleton {
         "public": 0xF059F, // md-web
         "push_pin": 0xF0403, // md-pin
         "refresh": 0xF0450, // md-refresh
-        "region": 0xF0489, // md-selection
         "repeat": 0xF0456, // md-repeat
         "repeat_one": 0xF0458, // md-repeat_once
         "restart_alt": 0xF0709, // md-restart
@@ -116,7 +112,6 @@ Singleton {
         "signal_wifi_4_bar": 0xF0928, // md-wifi_strength_4
         "skip_next": 0xF04AD, // md-skip_next
         "skip_previous": 0xF04AE, // md-skip_previous
-        "smart_toy": 0xF06A9, // md-robot
         "speed": 0xF04C5, // md-speedometer
         "sports_esports": 0xF0297, // md-gamepad_variant
         "stop": 0xF04DB, // md-stop
@@ -135,7 +130,6 @@ Singleton {
         "web_asset": 0xF08C6, // md-application
         "wifi": 0xF05A9, // md-wifi
         "wifi_off": 0xF05AA, // md-wifi_off
-        "window": 0xF05AF, // md-window_maximize
     })
 
     // Glyph to draw for a Material Symbols name under the active style.

@@ -75,12 +75,36 @@ PanelWindow {
         right: true
     }
 
+    function commitPendingFields() {
+        if (typeof modelField !== "undefined" && modelField)
+            Services.AiChat.selectModel(modelField.text);
+        if (typeof systemPromptField !== "undefined" && systemPromptField) {
+            const prompt = systemPromptField.text.trim();
+            if (Config.Preferences.ai.systemPrompt !== prompt)
+                Config.Preferences.ai.systemPrompt = prompt;
+        }
+        if (typeof ollamaUrlField !== "undefined" && ollamaUrlField) {
+            const url = ollamaUrlField.text.trim() || "http://127.0.0.1:11434";
+            if (Config.Preferences.ai.ollamaUrl !== url) {
+                Config.Preferences.ai.ollamaUrl = url;
+                Services.AiChat.refreshDetection();
+            }
+        }
+        if (typeof customBaseUrlField !== "undefined" && customBaseUrlField) {
+            const baseUrl = customBaseUrlField.text.trim();
+            if (Config.Preferences.ai.customBaseUrl !== baseUrl)
+                Config.Preferences.ai.customBaseUrl = baseUrl;
+        }
+    }
+
     function closeWindow() {
+        commitPendingFields();
         Services.WindowControl.settingsVisible = false;
         Services.WindowControl.settingsMonitor = null;
     }
 
     function selectSection(index) {
+        commitPendingFields();
         const clamped = Math.max(0, Math.min(index, sections.length - 1));
         activeSection = clamped;
         contentFlickable.contentY = 0;
@@ -158,10 +182,12 @@ PanelWindow {
 
     Component.onCompleted: prepareWindow()
     onRequestedVisibleChanged: {
-        if (requestedVisible)
+        if (requestedVisible) {
             prepareWindow();
-        else
+        } else {
+            commitPendingFields();
             openPrepared = false;
+        }
     }
 
     contentItem {
@@ -1205,6 +1231,7 @@ PanelWindow {
                                     }
 
                                     Widgets.ThemedTextField {
+                                        id: systemPromptField
                                         Layout.fillWidth: true
                                         implicitHeight: 36
                                         placeholderText: "e.g. Answer concisely in Portuguese."
@@ -1231,7 +1258,7 @@ PanelWindow {
                                         Rectangle {
                                             implicitHeight: 22
                                             implicitWidth: ollamaBadge.implicitWidth + 14
-                                            radius: 11
+                                            radius: Config.Theme.scaledRadius(11)
                                             color: Services.AiChat.ollamaRunning
                                                 ? Config.Theme.alpha(Config.Theme.colGreen, 0.18)
                                                 : Config.Theme.alpha(Config.Theme.colTextSec, 0.14)
@@ -1410,6 +1437,7 @@ PanelWindow {
                                     }
 
                                     Widgets.ThemedTextField {
+                                        id: customBaseUrlField
                                         visible: aiSection.selectedApiKeyProvider === "custom"
                                         Layout.fillWidth: true
                                         implicitHeight: 36

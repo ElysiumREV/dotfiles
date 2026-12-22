@@ -26,7 +26,9 @@ Singleton {
     property bool leftSidebarVisible: false
     property var leftSidebarMonitor: null
 
-    function closeOverlays(): void {
+    signal overlaysClosed()
+
+    function closeOverlays(keepNotificationCenter): void {
         launcherVisible = false;
         launcherMonitor = null;
         logoutVisible = false;
@@ -45,6 +47,9 @@ Singleton {
         settingsMonitor = null;
         leftSidebarVisible = false;
         leftSidebarMonitor = null;
+        if (!keepNotificationCenter)
+            Notifications.closeCenter();
+        overlaysClosed();
     }
 
     function openLauncher(monitor): void {

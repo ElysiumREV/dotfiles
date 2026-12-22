@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import ".." as Config
+import "../services" as Services
 import "../widgets" as Widgets
 
 Scope {
@@ -134,19 +135,20 @@ Scope {
                 mediaPrevious: "Previous track",
                 increaseBrightness: "Increase brightness",
                 decreaseBrightness: "Decrease brightness",
-                syncBrightness: "Sync brightness",
                 toggleKeybindCheatsheet: "Toggle shortcut cheatsheet",
+                toggleSettings: "Open settings",
+                toggleLeftSidebar: "Toggle AI assistant sidebar",
                 toggleShortcutHub: "Toggle quick shortcuts",
                 toggleVolumeMixer: "Toggle volume mixer",
                 toggleDoNotDisturb: "Toggle Do Not Disturb",
                 toggleColorMode: "Toggle light/dark mode",
+                setColorScheme: "Set color scheme",
                 setStyle: "Set visual style",
                 cycleStyle: "Cycle visual style",
                 toggleScreenRecording: "Start/stop screen recording",
                 toggleBrowserChooser: "Toggle browser chooser",
                 openBrowserChooser: "Choose a browser for a link",
                 toggleGoogleDrive: "Toggle Google Drive accounts",
-                cancelScreenshot: "Cancel screenshot",
                 toggleProfile: "Toggle a context profile",
                 clearProfile: "Turn off the context profile",
                 toggleCaffeine: "Keep awake on/off",
@@ -207,6 +209,8 @@ Scope {
             return;
         }
 
+        Services.WindowControl.closeOverlays();
+
         // Keep the compositor window that had keyboard focus before the
         // layer-shell panel takes it. Reopening during the short close delay
         // should keep the original target instead of remembering the panel.
@@ -240,6 +244,13 @@ Scope {
         if (!toplevel || active)
             return;
         toplevel.wayland?.activate();
+    }
+
+    Connections {
+        target: Services.WindowControl
+        function onOverlaysClosed() {
+            root.close();
+        }
     }
 
     Timer {
@@ -343,6 +354,11 @@ Scope {
                             cornerRadius: Config.Theme.radiusFloating
 
                             Widgets.SurfaceShadow {}
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: mouse => mouse.accepted = true
+                            }
 
                             ColumnLayout {
                                 anchors.fill: parent

@@ -443,7 +443,8 @@ Singleton {
                     root.errorText = "Could not change the DNS.";
             }
         }
-        onExited: root.runNext()
+        // Restarting the same Process synchronously from its own onExited can drop the next run.
+        onExited: Qt.callLater(() => root.runNext())
     }
 
     // The notification's button answers on stdout ("auto") when clicked.

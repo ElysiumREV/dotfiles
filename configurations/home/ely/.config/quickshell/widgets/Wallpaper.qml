@@ -146,7 +146,10 @@ PanelWindow {
             selectIndex(0);
             Qt.callLater(() => searchField.forceActiveFocus());
             event.accepted = true;
-        } else if (event.text && !event.text.startsWith("\u001b")) {
+        } else if (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                && event.text && event.text.length > 0
+                && event.text.charCodeAt(0) >= 32
+                && event.text.charCodeAt(0) !== 127) {
             searchText += event.text;
             selectIndex(0);
             Qt.callLater(() => searchField.forceActiveFocus());
@@ -426,6 +429,11 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: root.wallpaperDirectory
                         onTextChanged: root.wallpaperDirectory = text
+                        onAccepted: root.scanDirectory(directoryField.text)
+                        Keys.onEscapePressed: event => {
+                            root.closePicker();
+                            event.accepted = true;
+                        }
                         placeholderText: "Wallpaper folder path"
                         fieldRadius: Config.Theme.scaledRadius(9)
                         font.pixelSize: Config.Theme.fontSizeSmall

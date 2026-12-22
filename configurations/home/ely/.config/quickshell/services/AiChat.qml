@@ -33,6 +33,7 @@ Singleton {
 
     property string cliSessionId: ""
     property string lastError: ""
+    property bool lastErrorInBubble: false
     property string secretNotice: ""
 
     property int activeAssistantIndex: -1
@@ -41,17 +42,17 @@ Singleton {
     property string detectBuffer: ""
 
     readonly property var providerCatalog: [
-        { id: "ollama", label: "Ollama", kind: "local", icon: "memory" },
-        { id: "agy", label: "Antigravity CLI", kind: "cli", icon: "terminal" },
-        { id: "claude", label: "Claude Code", kind: "cli", icon: "terminal" },
-        { id: "codex", label: "Codex CLI", kind: "cli", icon: "terminal" },
-        { id: "gemini_cli", label: "Gemini CLI", kind: "cli", icon: "terminal" },
-        { id: "opencode", label: "OpenCode", kind: "cli", icon: "terminal" },
-        { id: "gemini_api", label: "Gemini API", kind: "api", icon: "cloud" },
-        { id: "openai", label: "OpenAI API", kind: "api", icon: "cloud" },
-        { id: "openrouter", label: "OpenRouter", kind: "api", icon: "cloud" },
-        { id: "anthropic", label: "Anthropic API", kind: "api", icon: "cloud" },
-        { id: "custom", label: "Custom OpenAI API", kind: "api", icon: "cloud" }
+        { id: "ollama", label: "Ollama", kind: "local" },
+        { id: "agy", label: "Antigravity CLI", kind: "cli" },
+        { id: "claude", label: "Claude Code", kind: "cli" },
+        { id: "codex", label: "Codex CLI", kind: "cli" },
+        { id: "gemini_cli", label: "Gemini CLI", kind: "cli" },
+        { id: "opencode", label: "OpenCode", kind: "cli" },
+        { id: "gemini_api", label: "Gemini API", kind: "api" },
+        { id: "openai", label: "OpenAI API", kind: "api" },
+        { id: "openrouter", label: "OpenRouter", kind: "api" },
+        { id: "anthropic", label: "Anthropic API", kind: "api" },
+        { id: "custom", label: "Custom OpenAI API", kind: "api" }
     ]
 
     readonly property var defaultApiModels: ({
@@ -184,7 +185,6 @@ Singleton {
             id: entry.id,
             label: entry.label,
             kind: entry.kind,
-            icon: entry.icon,
             available: isProviderAvailable(entry.id),
             detail: providerDetail(entry.id)
         }));
@@ -226,6 +226,7 @@ Singleton {
         Config.Preferences.ai.provider = providerId;
         cliSessionId = "";
         lastError = "";
+        lastErrorInBubble = false;
 
         // Clear incompatible model overrides when switching backends.
         const currentModel = String(Config.Preferences.ai.model || "").trim();
@@ -305,6 +306,7 @@ Singleton {
     function startBackendTurn(): bool {
         const targetProvider = effectiveProvider;
         if (!targetProvider) {
+            lastErrorInBubble = false;
             lastError = "No AI backend available. Start Ollama, install a CLI (agy/claude/codex/gemini/opencode), or add an API key in Settings → AI.";
             return false;
         }
@@ -364,6 +366,7 @@ Singleton {
         // Reset CLI session so the regenerated turn does not include the discarded reply.
         cliSessionId = "";
         lastError = "";
+        lastErrorInBubble = false;
         return startBackendTurn();
     }
 
@@ -373,6 +376,7 @@ Singleton {
         chatModel.clear();
         cliSessionId = "";
         lastError = "";
+        lastErrorInBubble = false;
         activeAssistantIndex = -1;
     }
 
@@ -397,11 +401,13 @@ Singleton {
             return false;
 
         if (!effectiveProvider) {
+            lastErrorInBubble = false;
             lastError = "No AI backend available. Start Ollama, install a CLI (agy/claude/codex/gemini/opencode), or add an API key in Settings → AI.";
             return false;
         }
 
         lastError = "";
+        lastErrorInBubble = false;
         chatModel.append({
             role: "user",
             content: text,
@@ -441,6 +447,7 @@ Singleton {
             chatModel.setProperty(activeAssistantIndex, "content", ev.text);
         } else if (ev.type === "error") {
             const msg = String(ev.message || "Request failed.");
+            lastErrorInBubble = true;
             lastError = msg;
             chatModel.setProperty(activeAssistantIndex, "content", msg);
             chatModel.setProperty(activeAssistantIndex, "error", true);
@@ -544,6 +551,7 @@ Singleton {
                         : ("Backend exited with code " + exitCode + ".");
                     chatModel.setProperty(root.activeAssistantIndex, "content", msg);
                     chatModel.setProperty(root.activeAssistantIndex, "error", true);
+                    root.lastErrorInBubble = true;
                     root.lastError = msg;
                 }
             }

@@ -92,7 +92,7 @@ Singleton {
                 console.warn(`[StyleControl] apply_style.sh exited with ${exitCode}.`);
             if (root.pending) {
                 root.pending = false;
-                root.apply();
+                Qt.callLater(() => root.apply());
             }
         }
     }

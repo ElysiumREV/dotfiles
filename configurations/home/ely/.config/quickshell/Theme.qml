@@ -110,13 +110,11 @@ Singleton {
     readonly property int fontWeight: style.fontWeight
     readonly property int fontWeightStrong: style.fontWeightStrong
     readonly property string iconStyle: style.iconStyle
-    readonly property string selectionStyle: style.selectionStyle
     readonly property int fontSizeCaption: style.fontSizeCaption
     readonly property int fontSizeSmall: style.fontSizeSmall
     readonly property int fontSize: style.fontSize
     readonly property int fontSizeLarge: style.fontSizeLarge
     readonly property var fontAxesDisplay: style.fontAxesDisplay
-    readonly property string fieldStyle: style.fieldStyle
 
     // Spacing, corners and interactive states
     readonly property int spaceXs: style.spaceXs
@@ -140,8 +138,6 @@ Singleton {
     readonly property int iconSizeXl: style.iconSizeXl
     readonly property int iconSizeHero: style.iconSizeHero
     readonly property int controlMinSize: style.controlMinSize
-    readonly property bool buttonPill: style.buttonPill
-    readonly property int radiusButtonPressed: style.radiusButtonPressed
     readonly property bool pressRipple: style.pressRipple
     readonly property bool iconFillActive: style.iconFillActive
     readonly property real stateHoverOpacity: style.stateHoverOpacity

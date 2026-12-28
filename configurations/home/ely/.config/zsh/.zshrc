@@ -110,6 +110,11 @@ alias gd='git diff'
 alias gl='git log --oneline -n 20'
 alias lg='lazygit'
 
+# Dotfiles workflow
+alias dots='cd ~/dotfiles'
+alias dotup='~/dotfiles/install.sh -s'
+alias dotbak='~/dotfiles/backup.sh'
+
 # --- Functions ---
 # warp-svc is disabled at boot (system/common/apply.sh); start it on demand.
 warp-cli() {
@@ -134,10 +139,17 @@ if command -v zoxide >/dev/null 2>&1; then
 fi
 
 if command -v fzf >/dev/null 2>&1; then
+    export FZF_DEFAULT_OPTS='--color=16 --height=50% --layout=reverse --border=rounded --info=inline'
     if command -v fd >/dev/null 2>&1; then
         export FZF_DEFAULT_COMMAND='fd --type f --strip-cwd-prefix --hidden --follow --exclude .git'
         export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
         export FZF_ALT_C_COMMAND='fd --type d --strip-cwd-prefix --hidden --follow --exclude .git'
+    fi
+    if command -v bat >/dev/null 2>&1; then
+        export FZF_CTRL_T_OPTS="--preview 'if [ -d {} ]; then eza --tree --level=2 --icons=always --color=always {} 2>/dev/null || ls -la {}; else bat --color=always --style=numbers --line-range=:200 {}; fi' --preview-window='right:55%:wrap'"
+    fi
+    if command -v eza >/dev/null 2>&1; then
+        export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=always --color=always {}' --preview-window='right:50%'"
     fi
     [[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
     [[ -f /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh

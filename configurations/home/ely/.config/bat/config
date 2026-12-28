@@ -1,0 +1,9 @@
+# ============================================================
+# bat configuration
+# Uses ANSI theme to follow Kitty / Matugen colors.
+# ============================================================
+
+--theme="ansi"
+--style="numbers,changes,header"
+--italic-text=always
+--paging=auto

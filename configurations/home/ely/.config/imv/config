@@ -1,0 +1,38 @@
+# ============================================================
+# imv configuration
+# ============================================================
+
+[options]
+background = 111111
+scaling_mode = shrink
+upscaling_method = nearest_neighbour
+overlay = false
+overlay_font = JetBrainsMono Nerd Font:12
+loop_input = true
+
+[binds]
+q = quit
+f = fullscreen
+d = overlay
+
+<Left> = prev
+<Right> = next
+p = prev
+n = next
+
+h = pan 50 0
+j = pan 0 -50
+k = pan 0 50
+l = pan -50 0
+
+<equal> = zoom 10
+<plus> = zoom 10
+<minus> = zoom -10
+0 = reset
+
+r = rotate by 90
+<Shift+R> = rotate by -90
+
+# Copy image or file path to Wayland clipboard
+y = exec sh -c 'wl-copy < "$imv_current_file"'
+<Shift+Y> = exec sh -c 'printf "%s" "$imv_current_file" | wl-copy'

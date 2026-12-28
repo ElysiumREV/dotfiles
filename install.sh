@@ -62,7 +62,17 @@ WARNINGS=()
 HAS_GPU_AMD=0
 HAS_GPU_NVIDIA=0
 HAS_GPU_INTEL=0
+GPU_DETECTED=0
 PACMAN_DB_SYNCED=0
+
+START_SECONDS=0
+NEEDS_REBOOT=0
+
+CHOICES_COLLECTED=0
+INSTALL_AUR=0
+PENDING_AUR_PKGS=()
+PREFILLED_GIT_NAME=""
+PREFILLED_GIT_EMAIL=""
 
 TEMP_PATHS=()
 SUDO_KEEPALIVE_PID=""
@@ -160,6 +170,51 @@ enable_multilib() {
   success "Multilib habilitado."
 }
 
+configure_pacman_and_makepkg() {
+  local pacman_changed=0
+
+  if ! grep -Eq '^[[:space:]]*Color([[:space:]]|$)' /etc/pacman.conf; then
+    if grep -Eq '^[[:space:]]*#[[:space:]]*Color([[:space:]]|$)' /etc/pacman.conf; then
+      sudo sed -i -E 's/^[[:space:]]*#[[:space:]]*(Color)([[:space:]]|$)/\1\2/' /etc/pacman.conf
+    else
+      sudo sed -i -E '/^[[:space:]]*\[options\][[:space:]]*$/a Color' /etc/pacman.conf
+    fi
+    pacman_changed=1
+  fi
+
+  local current_pd=""
+  current_pd=$(
+    sed -nE 's/^[[:space:]]*ParallelDownloads[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' /etc/pacman.conf | head -n1
+  )
+
+  if [[ -z "$current_pd" ]]; then
+    if grep -Eq '^[[:space:]]*#[[:space:]]*ParallelDownloads[[:space:]]*=' /etc/pacman.conf; then
+      sudo sed -i -E 's/^[[:space:]]*#[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 10/' /etc/pacman.conf
+    else
+      sudo sed -i -E '/^[[:space:]]*\[options\][[:space:]]*$/a ParallelDownloads = 10' /etc/pacman.conf
+    fi
+    pacman_changed=1
+  elif ((current_pd < 10)); then
+    sudo sed -i -E 's/^[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 10/' /etc/pacman.conf
+    pacman_changed=1
+  fi
+
+  if ((pacman_changed == 1)); then
+    success "Pacman configurado (Color + ParallelDownloads = 10)."
+  else
+    success "Pacman já configurado (Color + ParallelDownloads >= 10)."
+  fi
+
+  local makepkg_dropin="/etc/makepkg.conf.d/99-parallel.conf"
+  if [[ -f "$makepkg_dropin" ]] && grep -Eq '^[[:space:]]*MAKEFLAGS=' "$makepkg_dropin"; then
+    success "makepkg paralelo já configurado ($makepkg_dropin)."
+  else
+    # shellcheck disable=SC2016
+    printf 'MAKEFLAGS="-j$(nproc)"\n' | sudo install -Dm644 /dev/stdin "$makepkg_dropin"
+    success "makepkg configurado para compilação paralela ($makepkg_dropin)."
+  fi
+}
+
 # ============================================================
 # PACMAN
 # ============================================================
@@ -241,22 +296,6 @@ sync_system_once() {
   PACMAN_DB_SYNCED=1
 }
 
-install_arch_system_packages() {
-  if [[ "$PACMAN_DB_SYNCED" != "1" ]]; then
-    die "As bases do Pacman ainda não foram sincronizadas com atualização completa."
-  fi
-
-  local all_pkgs=("${PACMAN_PKGS[@]}" "${PACMAN_APPS[@]}")
-
-  validate_pacman_packages "${all_pkgs[@]}"
-
-  info "Instalando pacotes Arch..."
-
-  sudo pacman -S --noconfirm --needed "${all_pkgs[@]}"
-
-  success "Pacotes Arch instalados."
-}
-
 install_optional_group() {
   local group_name="$1"
   local group_variable="$2"
@@ -284,16 +323,151 @@ install_optional_group() {
   fi
 }
 
-install_optional_arch_packages() {
+collect_install_choices() {
+  local include_git="${1:-0}"
+
+  info "Configurando opções da instalação (todas as perguntas agora)..."
+
+  detect_gpu
+  add_gpu_lib32_to_gaming
+
+  OPTIONAL_SELECTED_PKGS=()
   install_optional_group "Jogos (Steam, Proton, ferramentas)" OPTIONAL_GAMING_PKGS
 
-  if [[ ${#OPTIONAL_SELECTED_PKGS[@]} -eq 0 ]]; then
-    return
+  INSTALL_AUR=0
+  PENDING_AUR_PKGS=()
+  if [[ ${#AUR_PKGS[@]} -gt 0 ]]; then
+    mapfile -t PENDING_AUR_PKGS < <(pacman -T "${AUR_PKGS[@]}" || true)
+    if [[ ${#PENDING_AUR_PKGS[@]} -eq 0 ]]; then
+      success "Todos os pacotes AUR já estão instalados."
+    else
+      local pkg response
+      echo
+      echo -e "${YELLOW}${BOLD}Pacotes AUR pendentes (${#PENDING_AUR_PKGS[@]}):${RESET}"
+      for pkg in "${PENDING_AUR_PKGS[@]}"; do
+        echo -e "  ${CYAN}•${RESET} $pkg"
+      done
+      echo
+      read -rp "Instalar pacotes AUR (com verificação aur-scan)? [y/N] " response
+      if [[ "${response,,}" == "y" ]]; then
+        INSTALL_AUR=1
+      else
+        info "Pacotes AUR serão ignorados."
+      fi
+    fi
   fi
 
-  validate_pacman_packages "${OPTIONAL_SELECTED_PKGS[@]}"
-  sudo pacman -S --noconfirm --needed "${OPTIONAL_SELECTED_PKGS[@]}"
-  success "Grupos opcionais instalados."
+  PREFILLED_GIT_NAME=""
+  PREFILLED_GIT_EMAIL=""
+  if ((include_git == 1)); then
+    local cur_name="" cur_email=""
+    if command -v git >/dev/null 2>&1; then
+      cur_name="$(git config --global user.name || true)"
+      cur_email="$(git config --global user.email || true)"
+    fi
+    if [[ -n "$cur_name" && -n "$cur_email" ]]; then
+      success "Identidade do git já configurada ($cur_name)."
+    else
+      echo
+      info "Identidade do git (usada nos commits; deixe vazio para pular):"
+      if [[ -n "$cur_name" ]]; then
+        PREFILLED_GIT_NAME="$cur_name"
+      else
+        read -rp "  Nome: " PREFILLED_GIT_NAME
+      fi
+      if [[ -n "$cur_email" ]]; then
+        PREFILLED_GIT_EMAIL="$cur_email"
+      else
+        read -rp "  E-mail: " PREFILLED_GIT_EMAIL
+      fi
+    fi
+  fi
+
+  local machine_type="Desktop"
+  if ls /sys/class/power_supply/BAT* >/dev/null 2>&1; then
+    machine_type="Notebook"
+  fi
+
+  local gpu_labels=()
+  ((HAS_GPU_AMD == 1)) && gpu_labels+=("AMD")
+  ((HAS_GPU_INTEL == 1)) && gpu_labels+=("Intel")
+  ((HAS_GPU_NVIDIA == 1)) && gpu_labels+=("NVIDIA")
+  local gpu_summary="não identificada"
+  [[ ${#gpu_labels[@]} -gt 0 ]] && gpu_summary="${gpu_labels[*]}"
+
+  echo
+  info "Resumo da instalação:"
+  echo -e "  ${CYAN}•${RESET} Perfil: ${BOLD}${machine_type}${RESET} | GPU: ${BOLD}${gpu_summary}${RESET}"
+  echo -e "  ${CYAN}•${RESET} Jogos (Steam/Proton): $( ((${#OPTIONAL_SELECTED_PKGS[@]} > 0)) && echo "${#OPTIONAL_SELECTED_PKGS[@]} pacote(s)" || echo "já instalado ou ignorado" )"
+  echo -e "  ${CYAN}•${RESET} AUR: $( ((INSTALL_AUR == 1)) && echo "${#PENDING_AUR_PKGS[@]} pacote(s) via aur-scan" || echo "já instalado ou ignorado" )"
+  if ((include_git == 1)) && [[ -n "$PREFILLED_GIT_NAME" && -n "$PREFILLED_GIT_EMAIL" ]]; then
+    echo -e "  ${CYAN}•${RESET} Git: ${PREFILLED_GIT_NAME} <${PREFILLED_GIT_EMAIL}>"
+  fi
+  echo
+
+  CHOICES_COLLECTED=1
+}
+
+install_all_official_packages() {
+  if [[ "$PACMAN_DB_SYNCED" != "1" ]]; then
+    die "As bases do Pacman ainda não foram sincronizadas com atualização completa."
+  fi
+
+  local candidates=(
+    "${PACMAN_PKGS[@]}"
+    "${PACMAN_APPS[@]}"
+    "${OPTIONAL_SELECTED_PKGS[@]}"
+  )
+
+  if ((HAS_GPU_AMD == 1)); then
+    candidates+=("${AMD_PKGS[@]}")
+  fi
+  if ((HAS_GPU_INTEL == 1)); then
+    candidates+=("${INTEL_PKGS[@]}")
+  fi
+
+  if ! pacman -Qq ly >/dev/null 2>&1 && pacman -Si ly >/dev/null 2>&1; then
+    candidates+=(ly)
+  fi
+
+  if ! command -v paru >/dev/null 2>&1 && pacman -Si paru >/dev/null 2>&1; then
+    candidates+=(paru)
+  fi
+
+  # Inclui pacotes de desktop no mesmo batch para evitar transações extras no apply.sh.
+  if ! ls /sys/class/power_supply/BAT* >/dev/null 2>&1; then
+    local desktop_pkg
+    for desktop_pkg in scx-scheds scx-tools ananicy-cpp cachyos-ananicy-rules; do
+      if pacman -Si "$desktop_pkg" >/dev/null 2>&1; then
+        candidates+=("$desktop_pkg")
+      fi
+    done
+  fi
+
+  local batch_pkgs=() pkg
+  local -A seen=()
+  for pkg in "${candidates[@]}"; do
+    [[ -n "$pkg" && -z "${seen[$pkg]:-}" ]] || continue
+    seen["$pkg"]=1
+    batch_pkgs+=("$pkg")
+  done
+
+  validate_pacman_packages "${batch_pkgs[@]}"
+
+  info "Instalando todos os pacotes oficiais em lote (${#batch_pkgs[@]} pacotes)..."
+  sudo pacman -S --noconfirm --needed "${batch_pkgs[@]}"
+  success "Pacotes oficiais instalados."
+
+  if ((HAS_GPU_NVIDIA == 1)); then
+    warn "GPU NVIDIA detectada: drivers NVIDIA não são instalados automaticamente."
+    warn "Configure o driver NVIDIA conforme sua necessidade."
+    WARNINGS+=("GPU NVIDIA: instale e configure o driver manualmente.")
+  fi
+
+  if ((HAS_GPU_AMD == 0 && HAS_GPU_NVIDIA == 0 && HAS_GPU_INTEL == 0)); then
+    warn "Não foi possível determinar a GPU."
+    warn "Nenhum driver específico será instalado."
+  fi
 }
 
 # ============================================================
@@ -392,6 +566,7 @@ setup_system_tweaks() {
   else
     run_system_tweaks desktop "desempenho (desktop)"
   fi
+  NEEDS_REBOOT=1
 }
 
 # ============================================================
@@ -403,47 +578,86 @@ install_extra_packages() {
     return
   fi
 
-  local missing_aur=() pkg
-  mapfile -t missing_aur < <(pacman -T "${AUR_PKGS[@]}" || true)
+  local missing_aur=() pkg response
 
-  if [[ ${#missing_aur[@]} -eq 0 ]]; then
-    success "Todos os pacotes AUR já estão instalados."
-    return 0
-  fi
+  if ((CHOICES_COLLECTED == 1)); then
+    missing_aur=("${PENDING_AUR_PKGS[@]}")
+    if [[ ${#missing_aur[@]} -eq 0 ]]; then
+      success "Todos os pacotes AUR já estão instalados."
+      return 0
+    fi
+    if ((INSTALL_AUR != 1)); then
+      WARNINGS+=(
+        "Pacotes AUR não instalados. Rode manualmente: paru -S ${missing_aur[*]}"
+      )
+      warn "Pacotes AUR ignorados."
+      return 0
+    fi
+  else
+    mapfile -t missing_aur < <(pacman -T "${AUR_PKGS[@]}" || true)
 
-  echo
-  echo -e "${YELLOW}${BOLD}Pacotes AUR pendentes (${#missing_aur[@]}):${RESET}"
+    if [[ ${#missing_aur[@]} -eq 0 ]]; then
+      success "Todos os pacotes AUR já estão instalados."
+      return 0
+    fi
 
-  for pkg in "${missing_aur[@]}"; do
-    echo -e "  ${CYAN}•${RESET} $pkg"
-  done
+    echo
+    echo -e "${YELLOW}${BOLD}Pacotes AUR pendentes (${#missing_aur[@]}):${RESET}"
 
-  echo
-  echo -e "${BOLD}Deseja instalar os pacotes AUR agora? [y/N]${RESET}"
-  read -r response
+    for pkg in "${missing_aur[@]}"; do
+      echo -e "  ${CYAN}•${RESET} $pkg"
+    done
 
-  if [[ "${response,,}" != "y" ]]; then
-    WARNINGS+=(
-      "Pacotes AUR não instalados. Rode manualmente: paru -S ${missing_aur[*]}"
-    )
+    echo
+    read -rp "Deseja instalar os pacotes AUR agora (via aur-scan)? [y/N] " response
 
-    warn "Pacotes AUR ignorados."
-    return
+    if [[ "${response,,}" != "y" ]]; then
+      WARNINGS+=(
+        "Pacotes AUR não instalados. Rode manualmente: paru -S ${missing_aur[*]}"
+      )
+
+      warn "Pacotes AUR ignorados."
+      return 0
+    fi
   fi
 
   install_paru
-  info "Instalando pacotes AUR..."
 
-  if ! paru -S --needed "${missing_aur[@]}"; then
-    WARNINGS+=(
-      "Falha ao instalar um ou mais pacotes AUR. Rode manualmente: paru -S ${missing_aur[*]}"
-    )
-
-    warn "Falha na instalação de pacotes AUR."
-    return
+  # Bootstrap do aur-scanner primeiro para validar os demais pacotes AUR sem interação.
+  if ! command -v aur-scan >/dev/null 2>&1; then
+    info "Instalando aur-scanner para verificar pacotes AUR..."
+    if ! paru -S --needed --noconfirm --skipreview aur-scanner; then
+      warn "Não foi possível instalar o aur-scanner; instalação automática do AUR pulada por segurança."
+      WARNINGS+=(
+        "Falha ao instalar aur-scanner. Instale os pacotes AUR manualmente: paru -S ${missing_aur[*]}"
+      )
+      return 0
+    fi
+    success "aur-scanner instalado."
   fi
 
-  success "Pacotes AUR instalados."
+  local remaining_aur=()
+  for pkg in "${missing_aur[@]}"; do
+    [[ "$pkg" == "aur-scanner" ]] && continue
+    remaining_aur+=("$pkg")
+  done
+
+  if [[ ${#remaining_aur[@]} -eq 0 ]]; then
+    success "Pacotes AUR instalados."
+    return 0
+  fi
+
+  local gate="${AUR_SCAN_GATE:-high}"
+  info "Instalando pacotes AUR (${#remaining_aur[@]}) com aur-scan (gate: $gate)..."
+
+  if aur-scan install --gate "$gate" --noconfirm "${remaining_aur[@]}"; then
+    success "Pacotes AUR verificados pelo aur-scan e instalados."
+  else
+    warn "aur-scan encontrou alertas ou falhou ao instalar pacotes AUR."
+    WARNINGS+=(
+      "Falha ou bloqueio do aur-scan nos pacotes AUR. Revise e instale manualmente: paru -S ${remaining_aur[*]}"
+    )
+  fi
 }
 
 # ============================================================
@@ -519,53 +733,66 @@ install_pywalfox() {
 # ============================================================
 
 detect_gpu() {
+  ((GPU_DETECTED == 1)) && return 0
+
   info "Detectando GPU..."
 
-  local gpu_info
+  local gpu_info=""
   HAS_GPU_AMD=0
   HAS_GPU_NVIDIA=0
   HAS_GPU_INTEL=0
 
-  if ! command -v lspci &>/dev/null; then
-    warn "lspci não está disponível. Não foi possível detectar a GPU."
-    return
-  fi
+  if command -v lspci &>/dev/null; then
+    gpu_info=$(
+      lspci |
+        grep -Ei \
+          'VGA compatible controller|3D controller|Display controller' ||
+        true
+    )
 
-  gpu_info=$(
-    lspci |
-      grep -Ei \
-        'VGA compatible controller|3D controller|Display controller' ||
-      true
-  )
+    if [[ -n "$gpu_info" ]]; then
+      echo
+      echo -e "${BOLD}GPUs detectadas:${RESET}"
+      echo "$gpu_info"
+      echo
 
-  if [[ -z "$gpu_info" ]]; then
-    warn "Nenhuma GPU PCI foi detectada."
-    return
-  fi
-
-  echo
-  echo -e "${BOLD}GPUs detectadas:${RESET}"
-  echo "$gpu_info"
-  echo
-
-  # Detecta cada fabricante independentemente para cobrir sistemas híbridos.
-  # \b evita falsos positivos como "ATI" dentro de "Corporation".
-  if grep -qiE '\b(AMD|ATI)\b' <<<"$gpu_info"; then
-    HAS_GPU_AMD=1
-    success "GPU AMD detectada."
-  fi
-  if grep -qiE '\bNVIDIA\b' <<<"$gpu_info"; then
-    HAS_GPU_NVIDIA=1
-    success "GPU NVIDIA detectada."
-  fi
-  if grep -qiE '\bIntel\b' <<<"$gpu_info"; then
-    HAS_GPU_INTEL=1
-    success "GPU Intel detectada."
+      # Detecta cada fabricante independentemente para cobrir sistemas híbridos.
+      # \b evita falsos positivos como "ATI" dentro de "Corporation".
+      if grep -qiE '\b(AMD|ATI)\b' <<<"$gpu_info"; then
+        HAS_GPU_AMD=1
+        success "GPU AMD detectada."
+      fi
+      if grep -qiE '\bNVIDIA\b' <<<"$gpu_info"; then
+        HAS_GPU_NVIDIA=1
+        success "GPU NVIDIA detectada."
+      fi
+      if grep -qiE '\bIntel\b' <<<"$gpu_info"; then
+        HAS_GPU_INTEL=1
+        success "GPU Intel detectada."
+      fi
+    fi
+  else
+    # Fallback via sysfs quando lspci (pciutils) ainda não foi instalado.
+    local vendor_file vendor
+    for vendor_file in /sys/class/drm/card*/device/vendor; do
+      [[ -r "$vendor_file" ]] || continue
+      vendor="$(<"$vendor_file")"
+      case "$vendor" in
+      0x1002) HAS_GPU_AMD=1 ;;
+      0x10de) HAS_GPU_NVIDIA=1 ;;
+      0x8086) HAS_GPU_INTEL=1 ;;
+      esac
+    done
+    ((HAS_GPU_AMD == 1)) && success "GPU AMD detectada (sysfs)."
+    ((HAS_GPU_NVIDIA == 1)) && success "GPU NVIDIA detectada (sysfs)."
+    ((HAS_GPU_INTEL == 1)) && success "GPU Intel detectada (sysfs)."
   fi
 
   if ((HAS_GPU_AMD == 0 && HAS_GPU_NVIDIA == 0 && HAS_GPU_INTEL == 0)); then
     warn "Fabricante da GPU não identificado."
   fi
+
+  GPU_DETECTED=1
 }
 
 # Acrescenta ao grupo de jogos as libs 32-bit das GPUs detectadas.
@@ -581,34 +808,6 @@ add_gpu_lib32_to_gaming() {
   fi
   if ((HAS_GPU_NVIDIA == 1)); then
     OPTIONAL_GAMING_PKGS+=(lib32-nvidia-utils)
-  fi
-}
-
-install_gpu_drivers() {
-  local gpu_pkgs=()
-
-  if ((HAS_GPU_AMD == 1)); then
-    gpu_pkgs+=("${AMD_PKGS[@]}")
-  fi
-  if ((HAS_GPU_INTEL == 1)); then
-    gpu_pkgs+=("${INTEL_PKGS[@]}")
-  fi
-
-  if [[ ${#gpu_pkgs[@]} -gt 0 ]]; then
-    info "Instalando stack gráfico (Mesa/Vulkan)..."
-    sudo pacman -S --noconfirm --needed "${gpu_pkgs[@]}"
-    success "Stack gráfico instalado."
-  fi
-
-  if ((HAS_GPU_NVIDIA == 1)); then
-    warn "GPU NVIDIA detectada: drivers NVIDIA não são instalados automaticamente."
-    warn "Configure o driver NVIDIA conforme sua necessidade."
-    WARNINGS+=("GPU NVIDIA: instale e configure o driver manualmente.")
-  fi
-
-  if ((HAS_GPU_AMD == 0 && HAS_GPU_NVIDIA == 0 && HAS_GPU_INTEL == 0)); then
-    warn "Não foi possível determinar a GPU."
-    warn "Nenhum driver específico será instalado."
   fi
 }
 
@@ -673,6 +872,7 @@ install_ly_if_needed() {
 
   info "Habilitando Ly em tty1..."
   sudo systemctl enable ly@tty1.service
+  NEEDS_REBOOT=1
 
   if ((other_dm == 1)); then
     success "Ly habilitado em tty1 ($current_dm_service desabilitado; já pode desinstalá-lo)."
@@ -1215,6 +1415,7 @@ setup_zsh() {
       die "Não foi possível definir o Zsh como shell padrão."
     fi
 
+    NEEDS_REBOOT=1
     success "Zsh definido como shell padrão."
   else
     success "Zsh já é o shell padrão."
@@ -1228,16 +1429,16 @@ setup_zsh() {
 install_dependencies() {
   info "Iniciando instalação para Arch/CachyOS..."
 
+  if ((CHOICES_COLLECTED == 0)); then
+    collect_install_choices 0
+  fi
+
   start_sudo_keepalive
   enable_multilib
+  configure_pacman_and_makepkg
   sync_system_once
-  install_arch_system_packages
+  install_all_official_packages
 
-  detect_gpu
-  add_gpu_lib32_to_gaming
-
-  install_optional_arch_packages
-  install_gpu_drivers
   install_ly_if_needed
   install_extra_packages
 
@@ -1264,9 +1465,14 @@ setup_git_identity() {
     return 0
   fi
 
-  info "Configurando a identidade do git (usada nos commits)."
-  [[ -n "$name" ]] || read -rp "Nome: " name
-  [[ -n "$email" ]] || read -rp "E-mail: " email
+  if ((CHOICES_COLLECTED == 1)); then
+    [[ -n "$name" ]] || name="$PREFILLED_GIT_NAME"
+    [[ -n "$email" ]] || email="$PREFILLED_GIT_EMAIL"
+  else
+    info "Configurando a identidade do git (usada nos commits)."
+    [[ -n "$name" ]] || read -rp "Nome: " name
+    [[ -n "$email" ]] || read -rp "E-mail: " email
+  fi
 
   if [[ -z "$name" || -z "$email" ]]; then
     WARNINGS+=("Identidade do git não configurada. Rode: git config --file ~/.gitconfig user.name \"Seu Nome\" && git config --file ~/.gitconfig user.email voce@exemplo.com")
@@ -1316,6 +1522,7 @@ update_configuration() {
 }
 
 full_install() {
+  collect_install_choices 1
   install_dependencies
   update_configuration
 }
@@ -1393,6 +1600,25 @@ update_flatpak_packages() {
   fi
 }
 
+check_pacnew_files() {
+  command -v pacdiff >/dev/null 2>&1 || return 0
+
+  local pacfiles=()
+  mapfile -t pacfiles < <(pacdiff -o 2>/dev/null || true)
+
+  if [[ ${#pacfiles[@]} -eq 0 ]]; then
+    success "Nenhum arquivo .pacnew/.pacsave pendente."
+    return 0
+  fi
+
+  warn "Arquivos .pacnew/.pacsave encontrados (${#pacfiles[@]}):"
+  local f
+  for f in "${pacfiles[@]}"; do
+    echo -e "  ${YELLOW}•${RESET} $f"
+  done
+  WARNINGS+=("${#pacfiles[@]} arquivo(s) .pacnew/.pacsave pendente(s): revise com 'sudo pacdiff'.")
+}
+
 sync_and_upgrade() {
   update_configuration
 
@@ -1446,6 +1672,7 @@ sync_and_upgrade() {
   ensure_essential_services
   update_aur_with_scan "${selected_aur[@]}"
   update_flatpak_packages
+  check_pacnew_files
 }
 
 # ============================================================
@@ -1515,6 +1742,8 @@ main() {
     esac
   fi
 
+  START_SECONDS=$SECONDS
+
   case "$action" in
   full) full_install ;;
   deps) install_dependencies ;;
@@ -1522,8 +1751,21 @@ main() {
   sync) sync_and_upgrade ;;
   esac
 
+  local elapsed=$((SECONDS - START_SECONDS))
+  local elapsed_fmt
+  if ((elapsed >= 60)); then
+    elapsed_fmt="$((elapsed / 60))m $((elapsed % 60))s"
+  else
+    elapsed_fmt="${elapsed}s"
+  fi
+
   echo
-  success "Concluído."
+  success "Concluído em ${elapsed_fmt}."
+
+  if ((NEEDS_REBOOT == 1)); then
+    echo
+    info "Reinicie o sistema (ou faça logout/login) para aplicar display manager, shell padrão e ajustes de sistema."
+  fi
 
   if [[ ${#WARNINGS[@]} -gt 0 ]]; then
     echo

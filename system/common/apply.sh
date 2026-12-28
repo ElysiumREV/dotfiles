@@ -12,7 +12,7 @@ if command -v pacman >/dev/null; then
   sudo install -Dm644 etc/pacman.d/hooks/proton-vpn-on-demand.hook /etc/pacman.d/hooks/proton-vpn-on-demand.hook
 fi
 
-echo "==> Políticas do Chrome (privacidade e Memory Saver; Helium usa as próprias)"
+echo "==> Políticas do Chrome (privacidade e Memory Saver)"
 sudo install -Dm644 etc/chrome-policies/work-browser.json /etc/opt/chrome/policies/managed/work-browser.json
 
 echo "==> Serviços só sob demanda"

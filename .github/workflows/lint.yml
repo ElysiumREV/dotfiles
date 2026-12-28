@@ -1,0 +1,23 @@
+name: Lint shell scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check bash syntax
+        run: |
+          bash -n bootstrap.sh install.sh packages.sh backup.sh \
+            system/common/apply.sh system/desktop/apply.sh system/laptop/apply.sh
+
+      - name: Run ShellCheck
+        run: |
+          shellcheck -x bootstrap.sh install.sh packages.sh backup.sh \
+            system/common/apply.sh system/desktop/apply.sh system/laptop/apply.sh

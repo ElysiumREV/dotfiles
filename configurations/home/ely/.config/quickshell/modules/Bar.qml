@@ -88,9 +88,15 @@ Variants {
                     }
 
                     Item {
+                        id: barContent
                         anchors.fill: parent
                         anchors.leftMargin: Config.Theme.barContentMargin
                         anchors.rightMargin: Config.Theme.barContentMargin
+
+                        readonly property bool quickActionsOnLeft: Config.Preferences.bar.quickActionsPosition === "left"
+                        readonly property real leftOccupiedWidth: leftModulesRow.width > 0
+                            ? (leftModulesRow.width + Config.Theme.moduleSpacing)
+                            : 0
 
                         Widgets.PopupLoadState {
                             id: launcherPopupState
@@ -140,64 +146,99 @@ Variants {
                                 && Hyprland.monitorFor(modelData) === Services.WindowControl.leftSidebarMonitor
                         }
 
-                        QsModules.ModuleGroup {
-                            id: aiSidebarGroup
-
-                            readonly property bool sidebarOpen: Services.WindowControl.leftSidebarVisible
-                                && Services.WindowControl.leftSidebarMonitor === Hyprland.monitorFor(modelData)
-
-                            visible: Config.Preferences.bar.showAiButton
-                            interactive: true
-                            backgroundVisible: false
-                            selected: sidebarOpen
-                            contentWidth: aiSidebarIcon.implicitWidth + 6
+                        // Left modules (AI toggle, optional quick actions, recording indicator)
+                        Row {
+                            id: leftModulesRow
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
-                            Accessible.role: Accessible.Button
-                            Accessible.name: "Toggle AI assistant sidebar"
-                            activeFocusOnTab: true
+                            height: Config.Theme.barHeight
+                            spacing: Config.Theme.moduleSpacing
 
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                                        || event.key === Qt.Key_Space) {
-                                    Services.WindowControl.toggleLeftSidebar(Hyprland.monitorFor(modelData));
-                                    event.accepted = true;
+                            QsModules.ModuleGroup {
+                                id: aiSidebarGroup
+
+                                readonly property bool sidebarOpen: Services.WindowControl.leftSidebarVisible
+                                    && Services.WindowControl.leftSidebarMonitor === Hyprland.monitorFor(modelData)
+
+                                visible: Config.Preferences.bar.showAiButton
+                                interactive: true
+                                backgroundVisible: false
+                                selected: sidebarOpen
+                                contentWidth: aiSidebarIcon.implicitWidth + 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                Accessible.role: Accessible.Button
+                                Accessible.name: "Toggle AI assistant sidebar"
+                                activeFocusOnTab: true
+
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                            || event.key === Qt.Key_Space) {
+                                        Services.WindowControl.toggleLeftSidebar(Hyprland.monitorFor(modelData));
+                                        event.accepted = true;
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: aiSidebarMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Services.WindowControl.toggleLeftSidebar(Hyprland.monitorFor(modelData))
+                                }
+
+                                Widgets.HintToolTip {
+                                    text: Services.AiChat.streaming
+                                        ? "AI Assistant (responding...)"
+                                        : "AI Assistant (Super+Shift+A)"
+                                    shown: aiSidebarMouse.containsMouse
+                                }
+
+                                Text {
+                                    id: aiSidebarIcon
+                                    anchors.centerIn: parent
+                                    text: Config.Icons.glyph("auto_awesome")
+                                    font.family: Config.Icons.familyFor(text)
+                                    font.pixelSize: Config.Theme.iconSizeSm
+                                    font.variableAxes: Config.Icons.axes(aiSidebarGroup.sidebarOpen || Services.AiChat.streaming)
+                                    renderType: Config.Icons.renderType(aiSidebarGroup.sidebarOpen || Services.AiChat.streaming)
+                                    color: (aiSidebarGroup.sidebarOpen || Services.AiChat.streaming || aiSidebarGroup.highlighted)
+                                        ? Config.Theme.colHighlight
+                                        : Config.Theme.colTextSec
+
+                                    SequentialAnimation on opacity {
+                                        running: Services.AiChat.streaming && !aiSidebarGroup.sidebarOpen
+                                        loops: Animation.Infinite
+                                        NumberAnimation { from: 0.45; to: 1.0; duration: 700; easing.type: Easing.InOutQuad }
+                                        NumberAnimation { from: 1.0; to: 0.45; duration: 700; easing.type: Easing.InOutQuad }
+                                        onStopped: aiSidebarIcon.opacity = 1.0
+                                    }
                                 }
                             }
 
-                            MouseArea {
-                                id: aiSidebarMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: Services.WindowControl.toggleLeftSidebar(Hyprland.monitorFor(modelData))
+                            QsModules.ModuleGroup {
+                                id: leftQuickActionsGroup
+                                visible: barContent.quickActionsOnLeft && leftQuickActions.hasVisibleItems
+                                backgroundVisible: true
+                                contentWidth: leftQuickActions.implicitWidth + 6
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                QsModules.QuickActions {
+                                    id: leftQuickActions
+                                    anchors.centerIn: parent
+                                }
                             }
 
-                            Widgets.HintToolTip {
-                                text: Services.AiChat.streaming
-                                    ? "AI Assistant (responding...)"
-                                    : "AI Assistant (Super+Shift+A)"
-                                shown: aiSidebarMouse.containsMouse
-                            }
+                            QsModules.ModuleGroup {
+                                id: leftRecordingGroup
+                                contentWidth: leftRecordingIndicator.implicitWidth
+                                visible: barContent.quickActionsOnLeft && Services.ScreenRecorder.recording
+                                interactive: true
+                                anchors.verticalCenter: parent.verticalCenter
 
-                            Text {
-                                id: aiSidebarIcon
-                                anchors.centerIn: parent
-                                text: Config.Icons.glyph("auto_awesome")
-                                font.family: Config.Icons.familyFor(text)
-                                font.pixelSize: Config.Theme.iconSizeSm
-                                font.variableAxes: Config.Icons.axes(aiSidebarGroup.sidebarOpen || Services.AiChat.streaming)
-                                renderType: Config.Icons.renderType(aiSidebarGroup.sidebarOpen || Services.AiChat.streaming)
-                                color: (aiSidebarGroup.sidebarOpen || Services.AiChat.streaming || aiSidebarGroup.highlighted)
-                                    ? Config.Theme.colHighlight
-                                    : Config.Theme.colTextSec
-
-                                SequentialAnimation on opacity {
-                                    running: Services.AiChat.streaming && !aiSidebarGroup.sidebarOpen
-                                    loops: Animation.Infinite
-                                    NumberAnimation { from: 0.45; to: 1.0; duration: 700; easing.type: Easing.InOutQuad }
-                                    NumberAnimation { from: 1.0; to: 0.45; duration: 700; easing.type: Easing.InOutQuad }
-                                    onStopped: aiSidebarIcon.opacity = 1.0
+                                QsModules.RecordingIndicator {
+                                    id: leftRecordingIndicator
+                                    anchors.centerIn: parent
+                                    groupHighlighted: leftRecordingGroup.highlighted
                                 }
                             }
                         }
@@ -206,8 +247,8 @@ Variants {
                             id: focusedAppGroup
 
                             backgroundVisible: false
-                            anchors.left: aiSidebarGroup.visible ? aiSidebarGroup.right : parent.left
-                            anchors.leftMargin: aiSidebarGroup.visible ? Config.Theme.moduleSpacing : 0
+                            anchors.left: leftModulesRow.width > 0 ? leftModulesRow.right : parent.left
+                            anchors.leftMargin: leftModulesRow.width > 0 ? Config.Theme.moduleSpacing : 0
                             anchors.verticalCenter: parent.verticalCenter
                             visible: Config.Preferences.bar.showFocusedApp && adaptiveLayout < 2
                             // Fits the whole title; only elides past the cap or
@@ -216,7 +257,7 @@ Variants {
                                 focusedAppTitle.implicitWidth,
                                 adaptiveLayout === 0 ? 480 : 240,
                                 mediaGroup.x
-                                    - (aiSidebarGroup.visible ? (aiSidebarGroup.width + Config.Theme.moduleSpacing) : 0)
+                                    - barContent.leftOccupiedWidth
                                     - Config.Theme.moduleSpacing - 12
                             )) : 0
                         }
@@ -346,7 +387,7 @@ Variants {
                             QsModules.ModuleGroup {
                                 id: recordingGroup
                                 contentWidth: recordingIndicator.implicitWidth
-                                visible: Services.ScreenRecorder.recording
+                                visible: !barContent.quickActionsOnLeft && Services.ScreenRecorder.recording
                                 interactive: true
                                 anchors.verticalCenter: parent.verticalCenter
 
@@ -354,6 +395,19 @@ Variants {
                                     id: recordingIndicator
                                     anchors.centerIn: parent
                                     groupHighlighted: recordingGroup.highlighted
+                                }
+                            }
+
+                            QsModules.ModuleGroup {
+                                id: rightQuickActionsGroup
+                                visible: !barContent.quickActionsOnLeft && rightQuickActions.hasVisibleItems
+                                backgroundVisible: true
+                                contentWidth: rightQuickActions.implicitWidth + 6
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                QsModules.QuickActions {
+                                    id: rightQuickActions
+                                    anchors.centerIn: parent
                                 }
                             }
 
@@ -405,11 +459,6 @@ Variants {
                                         onRequestMenu: {
                                             Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData), "volume");
                                         }
-                                    }
-
-                                    QsModules.Microphone {
-                                        groupHighlighted: deviceGroup.highlighted
-                                        anchors.verticalCenter: parent.verticalCenter
                                     }
 
                                     QsModules.Battery {
@@ -507,95 +556,6 @@ Variants {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData))
-                                        }
-                                    }
-
-                                    // Keep awake is on (click or Enter/Space toggles it off).
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: Services.Caffeine.active
-                                        activeFocusOnTab: visible
-                                        text: Config.Icons.glyph("coffee")
-                                        color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
-                                            : Config.Theme.colYellow
-                                        font.family: Config.Icons.familyFor(text)
-                                        font.pixelSize: Config.Theme.iconSizeSm
-                                        Accessible.role: Accessible.Button
-                                        Accessible.name: "Keep awake is on; turn it off"
-
-                                        Keys.onPressed: event => {
-                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                                                    || event.key === Qt.Key_Space) {
-                                                Services.Caffeine.toggle();
-                                                event.accepted = true;
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            anchors.margins: -4
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: Services.Caffeine.toggle()
-                                        }
-                                    }
-
-                                    // Night light is on (click or Enter/Space toggles it off).
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: Services.DisplayFilter.nightLight
-                                        activeFocusOnTab: visible
-                                        text: Config.Icons.glyph("bedtime")
-                                        color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
-                                            : Config.Theme.colYellow
-                                        font.family: Config.Icons.familyFor(text)
-                                        font.pixelSize: Config.Theme.iconSizeSm
-                                        Accessible.role: Accessible.Button
-                                        Accessible.name: "Night Light is on ("
-                                            + Services.DisplayFilter.temperature + " K); turn it off"
-
-                                        Keys.onPressed: event => {
-                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                                                    || event.key === Qt.Key_Space) {
-                                                Services.DisplayFilter.toggleNightLight();
-                                                event.accepted = true;
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            anchors.margins: -4
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: Services.DisplayFilter.toggleNightLight()
-                                        }
-                                    }
-
-                                    // Active context profile (click or Enter/Space restores defaults).
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: Services.ContextProfiles.activeProfile !== null
-                                        activeFocusOnTab: visible
-                                        text: Config.Icons.glyph(Services.ContextProfiles.activeProfile?.icon || "tune")
-                                        color: deviceGroup.highlighted ? Config.Theme.colOnHighlightContainer
-                                            : Config.Theme.colHighlight
-                                        font.family: Config.Icons.familyFor(text)
-                                        font.pixelSize: Config.Theme.iconSizeSm
-                                        Accessible.role: Accessible.Button
-                                        Accessible.name: (Services.ContextProfiles.activeProfile?.label || "Profile")
-                                            + " profile is active; restore defaults"
-
-                                        Keys.onPressed: event => {
-                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                                                    || event.key === Qt.Key_Space) {
-                                                Services.ContextProfiles.deactivate();
-                                                event.accepted = true;
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            anchors.margins: -4
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: Services.ContextProfiles.deactivate()
                                         }
                                     }
                                 }

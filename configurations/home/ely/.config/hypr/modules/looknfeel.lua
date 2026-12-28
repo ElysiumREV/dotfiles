@@ -107,6 +107,17 @@ hl.config({
 	},
 })
 
+-- Frosted glass blur behind translucent Quickshell surfaces when blur is on.
+-- ignore_alpha keeps fully transparent full-screen overlays from blurring.
+if style.blur.enabled and not eco then
+	hl.layer_rule({
+		name = "quickshell-blur",
+		match = { namespace = "^(quickshell|quickshell:.*|notifications|clipboard|osd|session)$" },
+		blur = true,
+		ignore_alpha = 0.2,
+	})
+end
+
 --------------------
 -- ANIMATIONS
 --------------------

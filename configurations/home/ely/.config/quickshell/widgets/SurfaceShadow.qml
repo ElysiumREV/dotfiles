@@ -12,8 +12,8 @@ RectangularShadow {
     z: -1
     visible: Config.Theme.surfaceShadow
     radius: parent.radius
-    offset.y: 6
-    blur: 28
+    offset.y: Math.max(2, Math.round(Config.Theme.shadowBlur * 0.22))
+    blur: Config.Theme.shadowBlur
     spread: 0
     color: Qt.rgba(0, 0, 0, 0.45)
     cached: true

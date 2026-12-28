@@ -10,6 +10,8 @@
 #   ./backup.sh            normal backup (keeps generated files as committed)
 #   ./backup.sh --all      also refresh generated files (new baseline)
 #   ./backup.sh --force    overwrite uncommitted changes in configurations/ without prompting
+#   ./backup.sh --dry-run  validate backup.conf and preview without modifying configurations/
+#   ./backup.sh --strict   abort if any path in backup.conf is missing in $HOME
 
 set -euo pipefail
 
@@ -21,9 +23,21 @@ expectedHome="/home/ely"
 
 refreshGenerated=0
 forceOverwrite=0
+dryRun=0
+strictMissing=0
 tmpDir=""
+oldDir=""
 
 cleanup() {
+  # If interrupted mid-swap, restore the previous configurations/ directory.
+  if [[ -n "$oldDir" && -d "$oldDir" ]]; then
+    if [[ ! -e configurations ]]; then
+      mv "$oldDir" configurations
+    else
+      rm -rf -- "$oldDir"
+    fi
+  fi
+
   if [[ -n "$tmpDir" && -d "$tmpDir" ]]; then
     rm -rf -- "$tmpDir"
   fi
@@ -37,6 +51,8 @@ Usage: ./backup.sh [options]
 Options:
   --all          Also refresh generated files listed in backup.exclude
   -f, --force    Skip confirmation prompts (e.g. uncommitted changes)
+  -n, --dry-run  Check backup.conf (missing files, .gitignore matches) without modifying configurations/
+  --strict       Fail if any path listed in backup.conf does not exist in \$HOME
   -h, --help     Show this help message
 EOF
 }
@@ -45,6 +61,8 @@ while (($# > 0)); do
   case "$1" in
   --all) refreshGenerated=1 ;;
   -f | --force) forceOverwrite=1 ;;
+  -n | --dry-run) dryRun=1 ;;
+  --strict) strictMissing=1 ;;
   -h | --help)
     usage
     exit 0
@@ -67,7 +85,7 @@ if [[ ! -f "$backupPaths" ]]; then
   exit 1
 fi
 
-if [[ "$HOME" != "$expectedHome" && "$forceOverwrite" -eq 0 ]]; then
+if [[ "$dryRun" -eq 0 && "$HOME" != "$expectedHome" && "$forceOverwrite" -eq 0 ]]; then
   echo "⚠️  Current \$HOME ($HOME) differs from $expectedHome."
   echo "   Continuing would create configurations${HOME} instead of configurations${expectedHome}."
   read -rp "Continue anyway? [y/N] " response
@@ -77,29 +95,77 @@ if [[ "$HOME" != "$expectedHome" && "$forceOverwrite" -eq 0 ]]; then
   fi
 fi
 
-dirty=$(git status --porcelain -- configurations 2>/dev/null || true)
-if [[ -n "$dirty" && "$forceOverwrite" -eq 0 ]]; then
-  echo "⚠️  Uncommitted changes found in configurations/:"
-  echo "$dirty"
-  echo
-  read -rp "Overwrite configurations/ with files from \$HOME? [y/N] " response
-  if [[ "${response,,}" != "y" ]]; then
-    echo "Aborted."
-    exit 0
+if [[ "$dryRun" -eq 0 ]]; then
+  dirty=$(git status --porcelain -- configurations 2>/dev/null || true)
+  if [[ -n "$dirty" && "$forceOverwrite" -eq 0 ]]; then
+    echo "⚠️  Uncommitted changes found in configurations/:"
+    echo "$dirty"
+    echo
+    read -rp "Overwrite configurations/ with files from \$HOME? [y/N] " response
+    if [[ "${response,,}" != "y" ]]; then
+      echo "Aborted."
+      exit 0
+    fi
   fi
 fi
 
-echo "🏁 Starting backup..."
+# Check whether any explicit entry in backup.conf is matched by .gitignore
+# (so a newly added config is not silently deleted by `git clean -fqX`).
+ignoredEntries=()
+while IFS= read -r filePath; do
+  relFromHome="${filePath#\~/}"
+  relFromHome="${relFromHome%/}"
+  repoTarget="configurations${HOME}/${relFromHome}"
+  if git check-ignore -q -- "$repoTarget" 2>/dev/null; then
+    ignoredEntries+=("$filePath -> $repoTarget")
+  fi
+done < <(entries "$backupPaths")
 
-tmpDir="$(mktemp -d ./.configurations.tmp.XXXXXX)"
+if [[ ${#ignoredEntries[@]} -gt 0 ]]; then
+  echo "⚠️  These backup.conf entries match .gitignore and would be dropped:"
+  printf '   • %s\n' "${ignoredEntries[@]}"
+  echo
+fi
+
+if [[ "$dryRun" -eq 1 ]]; then
+  echo "🔍 Dry run: checking backup.conf against $HOME..."
+else
+  echo "🏁 Starting backup..."
+  tmpDir="$(mktemp -d ./.configurations.tmp.XXXXXX)"
+fi
 
 failed=0
+copiedCount=0
+missingKept=()
+missingUntracked=()
+
 while IFS= read -r filePath; do
   # Expand leading ~ to $HOME
   originalFile="${filePath/#\~/$HOME}"
+  relFromHome="${filePath#\~/}"
+  relFromHome="${relFromHome%/}"
+  repoTarget="configurations${HOME}/${relFromHome}"
 
-  if ! cp --parents --archive "$originalFile" "$tmpDir"; then
-    failed=1
+  if [[ ! -e "$originalFile" && ! -L "$originalFile" ]]; then
+    if [[ "$strictMissing" -eq 1 ]]; then
+      echo "❌ Missing in \$HOME: $filePath" >&2
+      failed=1
+    elif git cat-file -e "HEAD:$repoTarget" 2>/dev/null; then
+      missingKept+=("$repoTarget")
+      echo "⚠️  Missing in \$HOME (keeping last committed version): $filePath"
+    else
+      missingUntracked+=("$filePath")
+      echo "⚠️  Missing in \$HOME and not in HEAD: $filePath"
+    fi
+    continue
+  fi
+
+  copiedCount=$((copiedCount + 1))
+
+  if [[ "$dryRun" -eq 0 ]]; then
+    if ! cp --parents --archive "$originalFile" "$tmpDir"; then
+      failed=1
+    fi
   fi
 done < <(entries "$backupPaths")
 
@@ -108,13 +174,35 @@ if [[ "$failed" -eq 1 ]]; then
   exit 1
 fi
 
+if [[ "$dryRun" -eq 1 ]]; then
+  echo
+  echo "✅ Dry run summary: $copiedCount present, ${#missingKept[@]} missing (would keep from HEAD), ${#missingUntracked[@]} missing & untracked, ${#ignoredEntries[@]} matched by .gitignore."
+  exit 0
+fi
+
 echo "📦 Updating configurations directory..."
-rm -rf configurations
+if [[ -d configurations ]]; then
+  oldDir="$(mktemp -d ./.configurations.old.XXXXXX)"
+  rmdir "$oldDir"
+  mv configurations "$oldDir"
+fi
 mv "$tmpDir" configurations
 tmpDir=""
+if [[ -n "$oldDir" && -d "$oldDir" ]]; then
+  rm -rf -- "$oldDir"
+  oldDir=""
+fi
 
-# Drop files ignored by .gitignore (e.g. fish_variables, kitty/power-*.conf)
-# so configurations/ on disk matches what git tracks.
+# Preserve any missing optional paths from HEAD so running backup.sh on another
+# machine (e.g. without Vencord or VS Code) does not delete them from the repo.
+if [[ ${#missingKept[@]} -gt 0 ]]; then
+  for repoTarget in "${missingKept[@]}"; do
+    git restore --source=HEAD -- "$repoTarget"
+  done
+fi
+
+# Drop runtime/ignored files matched by .gitignore (e.g. kitty/power-*.conf,
+# __pycache__/) so configurations/ on disk matches what git tracks.
 git clean -fqX -- configurations
 
 # Restore generated files from HEAD (skipped with --all)

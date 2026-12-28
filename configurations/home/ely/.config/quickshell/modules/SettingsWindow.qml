@@ -615,6 +615,403 @@ PanelWindow {
                                             Layout.fillWidth: true
                                             spacing: 1
                                             Text {
+                                                text: "Layout & effects"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSize
+                                            }
+                                            Text {
+                                                text: "Applied live across both Quickshell and Hyprland windows."
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Widgets.LabelButton {
+                                            text: "Reset"
+                                            enabled: Services.StyleControl.hasOverrides
+                                            opacity: enabled ? 1.0 : 0.45
+                                            contentHorizontalPadding: 12
+                                            contentVerticalPadding: 6
+                                            outlineOnFocus: true
+                                            idleBackgroundColor: Config.Theme.colPanel
+                                            hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                            idleTextColor: Config.Theme.colTextSec
+                                            hoverTextColor: Config.Theme.colOnHighlightContainer
+                                            onClicked: Services.StyleControl.resetOverrides()
+                                        }
+                                    }
+
+                                    // Border width (0..4 px)
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Border width"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Window borders, popups, OSDs and panel outlines"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Widgets.ThemedSlider {
+                                            Layout.preferredWidth: 140
+                                            from: 0
+                                            to: 4
+                                            stepSize: 1
+                                            snapMode: Slider.SnapAlways
+                                            value: Services.StyleControl.effectiveBorderWidth
+                                            Accessible.name: "Border width"
+                                            onMoved: Config.Preferences.theme.borderWidth = Math.round(value)
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 42
+                                            horizontalAlignment: Text.AlignRight
+                                            text: Services.StyleControl.effectiveBorderWidth + " px"
+                                            color: Config.Preferences.theme.borderWidth >= 0 ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+                                    }
+
+                                    // Corner radius (0..24 px)
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Corner rounding"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Window corners, bar screen corners, cards and popups"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Widgets.ThemedSlider {
+                                            Layout.preferredWidth: 140
+                                            from: 0
+                                            to: 24
+                                            stepSize: 1
+                                            snapMode: Slider.SnapAlways
+                                            value: Services.StyleControl.effectiveRounding
+                                            Accessible.name: "Corner rounding"
+                                            onMoved: Config.Preferences.theme.rounding = Math.round(value)
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 42
+                                            horizontalAlignment: Text.AlignRight
+                                            text: Services.StyleControl.effectiveRounding + " px"
+                                            color: Config.Preferences.theme.rounding >= 0 ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+                                    }
+
+                                    // Window gaps (0..24 px)
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Window gaps"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Spacing between tiled Hyprland windows and screen edges"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Widgets.ThemedSlider {
+                                            Layout.preferredWidth: 140
+                                            from: 0
+                                            to: 24
+                                            stepSize: 1
+                                            snapMode: Slider.SnapAlways
+                                            value: Services.StyleControl.effectiveGaps
+                                            Accessible.name: "Window gaps"
+                                            onMoved: Config.Preferences.theme.gaps = Math.round(value)
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 42
+                                            horizontalAlignment: Text.AlignRight
+                                            text: Services.StyleControl.effectiveGaps + " px"
+                                            color: Config.Preferences.theme.gaps >= 0 ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+                                    }
+
+                                    // Surface opacity (70..100%)
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Surface opacity"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Shell surfaces and unfocused windows (pairs with blur)"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Widgets.ThemedSlider {
+                                            Layout.preferredWidth: 140
+                                            from: 70
+                                            to: 100
+                                            stepSize: 2
+                                            snapMode: Slider.SnapAlways
+                                            value: Services.StyleControl.effectiveSurfaceOpacity
+                                            Accessible.name: "Surface opacity"
+                                            onMoved: Config.Preferences.theme.surfaceOpacity = Math.round(value)
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 42
+                                            horizontalAlignment: Text.AlignRight
+                                            text: Services.StyleControl.effectiveSurfaceOpacity + "%"
+                                            color: Config.Preferences.theme.surfaceOpacity >= 70 ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.topMargin: Config.Theme.spaceXs
+                                        implicitHeight: 1
+                                        color: Config.Theme.alpha(Config.Theme.colTextSec, 0.16)
+                                    }
+
+                                    // Shadows (Auto / On / Off) + size
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Shadows"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Drop shadows under Hyprland windows and floating overlays"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Repeater {
+                                            model: [
+                                                { label: "Auto", value: "auto" },
+                                                { label: "On", value: "on" },
+                                                { label: "Off", value: "off" }
+                                            ]
+                                            delegate: Widgets.LabelButton {
+                                                required property var modelData
+                                                readonly property bool active: Config.Preferences.theme.shadowMode === modelData.value
+                                                text: modelData.label
+                                                contentHorizontalPadding: 10
+                                                contentVerticalPadding: 6
+                                                outlineOnFocus: true
+                                                idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                onClicked: Config.Preferences.theme.shadowMode = modelData.value
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        visible: Services.StyleControl.effectiveShadowEnabled
+                                        spacing: Config.Theme.spaceSm
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "Shadow spread"
+                                            color: Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeight
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+
+                                        Widgets.ThemedSlider {
+                                            Layout.preferredWidth: 140
+                                            from: 8
+                                            to: 48
+                                            stepSize: 2
+                                            snapMode: Slider.SnapAlways
+                                            value: Services.StyleControl.effectiveShadowSize
+                                            Accessible.name: "Shadow spread"
+                                            onMoved: Config.Preferences.theme.shadowSize = Math.round(value)
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 42
+                                            horizontalAlignment: Text.AlignRight
+                                            text: Services.StyleControl.effectiveShadowSize + " px"
+                                            color: Config.Preferences.theme.shadowSize >= 0 ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+                                    }
+
+                                    // Blur (Auto / On / Off) + strength
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Background blur"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: Services.StyleControl.effectiveBlurEnabled && Services.StyleControl.effectiveSurfaceOpacity >= 100
+                                                    ? "Lower surface opacity below 100% to see frosted blur on shell panels"
+                                                    : "Compositor blur behind translucent windows and Quickshell layers"
+                                                color: Config.Theme.colTextSec
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Repeater {
+                                            model: [
+                                                { label: "Auto", value: "auto" },
+                                                { label: "On", value: "on" },
+                                                { label: "Off", value: "off" }
+                                            ]
+                                            delegate: Widgets.LabelButton {
+                                                required property var modelData
+                                                readonly property bool active: Config.Preferences.theme.blurMode === modelData.value
+                                                text: modelData.label
+                                                contentHorizontalPadding: 10
+                                                contentVerticalPadding: 6
+                                                outlineOnFocus: true
+                                                idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                onClicked: Config.Preferences.theme.blurMode = modelData.value
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        visible: Services.StyleControl.effectiveBlurEnabled
+                                        spacing: Config.Theme.spaceSm
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "Blur strength"
+                                            color: Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeight
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+
+                                        Widgets.ThemedSlider {
+                                            Layout.preferredWidth: 140
+                                            from: 2
+                                            to: 14
+                                            stepSize: 1
+                                            snapMode: Slider.SnapAlways
+                                            value: Services.StyleControl.effectiveBlurSize
+                                            Accessible.name: "Blur strength"
+                                            onMoved: Config.Preferences.theme.blurSize = Math.round(value)
+                                        }
+
+                                        Text {
+                                            Layout.preferredWidth: 42
+                                            horizontalAlignment: Text.AlignRight
+                                            text: String(Services.StyleControl.effectiveBlurSize)
+                                            color: Config.Preferences.theme.blurSize >= 0 ? Config.Theme.colHighlight : Config.Theme.colTextSec
+                                            font.family: Config.Theme.fontFamily
+                                            font.weight: Config.Theme.fontWeightStrong
+                                            font.pixelSize: Config.Theme.fontSizeSmall
+                                        }
+                                    }
+                                }
+
+                                SettingCard {
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
                                                 text: "Matugen color scheme"
                                                 color: Config.Theme.colFg
                                                 font.family: Config.Theme.fontFamily
@@ -978,6 +1375,59 @@ PanelWindow {
                                         checked: Config.Preferences.bar.showMedia
                                         hint: "Shows the current song and playback controls while a player is active."
                                         onToggled: Config.Preferences.bar.showMedia = checked
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.topMargin: Config.Theme.spaceXs
+                                        implicitHeight: 1
+                                        color: Config.Theme.alpha(Config.Theme.colTextSec, 0.16)
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Quick actions position"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Where clickable toggles (microphone, caffeine, night light, active profile, recording) appear in the bar."
+                                                color: Config.Theme.colTextSec
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Repeater {
+                                            model: [
+                                                { label: "Left", value: "left" },
+                                                { label: "Right", value: "right" }
+                                            ]
+                                            delegate: Widgets.LabelButton {
+                                                required property var modelData
+                                                readonly property bool active: (Config.Preferences.bar.quickActionsPosition || "right") === modelData.value
+                                                text: modelData.label
+                                                contentHorizontalPadding: 12
+                                                contentVerticalPadding: 6
+                                                outlineOnFocus: true
+                                                idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                onClicked: Config.Preferences.bar.quickActionsPosition = modelData.value
+                                            }
+                                        }
                                     }
                                 }
                             }

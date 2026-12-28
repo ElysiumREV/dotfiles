@@ -30,16 +30,27 @@ Singleton {
     Styles.Material { id: materialStyle; md3: Colors.md3 }
     Styles.Terminal { id: terminalStyle; md3: Colors.md3 }
 
+    // Unified user overrides from Preferences.theme (-1 / "auto" = style default).
+    readonly property int overrideBorderWidth: Preferences.theme.borderWidth
+    readonly property int overrideRounding: Preferences.theme.rounding
+    readonly property int overrideShadowSize: Preferences.theme.shadowSize
+    readonly property real effectiveRadiusScale: overrideRounding >= 0
+        ? (overrideRounding === 0 ? 0.0 : Math.min(1.5, overrideRounding / 10.0))
+        : style.radiusScale
+    readonly property real surfaceAlpha: Preferences.theme.surfaceOpacity >= 70
+        ? Math.min(1.0, Preferences.theme.surfaceOpacity / 100.0)
+        : 1.0
+
     // One-off radius or pill/circle shape (e.g. height / 2) under the active
-    // style: unchanged in Material, square in styles with radiusScale 0.
+    // style: unchanged in Material, square when rounding is 0 or radiusScale is 0.
     function scaledRadius(px: real): real {
-        return px * style.radiusScale;
+        return px * effectiveRadiusScale;
     }
 
     // Corner radius of a button `height` tall: a pill that tightens while
     // pressed when the style uses pill buttons, else the button's own radius.
     function buttonRadius(height, fallback, pressed) {
-        if (!style.buttonPill)
+        if (!style.buttonPill || overrideRounding === 0)
             return fallback;
         return pressed ? Math.min(style.radiusButtonPressed, height / 2) : height / 2;
     }
@@ -80,7 +91,7 @@ Singleton {
     }
 
     // Colors
-    readonly property color colBg: style.colBg
+    readonly property color colBg: surfaceAlpha < 1.0 ? alpha(style.colBg, surfaceAlpha) : style.colBg
     readonly property color colFg: style.colFg
     readonly property color colText: style.colText
     readonly property color colTextSec: style.colTextSec
@@ -95,13 +106,13 @@ Singleton {
     readonly property color colRed: style.colRed
     readonly property color colGreen: style.colGreen
     readonly property color colBatteryCritical: style.colBatteryCritical
-    readonly property color colOsdBg: style.colOsdBg
+    readonly property color colOsdBg: surfaceAlpha < 1.0 ? alpha(style.colOsdBg, surfaceAlpha) : style.colOsdBg
     readonly property color colOsdMuted: style.colOsdMuted
     readonly property color colOsdBorder: style.colOsdBorder
     readonly property color colBorder: style.colBorder
-    readonly property color colPanel: style.colPanel
-    readonly property color colSurface: style.colSurface
-    readonly property color colSurfaceRaised: style.colSurfaceRaised
+    readonly property color colPanel: surfaceAlpha < 1.0 ? alpha(style.colPanel, Math.min(1.0, surfaceAlpha + 0.04)) : style.colPanel
+    readonly property color colSurface: surfaceAlpha < 1.0 ? alpha(style.colSurface, Math.min(1.0, surfaceAlpha + 0.03)) : style.colSurface
+    readonly property color colSurfaceRaised: surfaceAlpha < 1.0 ? alpha(style.colSurfaceRaised, Math.min(1.0, surfaceAlpha + 0.05)) : style.colSurfaceRaised
     readonly property color colBorderSubtle: style.colBorderSubtle
 
     // Fonts
@@ -121,16 +132,19 @@ Singleton {
     readonly property int spaceSm: style.spaceSm
     readonly property int spaceMd: style.spaceMd
     readonly property int spaceLg: style.spaceLg
-    readonly property int radiusSmall: style.radiusSmall
-    readonly property int radiusControl: style.radiusControl
-    readonly property int radiusCard: style.radiusCard
-    readonly property int radiusPanel: style.radiusPanel
-    readonly property int radiusFloating: style.radiusFloating
-    readonly property int radiusOsd: style.radiusOsd
-    readonly property int radiusField: style.radiusField
-    readonly property int borderWidth: style.borderWidth
+    readonly property int radiusSmall: overrideRounding >= 0 ? Math.round(overrideRounding * 0.8) : style.radiusSmall
+    readonly property int radiusControl: overrideRounding >= 0 ? Math.round(overrideRounding * 0.8) : style.radiusControl
+    readonly property int radiusCard: overrideRounding >= 0 ? Math.round(overrideRounding * 1.2) : style.radiusCard
+    readonly property int radiusPanel: overrideRounding >= 0 ? Math.round(overrideRounding * 1.6) : style.radiusPanel
+    readonly property int radiusFloating: overrideRounding >= 0 ? Math.min(32, Math.round(overrideRounding * 2.4)) : style.radiusFloating
+    readonly property int radiusOsd: overrideRounding >= 0 ? Math.min(28, Math.round(overrideRounding * 1.8)) : style.radiusOsd
+    readonly property int radiusField: overrideRounding === 0 ? 0 : style.radiusField
+    readonly property int borderWidth: overrideBorderWidth >= 0 ? overrideBorderWidth : style.borderWidth
     readonly property real cardOutlineOpacity: style.cardOutlineOpacity
-    readonly property bool surfaceShadow: style.surfaceShadow
+    readonly property bool surfaceShadow: Preferences.theme.shadowMode === "auto"
+        ? style.surfaceShadow
+        : (Preferences.theme.shadowMode === "on")
+    readonly property int shadowBlur: overrideShadowSize >= 0 ? overrideShadowSize : 28
     readonly property int iconSizeXs: style.iconSizeXs
     readonly property int iconSizeSm: style.iconSizeSm
     readonly property int iconSizeMd: style.iconSizeMd
@@ -161,14 +175,16 @@ Singleton {
     readonly property int barMinimalWidthThreshold: style.barMinimalWidthThreshold
     readonly property int barRadius: style.barRadius
     readonly property int barContentMargin: style.barContentMargin
-    readonly property int screenRadius: style.screenRadius
+    readonly property int screenRadius: overrideRounding >= 0 ? overrideRounding : style.screenRadius
     readonly property int moduleHeight: style.moduleHeight
     readonly property int moduleSpacing: style.moduleSpacing
     readonly property int moduleInnerSpacing: style.moduleInnerSpacing
     readonly property int moduleTightSpacing: style.moduleTightSpacing
     readonly property int mediaMaxWidth: style.mediaMaxWidth
     readonly property int moduleGroupHeight: style.moduleGroupHeight
-    readonly property int moduleGroupRadius: style.moduleGroupRadius
+    readonly property int moduleGroupRadius: overrideRounding >= 0
+        ? (overrideRounding === 0 ? 0 : Math.min(Math.floor(moduleGroupHeight / 2), Math.round(overrideRounding * 1.6)))
+        : style.moduleGroupRadius
     readonly property string workspaceIndicator: style.workspaceIndicator
     readonly property bool workspaceOccupiedBackground: style.workspaceOccupiedBackground
     readonly property string systemStatusStyle: style.systemStatusStyle
@@ -186,5 +202,5 @@ Singleton {
     readonly property int osdIconSize: style.osdIconSize
     readonly property int osdBarHeight: style.osdBarHeight
     readonly property int osdBarRadius: style.osdBarRadius
-    readonly property int osdBorderWidth: style.osdBorderWidth
+    readonly property int osdBorderWidth: overrideBorderWidth >= 0 ? overrideBorderWidth : style.osdBorderWidth
 }

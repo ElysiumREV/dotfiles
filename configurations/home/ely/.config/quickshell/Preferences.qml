@@ -36,6 +36,7 @@ Singleton {
 
             property JsonObject bar: JsonObject {
                 property bool showAiButton: true
+                property string quickActionsPosition: "right"
                 property bool showFocusedApp: true
                 property bool showDate: true
                 property bool showTray: true
@@ -115,6 +116,16 @@ Singleton {
                 // Visual style id registered in Theme.qml (styles/*.qml); the
                 // palette still comes from Matugen. Unknown ids fall back to material.
                 property string style: "material"
+                // Unified design overrides synced across Quickshell and Hyprland.
+                // -1 / "auto" inherits the active visual style's default.
+                property int borderWidth: -1
+                property int rounding: -1
+                property int gaps: -1
+                property string shadowMode: "auto"
+                property int shadowSize: -1
+                property string blurMode: "auto"
+                property int blurSize: -1
+                property int surfaceOpacity: -1
             }
         }
     }

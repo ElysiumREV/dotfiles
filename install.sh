@@ -73,6 +73,7 @@ INSTALL_AUR=0
 PENDING_AUR_PKGS=()
 PREFILLED_GIT_NAME=""
 PREFILLED_GIT_EMAIL=""
+REMOVE_ORPHANS_CHOICE=""
 
 TEMP_PATHS=()
 SUDO_KEEPALIVE_PID=""
@@ -359,6 +360,7 @@ collect_install_choices() {
 
   PREFILLED_GIT_NAME=""
   PREFILLED_GIT_EMAIL=""
+  REMOVE_ORPHANS_CHOICE=""
   if ((include_git == 1)); then
     local cur_name="" cur_email=""
     if command -v git >/dev/null 2>&1; then
@@ -379,6 +381,23 @@ collect_install_choices() {
         PREFILLED_GIT_EMAIL="$cur_email"
       else
         read -rp "  E-mail: " PREFILLED_GIT_EMAIL
+      fi
+    fi
+
+    local pending_orphans=() orphan_rel orphan_resp
+    mapfile -t pending_orphans < <(collect_orphan_dotfiles "$DOTFILES_DIR/configurations/home/ely")
+    if [[ ${#pending_orphans[@]} -gt 0 ]]; then
+      echo
+      warn "Arquivo(s) órfão(s) encontrado(s) (existem no \$HOME, mas não estão mais no repositório):"
+      for orphan_rel in "${pending_orphans[@]}"; do
+        echo "  ~/$orphan_rel"
+      done
+      echo
+      read -rp "Remover esses ${#pending_orphans[@]} arquivo(s) (serão salvos no backup antes)? [y/N] " orphan_resp
+      if [[ "${orphan_resp,,}" == "y" ]]; then
+        REMOVE_ORPHANS_CHOICE="yes"
+      else
+        REMOVE_ORPHANS_CHOICE="no"
       fi
     fi
   fi
@@ -975,12 +994,11 @@ backup_dotfile_conflicts() {
   done < <(find "$source_root" \( -type f -o -type l \) -print0)
 }
 
-# Detecta arquivos que sobraram no $HOME dentro das pastas gerenciadas após
-# terem sido removidos/renomeados no repositório (evita que voltem no backup.sh).
-clean_orphan_dotfiles() {
+# Lista arquivos órfãos (um por linha, caminho relativo ao $HOME) dentro das
+# pastas gerenciadas que existem no $HOME mas não existem mais no repositório.
+collect_orphan_dotfiles() {
   local source_home="$1"
   local dir src_dir dst_dir dst_file rel_in_dir rel_home
-  local orphans=()
 
   for dir in "${MANAGED_DOTFILE_DIRS[@]}"; do
     src_dir="$source_home/$dir"
@@ -997,26 +1015,41 @@ clean_orphan_dotfiles() {
       fi
 
       if [[ ! -e "$src_dir/$rel_in_dir" && ! -L "$src_dir/$rel_in_dir" ]]; then
-        orphans+=("$rel_home")
+        printf '%s\n' "$rel_home"
       fi
     done < <(find "$dst_dir" \( -type f -o -type l \) -print0 | LC_ALL=C sort -z)
   done
+}
+
+# Detecta arquivos que sobraram no $HOME dentro das pastas gerenciadas após
+# terem sido removidos/renomeados no repositório (evita que voltem no backup.sh).
+clean_orphan_dotfiles() {
+  local source_home="$1"
+  local dir dst_dir rel_home
+  local orphans=()
+
+  mapfile -t orphans < <(collect_orphan_dotfiles "$source_home")
 
   [[ ${#orphans[@]} -eq 0 ]] && return 0
 
-  echo
-  warn "Arquivo(s) órfão(s) encontrado(s) (existem no \$HOME, mas não estão mais no repositório):"
-  for rel_home in "${orphans[@]}"; do
-    echo "  ~/$rel_home"
-  done
-
-  local response
-  echo
-  read -rp "Remover esses ${#orphans[@]} arquivo(s) (serão salvos no backup antes)? [y/N] " response
-
-  if [[ "${response,,}" != "y" ]]; then
+  if [[ "$REMOVE_ORPHANS_CHOICE" == "no" ]]; then
     info "Arquivos órfãos mantidos."
     return 0
+  elif [[ "$REMOVE_ORPHANS_CHOICE" != "yes" ]]; then
+    echo
+    warn "Arquivo(s) órfão(s) encontrado(s) (existem no \$HOME, mas não estão mais no repositório):"
+    for rel_home in "${orphans[@]}"; do
+      echo "  ~/$rel_home"
+    done
+
+    local response
+    echo
+    read -rp "Remover esses ${#orphans[@]} arquivo(s) (serão salvos no backup antes)? [y/N] " response
+
+    if [[ "${response,,}" != "y" ]]; then
+      info "Arquivos órfãos mantidos."
+      return 0
+    fi
   fi
 
   for rel_home in "${orphans[@]}"; do
@@ -1182,10 +1215,12 @@ copy_dotfiles() {
 
   # Estado de apps que vale manter (ex.: dolphinstaterc guarda o tamanho da
   # janela; sem ele o Dolphin abre em 280x280 e espreme a barra lateral)
-  copy_dotfile_tree \
+  if copy_dotfile_tree \
     "$DOTFILES_SOURCE/.local/state" \
     "$HOME/.local/state" \
-    "Estado de apps copiado." || true
+    "Estado de apps copiado."; then
+    fix_hardcoded_paths "$DOTFILES_SOURCE/.local/state" "$HOME/.local/state"
+  fi
 
   # Pictures
   copy_dotfile_tree \
@@ -1619,8 +1654,38 @@ check_pacnew_files() {
   WARNINGS+=("${#pacfiles[@]} arquivo(s) .pacnew/.pacsave pendente(s): revise com 'sudo pacdiff'.")
 }
 
+pull_repo_if_clean() {
+  [[ "${DOTFILES_SYNC_PULLED:-0}" == "1" ]] && return 0
+  command -v git >/dev/null 2>&1 || return 0
+  [[ -d "$DOTFILES_DIR/.git" ]] || return 0
+
+  local dirty
+  dirty="$(git -C "$DOTFILES_DIR" status --porcelain 2>/dev/null || true)"
+  if [[ -n "$dirty" ]]; then
+    warn "Repositório tem alterações locais; pulando git pull automático."
+    return 0
+  fi
+
+  local old_head new_head
+  old_head="$(git -C "$DOTFILES_DIR" rev-parse HEAD 2>/dev/null || true)"
+
+  info "Atualizando repositório de dotfiles (git pull --ff-only)..."
+  if git -C "$DOTFILES_DIR" pull --ff-only; then
+    new_head="$(git -C "$DOTFILES_DIR" rev-parse HEAD 2>/dev/null || true)"
+    if [[ -n "$old_head" && -n "$new_head" && "$old_head" != "$new_head" ]]; then
+      success "Repositório atualizado; recarregando install.sh com a nova versão..."
+      export DOTFILES_SYNC_PULLED=1
+      exec "$DOTFILES_DIR/install.sh" --sync
+    fi
+    success "Repositório já está atualizado."
+  else
+    warn "Não foi possível atualizar o repositório (sem rede ou histórico divergente); seguindo com a cópia local."
+    WARNINGS+=("git pull falhou em $DOTFILES_DIR; verifique manualmente.")
+  fi
+}
+
 sync_and_upgrade() {
-  update_configuration
+  pull_repo_if_clean
 
   local all_official=("${PACMAN_PKGS[@]}" "${PACMAN_APPS[@]}")
   local missing_official=() missing_aur=()
@@ -1671,6 +1736,11 @@ sync_and_upgrade() {
 
   ensure_essential_services
   update_aur_with_scan "${selected_aur[@]}"
+
+  # Roda update_configuration depois de instalar pacotes faltantes para que
+  # ferramentas recém-adicionadas (matugen, jq, zsh, nvim...) já existam.
+  update_configuration
+
   update_flatpak_packages
   check_pacnew_files
 }

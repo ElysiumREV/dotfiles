@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import ".." as Config
 import "../services" as QsServices
+import "../widgets" as Widgets
 
 Item {
     id: root
@@ -50,5 +51,11 @@ Item {
         hoverEnabled: true
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.volume.toggleMicrophoneMute()
+    }
+
+    Widgets.HintToolTip {
+        text: !root.available ? "Microphone unavailable"
+            : (root.muted ? "Microphone muted (click to unmute)" : "Microphone active (click to mute)")
+        shown: mouseArea.containsMouse
     }
 }

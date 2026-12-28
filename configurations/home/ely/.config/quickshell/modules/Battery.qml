@@ -27,9 +27,10 @@ Item {
            : (isLow ? Config.Theme.colYellow : Config.Theme.colHighlight))
 
     // Hover/focus summary card. A click opens the full panel, so it hides the
-    // card until the pointer leaves.
+    // card until the pointer leaves (also suppressed while the Arch Menu is open).
     property bool summarySuppressed: false
     readonly property bool summaryWanted: batteryPresent && !summarySuppressed
+        && !Services.Notifications.centerVisible
         && (batteryMouse.containsMouse || activeFocus)
     onSummaryWantedChanged: {
         if (summaryWanted)

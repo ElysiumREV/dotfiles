@@ -112,6 +112,7 @@ Singleton {
         "signal_wifi_4_bar": 0xF0928, // md-wifi_strength_4
         "skip_next": 0xF04AD, // md-skip_next
         "skip_previous": 0xF04AE, // md-skip_previous
+        "speaker": 0xF04C3, // md-speaker
         "speed": 0xF04C5, // md-speedometer
         "sports_esports": 0xF0297, // md-gamepad_variant
         "stop": 0xF04DB, // md-stop

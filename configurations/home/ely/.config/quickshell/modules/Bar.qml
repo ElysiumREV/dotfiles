@@ -499,6 +499,37 @@ Variants {
                                             return "network_wifi_1_bar";
                                         }
 
+                                        property bool summarySuppressed: false
+                                        readonly property bool summaryWanted: !summarySuppressed
+                                            && !Services.Notifications.centerVisible
+                                            && networkMouse.containsMouse
+                                        onSummaryWantedChanged: {
+                                            if (summaryWanted)
+                                                networkSummaryDelay.restart();
+                                            else {
+                                                networkSummaryDelay.stop();
+                                                networkSummaryLoader.active = false;
+                                            }
+                                        }
+
+                                        Timer {
+                                            id: networkSummaryDelay
+                                            interval: 400
+                                            onTriggered: networkSummaryLoader.active = networkIndicator.summaryWanted
+                                        }
+
+                                        LazyLoader {
+                                            id: networkSummaryLoader
+
+                                            QsModules.NetworkSummaryPopup {
+                                                anchorItem: networkIndicator
+                                                wiredConnected: networkIndicator.wiredConnected
+                                                connectedWifi: networkIndicator.connectedWifi
+                                                iconName: networkIndicator.iconName
+                                                visible: true
+                                            }
+                                        }
+
                                         Text {
                                             anchors.centerIn: parent
                                             text: Config.Icons.glyph(networkIndicator.iconName)
@@ -510,9 +541,15 @@ Variants {
                                         }
 
                                         MouseArea {
+                                            id: networkMouse
                                             anchors.fill: parent
+                                            hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData))
+                                            onExited: networkIndicator.summarySuppressed = false
+                                            onClicked: {
+                                                networkIndicator.summarySuppressed = true;
+                                                Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData));
+                                            }
                                         }
                                     }
 
@@ -527,6 +564,34 @@ Variants {
                                             ? "Bluetooth connected to " + (connectedDevice.name || "device")
                                             : (Bluetooth.defaultAdapter?.enabled ? "Bluetooth on, not connected" : "Bluetooth off"))
                                             + (Services.Notifications.doNotDisturb ? "; Do Not Disturb on" : "")
+
+                                        property bool summarySuppressed: false
+                                        readonly property bool summaryWanted: !summarySuppressed
+                                            && !Services.Notifications.centerVisible
+                                            && bluetoothMouse.containsMouse
+                                        onSummaryWantedChanged: {
+                                            if (summaryWanted)
+                                                bluetoothSummaryDelay.restart();
+                                            else {
+                                                bluetoothSummaryDelay.stop();
+                                                bluetoothSummaryLoader.active = false;
+                                            }
+                                        }
+
+                                        Timer {
+                                            id: bluetoothSummaryDelay
+                                            interval: 400
+                                            onTriggered: bluetoothSummaryLoader.active = bluetoothIndicator.summaryWanted
+                                        }
+
+                                        LazyLoader {
+                                            id: bluetoothSummaryLoader
+
+                                            QsModules.BluetoothSummaryPopup {
+                                                anchorItem: bluetoothIndicator
+                                                visible: true
+                                            }
+                                        }
 
                                         Text {
                                             anchors.left: parent.left
@@ -553,9 +618,15 @@ Variants {
                                         }
 
                                         MouseArea {
+                                            id: bluetoothMouse
                                             anchors.fill: parent
+                                            hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData))
+                                            onExited: bluetoothIndicator.summarySuppressed = false
+                                            onClicked: {
+                                                bluetoothIndicator.summarySuppressed = true;
+                                                Services.Notifications.toggleCenter(Hyprland.monitorFor(modelData));
+                                            }
                                         }
                                     }
                                 }

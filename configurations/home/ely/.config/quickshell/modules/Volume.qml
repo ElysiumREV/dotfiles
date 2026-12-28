@@ -23,14 +23,45 @@ Item {
         return "volume_up";
     }
 
+    // Hover/focus summary card. Hidden on click or while the Arch Menu is open.
+    property bool summarySuppressed: false
+    readonly property bool summaryWanted: !summarySuppressed
+        && !QsServices.Notifications.centerVisible
+        && (mouseArea.containsMouse || activeFocus)
+    onSummaryWantedChanged: {
+        if (summaryWanted)
+            summaryDelay.restart();
+        else {
+            summaryDelay.stop();
+            summaryLoader.active = false;
+        }
+    }
+
+    Timer {
+        id: summaryDelay
+        interval: 400
+        onTriggered: summaryLoader.active = root.summaryWanted
+    }
+
+    LazyLoader {
+        id: summaryLoader
+
+        VolumeSummaryPopup {
+            anchorItem: root
+            visible: true
+        }
+    }
+
     implicitWidth: volumeRow.implicitWidth
     implicitHeight: Config.Theme.moduleHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: "Audio controls, " + percentage + (muted ? " percent, muted" : " percent")
 
+    onActiveFocusChanged: if (!activeFocus) summarySuppressed = false
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            summarySuppressed = true;
             root.requestMenu()
             event.accepted = true
         }
@@ -81,7 +112,11 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
 
-        onClicked: root.requestMenu()
+        onExited: root.summarySuppressed = false
+        onClicked: {
+            root.summarySuppressed = true;
+            root.requestMenu();
+        }
 
         onWheel: wheel => {
             const steps = wheelSteps.feed(wheel.angleDelta.y)

@@ -35,9 +35,9 @@ PanelWindow {
           command: ["google-chrome-stable"], newWindowFlag: "--new-window" }
     ]
 
-    // Ladybird (flatpak) keeps one directory per --profile name. The main
-    // profile is always offered, so its first launch creates it.
-    readonly property string ladybirdMainProfile: "elysium"
+    // Ladybird (flatpak) keeps one directory per --profile name. The native
+    // "default" profile is always offered so Launcher and BrowserChooser share it.
+    readonly property string ladybirdMainProfile: "default"
     readonly property string ladybirdProfilesDir: Quickshell.env("HOME")
         + "/.var/app/org.ladybird.Ladybird/data/Ladybird/Profiles"
 
@@ -87,8 +87,9 @@ PanelWindow {
             for (const name of names) {
                 list.push({
                     label: "Ladybird",
-                    detail: name.charAt(0).toUpperCase() + name.slice(1)
-                        + (name === root.ladybirdMainProfile ? " · main profile" : ""),
+                    detail: name === root.ladybirdMainProfile
+                        ? "Default profile"
+                        : (name.charAt(0).toUpperCase() + name.slice(1)),
                     icon: ladybird.icon,
                     command: ["flatpak", "run", "org.ladybird.Ladybird", "--profile", name],
                     newWindowFlag: "--new-window"

@@ -100,11 +100,11 @@ hl.window_rule({
 	center = true,
 })
 
--- Other game launchers (Epic, Heroic, Lutris, PrismLauncher) → workspace 9
+-- Other game launchers (Epic, Heroic, Lutris, PrismLauncher, PengVIn) → workspace 9
 hl.window_rule({
 	name = "game-launchers",
 	match = {
-		class = "^(EpicGamesLauncher|heroic|net[.]lutris[.]Lutris|lutris|org[.]prismlauncher[.]PrismLauncher)$",
+		class = "^(EpicGamesLauncher|heroic|net[.]lutris[.]Lutris|lutris|org[.]prismlauncher[.]PrismLauncher|pengvin)$",
 	},
 	workspace = 9,
 })
@@ -112,7 +112,7 @@ hl.window_rule({
 -- Jogos → workspace 10, fullscreen, sem borda
 hl.window_rule({
 	name = "games",
-	match = { class = "^(steam_app_[0-9]+|dota2|cs2|gamescope|bg3)$" },
+	match = { class = "^(steam_app_[0-9]+|dota2|cs2|gamescope|bg3|pengvin-title)$" },
 	workspace = 10,
 	fullscreen = true,
 	border_size = 0,

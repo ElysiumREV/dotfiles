@@ -1314,6 +1314,59 @@ PanelWindow {
                                 spacing: Config.Theme.spaceMd
 
                                 SettingCard {
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Config.Theme.spaceSm
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: "Bar layout"
+                                                color: Config.Theme.colFg
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeightStrong
+                                                font.pixelSize: Config.Theme.fontSizeSmall
+                                            }
+                                            Text {
+                                                text: "Edge-to-edge bar or docked center notch with floating corner pills."
+                                                color: Config.Theme.colTextSec
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                                font.family: Config.Theme.fontFamily
+                                                font.weight: Config.Theme.fontWeight
+                                                font.pixelSize: Config.Theme.fontSizeCaption
+                                            }
+                                        }
+
+                                        Repeater {
+                                            model: [
+                                                { label: "Full", value: "full" },
+                                                { label: "Notch", value: "notch" }
+                                            ]
+                                            delegate: Widgets.LabelButton {
+                                                required property var modelData
+                                                readonly property bool active: (Config.Preferences.bar.layout || "full") === modelData.value
+                                                text: modelData.label
+                                                contentHorizontalPadding: 12
+                                                contentVerticalPadding: 6
+                                                outlineOnFocus: true
+                                                idleBackgroundColor: active ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+                                                hoverBackgroundColor: Config.Theme.colHighlightContainer
+                                                idleTextColor: active ? Config.Theme.colOnHighlightContainer : Config.Theme.colTextSec
+                                                hoverTextColor: Config.Theme.colOnHighlightContainer
+                                                onClicked: Config.Preferences.bar.layout = modelData.value
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.topMargin: Config.Theme.spaceXs
+                                        implicitHeight: 1
+                                        color: Config.Theme.alpha(Config.Theme.colTextSec, 0.16)
+                                    }
+
                                     Widgets.PreferenceSwitch {
                                         Layout.fillWidth: true
                                         text: "AI sidebar button"

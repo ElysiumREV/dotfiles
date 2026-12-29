@@ -35,6 +35,9 @@ Singleton {
             id: settingsAdapter
 
             property JsonObject bar: JsonObject {
+                // "full" (edge-to-edge bar with screen corners) or "notch"
+                // (docked center island with floating corner pills).
+                property string layout: "full"
                 property bool showAiButton: true
                 property string quickActionsPosition: "right"
                 property bool showFocusedApp: true

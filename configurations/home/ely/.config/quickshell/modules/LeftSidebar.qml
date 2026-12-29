@@ -457,7 +457,7 @@ PanelWindow {
                         wrapMode: Text.WordWrap
                         text: Services.AiChat.effectiveProvider
                             ? ("Using " + Services.AiChat.activeDisplayLabel + ". Switch providers above or configure API keys & Ollama in Settings.")
-                            : "Start Ollama locally, install a CLI (agy, claude, codex, gemini, opencode), or add an API key in Settings."
+                            : "Start Ollama locally, install a CLI (agy, claude, codex, opencode), or add an API key in Settings."
                         color: Config.Theme.colTextSec
                         font.family: Config.Theme.fontFamily
                         font.weight: Config.Theme.fontWeight

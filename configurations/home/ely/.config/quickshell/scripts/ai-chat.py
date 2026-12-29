@@ -38,7 +38,6 @@ CLI_SPECS = [
     ("agy", "Antigravity CLI", "agy"),
     ("claude", "Claude Code", "claude"),
     ("codex", "Codex CLI", "codex"),
-    ("gemini_cli", "Gemini CLI", "gemini"),
     ("opencode", "OpenCode", "opencode"),
 ]
 
@@ -95,6 +94,7 @@ def save_secrets(data: dict) -> None:
 
 def extended_path() -> str:
     extra = [
+        os.path.expanduser("~/.gemini/antigravity-cli/bin"),
         os.path.expanduser("~/.local/bin"),
         os.path.expanduser("~/.npm-global/bin"),
         "/usr/local/bin",
@@ -560,7 +560,6 @@ def stream_cli(payload: dict, provider: str) -> None:
         "agy": "agy",
         "claude": "claude",
         "codex": "codex",
-        "gemini_cli": "gemini",
         "opencode": "opencode",
     }
     binary = binary_map[provider]
@@ -598,11 +597,6 @@ def stream_cli(payload: dict, provider: str) -> None:
         if cli_session:
             cmd += ["--resume", cli_session]
         cmd += ["-p", prompt]
-        stream_json = True
-    elif provider == "gemini_cli":
-        cmd = [exe, "-p", prompt, "--output-format", "stream-json"]
-        if model:
-            cmd += ["--model", model]
         stream_json = True
     elif provider == "codex":
         cmd = [exe, "exec"]
@@ -878,7 +872,7 @@ def cmd_chat() -> int:
             stream_openai_compat(payload, provider, str(secrets.get(provider, "")).strip())
         elif provider == "anthropic":
             stream_anthropic(payload, str(secrets.get("anthropic", "")).strip())
-        elif provider in ("agy", "claude", "codex", "gemini_cli", "opencode"):
+        elif provider in ("agy", "claude", "codex", "opencode"):
             stream_cli(payload, provider)
         else:
             emit({"type": "error", "message": f"Unsupported provider: {provider}"})

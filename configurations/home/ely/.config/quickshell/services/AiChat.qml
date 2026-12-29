@@ -46,7 +46,6 @@ Singleton {
         { id: "agy", label: "Antigravity CLI", kind: "cli" },
         { id: "claude", label: "Claude Code", kind: "cli" },
         { id: "codex", label: "Codex CLI", kind: "cli" },
-        { id: "gemini_cli", label: "Gemini CLI", kind: "cli" },
         { id: "opencode", label: "OpenCode", kind: "cli" },
         { id: "gemini_api", label: "Gemini API", kind: "api" },
         { id: "openai", label: "OpenAI API", kind: "api" },
@@ -144,7 +143,6 @@ Singleton {
             "custom",
             "agy",
             "claude",
-            "gemini_cli",
             "codex",
             "opencode"
         ];
@@ -307,7 +305,7 @@ Singleton {
         const targetProvider = effectiveProvider;
         if (!targetProvider) {
             lastErrorInBubble = false;
-            lastError = "No AI backend available. Start Ollama, install a CLI (agy/claude/codex/gemini/opencode), or add an API key in Settings → AI.";
+            lastError = "No AI backend available. Start Ollama, install a CLI (agy/claude/codex/opencode), or add an API key in Settings → AI.";
             return false;
         }
 
@@ -402,7 +400,7 @@ Singleton {
 
         if (!effectiveProvider) {
             lastErrorInBubble = false;
-            lastError = "No AI backend available. Start Ollama, install a CLI (agy/claude/codex/gemini/opencode), or add an API key in Settings → AI.";
+            lastError = "No AI backend available. Start Ollama, install a CLI (agy/claude/codex/opencode), or add an API key in Settings → AI.";
             return false;
         }
 

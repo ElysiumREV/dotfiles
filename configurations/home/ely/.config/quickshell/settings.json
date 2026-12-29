@@ -1,5 +1,6 @@
 {
     "bar": {
+        "layout": "full",
         "quickActionsPosition": "right",
         "showDate": true,
         "showDeviceIndicators": true,

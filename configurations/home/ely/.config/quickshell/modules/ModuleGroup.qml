@@ -9,6 +9,8 @@ Item {
     property bool interactive: false
     property bool selected: false
     property bool backgroundVisible: true
+    property color backgroundColor: Config.Theme.colPanel
+    property bool borderVisible: false
     readonly property bool hovered: hoverHandler.hovered
     readonly property bool highlighted: interactive && (hovered || activeFocus || selected)
 
@@ -33,7 +35,9 @@ Item {
         anchors.bottomMargin: (root.height - Config.Theme.moduleGroupHeight) / 2
         radius: Config.Theme.moduleGroupRadius
         visible: root.backgroundVisible || root.highlighted
-        color: root.highlighted ? Config.Theme.colHighlightContainer : Config.Theme.colPanel
+        color: root.highlighted ? Config.Theme.colHighlightContainer : root.backgroundColor
+        border.width: root.borderVisible && !root.highlighted ? Config.Theme.borderWidth : 0
+        border.color: Config.Theme.alpha(Config.Theme.colBorderSubtle, 0.5)
 
         Behavior on color {
             ColorAnimation {

@@ -15,6 +15,9 @@ fi
 echo "==> Políticas do Chrome (privacidade e Memory Saver)"
 sudo install -Dm644 etc/chrome-policies/work-browser.json /etc/opt/chrome/policies/managed/work-browser.json
 
+echo "==> Políticas do LibreWolf (extensões padrão)"
+sudo install -Dm644 etc/librewolf/policies/policies.json /etc/librewolf/policies/policies.json
+
 echo "==> Serviços só sob demanda"
 # CUPS e Avahi: ficam só os sockets (sobem quando algo usa a porta)
 for unit in cups.service avahi-daemon.service; do

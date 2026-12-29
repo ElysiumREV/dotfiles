@@ -243,7 +243,7 @@ hl.window_rule({
 -- after "Meet - " avoids catching full tabbed browser windows on a Meet call.
 hl.window_rule({
 	match = {
-		class = "^(helium|helium-browser|google-chrome|chromium|firefox|brave-browser)$",
+		class = "^(helium|helium-browser|google-chrome|chromium|firefox|librewolf|brave-browser)$",
 		title = "^Meet - [^ ]+$",
 	},
 	float = true,

@@ -184,6 +184,7 @@ PACMAN_PKGS=(
 # Aplicativos do dia a dia (instalação padrão)
 PACMAN_APPS=(
   firefox
+  librewolf
   kate
   zed
   qbittorrent

@@ -29,6 +29,8 @@ PanelWindow {
 
     // Non-Firefox browsers, shown only when one of their desktop entries exists.
     readonly property var extraBrowsers: [
+        { desktopIds: ["librewolf"], label: "LibreWolf", detail: "Privacy",
+          command: ["librewolf"], newWindowFlag: "--new-window" },
         { desktopIds: ["helium-browser", "helium"], label: "Helium", detail: "Work / study",
           command: ["helium-browser"], newWindowFlag: "--new-window" },
         { desktopIds: ["google-chrome"], label: "Google Chrome", detail: "Work / study",

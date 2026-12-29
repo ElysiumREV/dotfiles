@@ -21,6 +21,9 @@
       "Extensions": {
         "uBlock0@raymondhill.net": {
           "adminSettings": {
+            "userSettings": {
+              "suspendUntilListsAreLoaded": true
+            },
             "selectedFilterLists": [
               "user-filters",
               "ublock-filters",
@@ -33,7 +36,9 @@
               "urlhaus-1",
               "plowe-0",
               "adguard-spyware-url",
-              "easylist-cookies"
+              "easylist-cookies",
+              "ublock-annoyances",
+              "POR-0"
             ]
           }
         },

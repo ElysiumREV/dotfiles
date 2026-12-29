@@ -15,8 +15,11 @@ fi
 echo "==> Políticas do Chrome (privacidade e Memory Saver)"
 sudo install -Dm644 etc/chrome-policies/work-browser.json /etc/opt/chrome/policies/managed/work-browser.json
 
-echo "==> Políticas do LibreWolf (extensões padrão)"
+echo "==> Políticas do LibreWolf (extensões e uBlock Origin)"
 sudo install -Dm644 etc/librewolf/policies/policies.json /etc/librewolf/policies/policies.json
+
+echo "==> Políticas do Firefox (filtros do uBlock Origin)"
+sudo install -Dm644 etc/firefox/policies/policies.json /etc/firefox/policies/policies.json
 
 echo "==> Serviços só sob demanda"
 # CUPS e Avahi: ficam só os sockets (sobem quando algo usa a porta)

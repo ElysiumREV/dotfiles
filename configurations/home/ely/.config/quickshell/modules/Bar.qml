@@ -28,7 +28,135 @@ Variants {
             PanelWindow {
                 id: root
 
-                readonly property bool notchLayout: Config.Preferences.bar.layout === "notch"
+                readonly property string targetLayout: Config.Preferences.bar.layout === "notch" ? "notch" : "full"
+                property string activeLayout: targetLayout
+                readonly property bool notchLayout: activeLayout === "notch"
+
+                // Startup & two-phase layout-switch animation progress (0 = offscreen, 1 = settled).
+                property bool entranceTriggered: false
+                property real fullBarEnter: 0
+                property real centerEnter: 0
+                property real sidesEnter: 0
+
+                function playEntrance() {
+                    entranceTriggered = true;
+                    exitAnim.stop();
+                    entranceAnim.stop();
+                    fullBarEnter = 0;
+                    centerEnter = 0;
+                    sidesEnter = 0;
+                    entranceAnim.start();
+                }
+
+                function transitionToTargetLayout() {
+                    if (!entranceTriggered) {
+                        activeLayout = targetLayout;
+                        playEntrance();
+                        return;
+                    }
+                    if (activeLayout === targetLayout) {
+                        if (exitAnim.running) {
+                            exitAnim.stop();
+                            entranceAnim.start();
+                        }
+                        return;
+                    }
+                    entranceAnim.stop();
+                    exitAnim.restart();
+                }
+
+                onTargetLayoutChanged: {
+                    if (entranceTriggered)
+                        transitionToTargetLayout();
+                    else
+                        activeLayout = targetLayout;
+                }
+
+                Connections {
+                    target: Config.Preferences
+                    function onLoadedChanged() {
+                        if (Config.Preferences.loaded && !root.entranceTriggered) {
+                            root.activeLayout = root.targetLayout;
+                            Qt.callLater(root.playEntrance);
+                        }
+                    }
+                }
+
+                ParallelAnimation {
+                    id: exitAnim
+
+                    NumberAnimation {
+                        target: root
+                        property: "fullBarEnter"
+                        to: 0
+                        duration: Math.round(Config.Theme.motionExit * 1.3)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveExit
+                    }
+
+                    NumberAnimation {
+                        target: root
+                        property: "sidesEnter"
+                        to: 0
+                        duration: Math.round(Config.Theme.motionExit * 1.2)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveExit
+                    }
+
+                    SequentialAnimation {
+                        PauseAnimation { duration: Math.round(Config.Theme.motionFast * 0.2) }
+                        NumberAnimation {
+                            target: root
+                            property: "centerEnter"
+                            to: 0
+                            duration: Math.round(Config.Theme.motionExit * 1.25)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveExit
+                        }
+                    }
+
+                    onFinished: {
+                        root.activeLayout = root.targetLayout;
+                        Qt.callLater(root.playEntrance);
+                    }
+                }
+
+                ParallelAnimation {
+                    id: entranceAnim
+
+                    NumberAnimation {
+                        target: root
+                        property: "fullBarEnter"
+                        from: 0
+                        to: 1
+                        duration: Math.round(Config.Theme.motionEnter * 1.45)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveEnter
+                    }
+
+                    NumberAnimation {
+                        target: root
+                        property: "centerEnter"
+                        from: 0
+                        to: 1
+                        duration: Math.round(Config.Theme.motionEnter * 1.45)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Config.Theme.curveEnter
+                    }
+
+                    SequentialAnimation {
+                        PauseAnimation { duration: Math.round(Config.Theme.motionFast * 0.5) }
+                        NumberAnimation {
+                            target: root
+                            property: "sidesEnter"
+                            from: 0
+                            to: 1
+                            duration: Math.round(Config.Theme.motionEnter * 1.5)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Config.Theme.curveEnter
+                        }
+                    }
+                }
 
                 // "Keep awake" (Services.Caffeine): a visible window holds the inhibitor.
                 IdleInhibitor {
@@ -36,7 +164,13 @@ Variants {
                     enabled: Services.Caffeine.active
                 }
 
-                Component.onCompleted: Services.GlobalFocusGrab.addPersistent(root)
+                Component.onCompleted: {
+                    Services.GlobalFocusGrab.addPersistent(root);
+                    if (Config.Preferences.loaded && !entranceTriggered) {
+                        activeLayout = targetLayout;
+                        Qt.callLater(playEntrance);
+                    }
+                }
                 Component.onDestruction: Services.GlobalFocusGrab.removePersistent(root)
 
                 screen: modelData
@@ -90,7 +224,12 @@ Variants {
                         : Config.Theme.barHeight
                     radius: Config.Theme.barRadius
                     color: root.notchLayout ? "transparent" : Config.Theme.colBg
+                    opacity: root.notchLayout ? 1.0 : root.fullBarEnter
                     clip: true
+
+                    transform: Translate {
+                        y: root.notchLayout ? 0 : -(1 - root.fullBarEnter) * Config.Theme.barHeight
+                    }
 
                     anchors {
                         left: parent.left
@@ -113,9 +252,26 @@ Variants {
                         readonly property int notchPadding: 10
                         readonly property int notchHeight: Config.Theme.moduleGroupHeight + 4
                         readonly property int notchRadius: Math.round(Config.Theme.scaledRadius(10))
-                        readonly property real centerLeftEdge: mediaGroup.visible
-                            ? mediaGroup.x
-                            : (systemStatusGroup.visible ? systemStatusGroup.x : workspaceGroup.x)
+                        readonly property real centerSlideY: notchLayout
+                            ? -(1 - root.centerEnter) * (notchHeight + 8)
+                            : 0
+                        readonly property real centerOpacity: notchLayout ? root.centerEnter : 1.0
+                        readonly property real leftSlideOffset: Math.min(
+                            180,
+                            Math.max(80, leftModulesRow.width + anchors.leftMargin + 40)
+                        )
+                        readonly property real rightSlideOffset: Math.min(
+                            180,
+                            Math.max(80, rightModulesRow.width + anchors.rightMargin + 24)
+                        )
+                        readonly property real leftSlideX: notchLayout
+                            ? -(1 - root.sidesEnter) * leftSlideOffset
+                            : 0
+                        readonly property real rightSlideX: notchLayout
+                            ? (1 - root.sidesEnter) * rightSlideOffset
+                            : 0
+                        readonly property real sidesOpacity: notchLayout ? root.sidesEnter : 1.0
+                        readonly property real centerLeftEdge: mediaGroup.x
                         readonly property real centerRightEdge: clockGroup.x + clockGroup.width
                         readonly property real centerClearanceX: notchLayout
                             ? (centerLeftEdge - notchPadding)
@@ -125,8 +281,9 @@ Variants {
                             ? (leftModulesRow.width + Config.Theme.moduleSpacing)
                             : 0
 
-                        // Docked center tab (visible in "notch" layout): straight vertical sides
-                        // from the top edge with soft Material bottom corners and matching hairline outline.
+                        // Docked center tab (visible in "notch" layout): tracks center module
+                        // edges directly (ModuleGroup width & spacers already animate smoothly,
+                        // avoiding double-animation lag behind Clock/Media).
                         Rectangle {
                             id: centerNotch
                             visible: barContent.notchLayout
@@ -141,23 +298,11 @@ Variants {
                             bottomLeftRadius: barContent.notchRadius
                             bottomRightRadius: barContent.notchRadius
                             color: Config.Theme.colBg
+                            opacity: barContent.centerOpacity
                             border.width: Config.Theme.borderWidth
                             border.color: Config.Theme.alpha(Config.Theme.colBorderSubtle, 0.5)
 
-                            Behavior on x {
-                                NumberAnimation {
-                                    duration: Math.round(Config.Theme.motionFast * 1.3)
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: Config.Theme.curveEnter
-                                }
-                            }
-                            Behavior on width {
-                                NumberAnimation {
-                                    duration: Math.round(Config.Theme.motionFast * 1.3)
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: Config.Theme.curveEnter
-                                }
-                            }
+                            transform: Translate { y: barContent.centerSlideY }
                         }
 
                         Widgets.PopupLoadState {
@@ -216,6 +361,8 @@ Variants {
                             anchors.verticalCenterOffset: barContent.notchLayout ? 2 : 0
                             height: barSurface.height
                             spacing: Config.Theme.moduleSpacing
+                            opacity: barContent.sidesOpacity
+                            transform: Translate { x: barContent.leftSlideX }
 
                             QsModules.ModuleGroup {
                                 id: aiSidebarGroup
@@ -223,7 +370,8 @@ Variants {
                                 readonly property bool sidebarOpen: Services.WindowControl.leftSidebarVisible
                                     && Services.WindowControl.leftSidebarMonitor === Hyprland.monitorFor(modelData)
 
-                                visible: Config.Preferences.bar.showAiButton
+                                shown: Config.Preferences.bar.showAiButton
+                                verticalSlide: barContent.notchLayout
                                 interactive: true
                                 backgroundVisible: barContent.notchLayout
                                 backgroundColor: barContent.pillBg
@@ -282,7 +430,8 @@ Variants {
 
                             QsModules.ModuleGroup {
                                 id: leftQuickActionsGroup
-                                visible: barContent.quickActionsOnLeft && leftQuickActions.hasVisibleItems
+                                shown: barContent.quickActionsOnLeft && leftQuickActions.hasVisibleItems
+                                verticalSlide: barContent.notchLayout
                                 backgroundVisible: true
                                 backgroundColor: barContent.pillBg
                                 borderVisible: barContent.notchLayout
@@ -298,7 +447,8 @@ Variants {
                             QsModules.ModuleGroup {
                                 id: leftRecordingGroup
                                 contentWidth: leftRecordingIndicator.implicitWidth
-                                visible: barContent.quickActionsOnLeft && Services.ScreenRecorder.recording
+                                shown: barContent.quickActionsOnLeft && Services.ScreenRecorder.recording
+                                verticalSlide: barContent.notchLayout
                                 interactive: true
                                 backgroundColor: barContent.pillBg
                                 borderVisible: barContent.notchLayout
@@ -315,35 +465,43 @@ Variants {
                         QsModules.ModuleGroup {
                             id: focusedAppGroup
 
+                            shown: Config.Preferences.bar.showFocusedApp && adaptiveLayout < 2
+                            verticalSlide: barContent.notchLayout
                             backgroundVisible: barContent.notchLayout
                             backgroundColor: barContent.pillBg
                             borderVisible: barContent.notchLayout
+                            baseOpacity: barContent.sidesOpacity
+                            extraTranslateX: barContent.leftSlideX
                             anchors.left: leftModulesRow.width > 0 ? leftModulesRow.right : parent.left
                             anchors.leftMargin: leftModulesRow.width > 0 ? Config.Theme.moduleSpacing : 0
                             anchors.verticalCenter: leftModulesRow.verticalCenter
-                            visible: Config.Preferences.bar.showFocusedApp && adaptiveLayout < 2
                             // Fits the whole title; only elides past the cap or
                             // when it would run into the media group / center notch.
-                            contentWidth: visible ? Math.max(0, Math.min(
+                            contentWidth: Math.max(0, Math.min(
                                 focusedAppTitle.implicitWidth + (barContent.notchLayout ? 8 : 0),
                                 adaptiveLayout === 0 ? 480 : 240,
                                 barContent.centerClearanceX
                                     - barContent.leftOccupiedWidth
                                     - Config.Theme.moduleSpacing - 12
-                            )) : 0
+                            ))
                         }
 
                         Text {
                             id: focusedAppTitle
 
                             visible: focusedAppGroup.visible
+                            opacity: barContent.sidesOpacity * focusedAppGroup.revealProgress
+                            transform: Translate {
+                                x: barContent.leftSlideX
+                                y: focusedAppGroup.revealSlideY
+                            }
                             // ModuleGroup adds 10px to contentWidth (5 per side);
                             // notch mode adds 4px extra padding inside the pill.
                             anchors.left: focusedAppGroup.left
                             anchors.leftMargin: barContent.notchLayout ? 9 : 5
                             anchors.right: focusedAppGroup.right
                             anchors.rightMargin: barContent.notchLayout ? 9 : 5
-                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenter: focusedAppGroup.verticalCenter
                             text: Hyprland.activeToplevel?.title || "Desktop"
                             color: Config.Theme.colFg
                             elide: Text.ElideRight
@@ -455,11 +613,14 @@ Variants {
                             anchors.verticalCenterOffset: barContent.notchLayout ? 2 : 0
                             height: barSurface.height
                             spacing: Config.Theme.moduleSpacing
+                            opacity: barContent.sidesOpacity
+                            transform: Translate { x: barContent.rightSlideX }
 
                             QsModules.ModuleGroup {
                                 id: recordingGroup
                                 contentWidth: recordingIndicator.implicitWidth
-                                visible: !barContent.quickActionsOnLeft && Services.ScreenRecorder.recording
+                                shown: !barContent.quickActionsOnLeft && Services.ScreenRecorder.recording
+                                verticalSlide: barContent.notchLayout
                                 interactive: true
                                 backgroundColor: barContent.pillBg
                                 borderVisible: barContent.notchLayout
@@ -474,7 +635,8 @@ Variants {
 
                             QsModules.ModuleGroup {
                                 id: rightQuickActionsGroup
-                                visible: !barContent.quickActionsOnLeft && rightQuickActions.hasVisibleItems
+                                shown: !barContent.quickActionsOnLeft && rightQuickActions.hasVisibleItems
+                                verticalSlide: barContent.notchLayout
                                 backgroundVisible: true
                                 backgroundColor: barContent.pillBg
                                 borderVisible: barContent.notchLayout
@@ -489,7 +651,8 @@ Variants {
 
                             QsModules.ModuleGroup {
                                 id: trayGroup
-                                visible: Config.Preferences.bar.showTray && trayItemRow.implicitWidth > 0
+                                shown: Config.Preferences.bar.showTray && trayItemRow.implicitWidth > 0
+                                verticalSlide: barContent.notchLayout
                                 backgroundVisible: barContent.notchLayout
                                 backgroundColor: barContent.pillBg
                                 borderVisible: barContent.notchLayout
@@ -505,7 +668,8 @@ Variants {
                             QsModules.ModuleGroup {
                                 id: deviceGroup
                                 contentWidth: deviceIndicators.implicitWidth + (barContent.notchLayout ? 8 : 0)
-                                visible: Config.Preferences.bar.showDeviceIndicators
+                                shown: Config.Preferences.bar.showDeviceIndicators
+                                verticalSlide: barContent.notchLayout
                                 interactive: true
                                 backgroundVisible: barContent.notchLayout
                                 backgroundColor: barContent.pillBg
@@ -728,6 +892,8 @@ Variants {
                             id: workspaceGroup
 
                             backgroundVisible: !barContent.notchLayout
+                            baseOpacity: barContent.centerOpacity
+                            extraTranslateY: barContent.centerSlideY
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.verticalCenter: parent.verticalCenter
                             contentWidth: workspaces.implicitWidth
@@ -745,6 +911,8 @@ Variants {
                         QsModules.ModuleGroup {
                             id: clockGroup
                             backgroundVisible: !barContent.notchLayout
+                            baseOpacity: barContent.centerOpacity
+                            extraTranslateY: barContent.centerSlideY
                             anchors.left: workspaceGroup.right
                             anchors.leftMargin: Config.Theme.moduleSpacing
                             anchors.verticalCenter: workspaceGroup.verticalCenter
@@ -762,13 +930,26 @@ Variants {
                         // MEDIA
                         QsModules.ModuleGroup {
                             id: mediaGroup
-                            visible: Config.Preferences.bar.showMedia && adaptiveLayout === 0
+                            shown: Config.Preferences.bar.showMedia && adaptiveLayout === 0
+                            verticalSlide: barContent.notchLayout
                             backgroundVisible: !barContent.notchLayout
+                            baseOpacity: barContent.centerOpacity
+                            extraTranslateY: barContent.centerSlideY
+
+                            property real rightSpacer: layoutExpanded ? Config.Theme.moduleSpacing : 0
+                            Behavior on rightSpacer {
+                                enabled: mediaGroup.initialized
+                                NumberAnimation {
+                                    duration: Math.round(Config.Theme.motionFast * 1.2)
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Config.Theme.curveEnter
+                                }
+                            }
 
                             anchors.right: systemStatusGroup.left
-                            anchors.rightMargin: visible ? Config.Theme.moduleSpacing : 0
+                            anchors.rightMargin: rightSpacer
                             anchors.verticalCenter: workspaceGroup.verticalCenter
-                            contentWidth: visible ? media.implicitWidth : 0
+                            contentWidth: media.implicitWidth
 
                             QsModules.Media {
                                 id: media
@@ -783,11 +964,24 @@ Variants {
                         // System status
                         QsModules.ModuleGroup {
                             id: systemStatusGroup
-                            visible: Config.Preferences.bar.showSystemStatus
+                            shown: Config.Preferences.bar.showSystemStatus
+                            verticalSlide: barContent.notchLayout
                             backgroundVisible: !barContent.notchLayout
+                            baseOpacity: barContent.centerOpacity
+                            extraTranslateY: barContent.centerSlideY
+
+                            property real rightSpacer: layoutExpanded ? Config.Theme.moduleSpacing : 0
+                            Behavior on rightSpacer {
+                                enabled: systemStatusGroup.initialized
+                                NumberAnimation {
+                                    duration: Math.round(Config.Theme.motionFast * 1.2)
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Config.Theme.curveEnter
+                                }
+                            }
 
                             anchors.right: workspaceGroup.left
-                            anchors.rightMargin: visible ? Config.Theme.moduleSpacing : 0
+                            anchors.rightMargin: rightSpacer
                             anchors.verticalCenter: workspaceGroup.verticalCenter
                             contentWidth: systemStatus.implicitWidth
 
@@ -812,7 +1006,12 @@ Variants {
                     visible: !root.notchLayout
                     implicitSize: Config.Theme.screenRadius
                     color: Config.Theme.colBg
+                    opacity: root.fullBarEnter
                     corner: QsModules.RoundCorner.CornerEnum.TopLeft
+
+                    transform: Translate {
+                        y: -(1 - root.fullBarEnter) * Config.Theme.barHeight
+                    }
 
                     anchors {
                         left: parent.left
@@ -827,7 +1026,12 @@ Variants {
                     visible: !root.notchLayout
                     implicitSize: Config.Theme.screenRadius
                     color: Config.Theme.colBg
+                    opacity: root.fullBarEnter
                     corner: QsModules.RoundCorner.CornerEnum.TopRight
+
+                    transform: Translate {
+                        y: -(1 - root.fullBarEnter) * Config.Theme.barHeight
+                    }
 
                     anchors {
                         right: parent.right

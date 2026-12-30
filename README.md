@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/ElysiumREV/dotfiles/main/bootstrap.
 - `install.sh` handles full installs (`-f`), dependency installs (`-d`), config-only updates (`-u`), and full sync &amp; upgrade (`-s`: configs + missing packages + `pacman` + `aur-scan`-gated AUR + Flatpak + `.pacnew` check). Only Arch/CachyOS is supported.
 - `system/` holds root-owned tweaks (`/etc` files): `system/common/apply.sh` plus `system/desktop/apply.sh` or `system/laptop/apply.sh` depending on the machine.
 - Changing the wallpaper in Quickshell (`SUPER+W`) runs `~/.config/quickshell/scripts/apply_colors.sh`: Matugen only generates the color files, and that script reloads every application.
-- The Quickshell UI, logs and code comments are in English. Its design notes live in `configurations/home/ely/.config/quickshell/DIARIO_DO_QUICKSHELL.md` (Portuguese).
+- The Quickshell UI, logs and code comments are in English. Its design notes live in `DIARIO_DO_QUICKSHELL.md` (Portuguese) at the repository root.
 - After changing the Quickshell config, check `qs log` for QML errors. `~/.config/quickshell/scripts/smoke-test.sh` does a full pass (opens every panel), but it takes over the desktop while it runs.
 
 ### License

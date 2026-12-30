@@ -18,6 +18,63 @@ Item {
     property real screenWidth: 0
     property bool showDate: true
 
+    // Two-phase reveal so the bar pill / notch expands before the date fades in,
+    // and the date fades out before the pill / notch shrinks.
+    // Plain stateful properties (no binding to showDate) so QML never snaps them early.
+    property bool initialized: false
+    property bool dateExpanded: true
+    property real dateOpacity: 1.0
+
+    Component.onCompleted: {
+        dateExpanded = showDate;
+        dateOpacity = showDate ? 1.0 : 0.0;
+        initialized = true;
+    }
+
+    onShowDateChanged: {
+        if (!initialized) {
+            dateExpanded = showDate;
+            dateOpacity = showDate ? 1.0 : 0.0;
+            return;
+        }
+        dateHideAnim.stop();
+        dateShowAnim.stop();
+        if (showDate) {
+            dateExpanded = true;
+            dateShowAnim.start();
+        } else {
+            dateHideAnim.start();
+        }
+    }
+
+    SequentialAnimation {
+        id: dateShowAnim
+        PauseAnimation { duration: Math.round(Config.Theme.motionFast * 1.15) }
+        NumberAnimation {
+            target: root
+            property: "dateOpacity"
+            to: 1.0
+            duration: Config.Theme.motionFast
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Config.Theme.curveEnter
+        }
+    }
+
+    SequentialAnimation {
+        id: dateHideAnim
+        NumberAnimation {
+            target: root
+            property: "dateOpacity"
+            to: 0.0
+            duration: Math.round(Config.Theme.motionExit * 0.85)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Config.Theme.curveExit
+        }
+        ScriptAction {
+            script: if (!root.showDate) root.dateExpanded = false;
+        }
+    }
+
     readonly property color accentColor:
         calendarMouse.containsMouse || root.activeFocus
         ? Config.Theme.colHighlight
@@ -61,7 +118,8 @@ Item {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            visible: root.showDate
+            visible: root.dateExpanded
+            opacity: root.dateOpacity
             text: "•"
             color: root.accentColor
             font {
@@ -74,7 +132,8 @@ Item {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            visible: root.showDate
+            visible: root.dateExpanded
+            opacity: root.dateOpacity
             text: root.formattedDate
             color: root.accentColor
             font {

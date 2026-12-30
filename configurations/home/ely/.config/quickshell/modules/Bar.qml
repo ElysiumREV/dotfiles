@@ -241,15 +241,19 @@ Variants {
                         id: barContent
                         anchors.fill: parent
                         anchors.leftMargin: root.notchLayout
-                            ? (Services.StyleControl.effectiveGaps * 2)
+                            ? (adaptiveLayout === 2
+                                ? Math.min(8, Services.StyleControl.effectiveGaps * 2)
+                                : (Services.StyleControl.effectiveGaps * 2))
                             : Config.Theme.barContentMargin
                         anchors.rightMargin: root.notchLayout
-                            ? (Services.StyleControl.effectiveGaps * 2)
+                            ? (adaptiveLayout === 2
+                                ? Math.min(8, Services.StyleControl.effectiveGaps * 2)
+                                : (Services.StyleControl.effectiveGaps * 2))
                             : Config.Theme.barContentMargin
 
                         readonly property bool notchLayout: root.notchLayout
                         readonly property color pillBg: notchLayout ? Config.Theme.colBg : Config.Theme.colPanel
-                        readonly property int notchPadding: 10
+                        readonly property int notchPadding: adaptiveLayout === 2 ? 6 : 10
                         readonly property int notchHeight: Config.Theme.moduleGroupHeight + 4
                         readonly property int notchRadius: Math.round(Config.Theme.scaledRadius(10))
                         readonly property real centerSlideY: notchLayout
@@ -964,7 +968,7 @@ Variants {
                         // System status
                         QsModules.ModuleGroup {
                             id: systemStatusGroup
-                            shown: Config.Preferences.bar.showSystemStatus
+                            shown: Config.Preferences.bar.showSystemStatus && adaptiveLayout < 2
                             verticalSlide: barContent.notchLayout
                             backgroundVisible: !barContent.notchLayout
                             baseOpacity: barContent.centerOpacity

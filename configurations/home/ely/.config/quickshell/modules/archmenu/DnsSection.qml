@@ -97,6 +97,7 @@ ColumnLayout {
 
     DnsChoice {
         title: "All networks"
+        hint: "Default DNS applied to every saved Wi-Fi and Ethernet profile that does not have its own exception."
         currentMode: Config.Preferences.dns.defaultMode
         currentIpv4: Config.Preferences.dns.defaultIpv4
         currentIpv6: Config.Preferences.dns.defaultIpv6
@@ -106,6 +107,7 @@ ColumnLayout {
     DnsChoice {
         title: "This network · " + Services.DnsControl.connectionName
             + (Services.DnsControl.connectionType === "wired" ? " (wired)" : "")
+        hint: "Overrides the default DNS only for this connection (e.g. Automatic for campus or hotel login pages)."
         offerDefault: true
         defaultLabel: Services.DnsControl.label(Services.DnsControl.defaultSpec.mode)
         currentMode: Services.DnsControl.networkChoice
@@ -123,6 +125,12 @@ ColumnLayout {
         font.family: Config.Theme.fontFamily
         font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeCaption
+
+        HoverHandler { id: serversHover }
+        Widgets.HintToolTip {
+            text: "DNS servers currently active on this connection as reported by NetworkManager."
+            shown: serversHover.hovered
+        }
     }
 
     Text {

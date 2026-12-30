@@ -10,6 +10,8 @@ ColumnLayout {
     id: choice
 
     required property string title
+    // Optional hover tooltip explaining what this DNS selector controls.
+    property string hint: ""
     // Mode currently chosen: "default" (network only), "auto", a provider id or "custom".
     required property string currentMode
     property string currentIpv4: ""
@@ -62,6 +64,12 @@ ColumnLayout {
         font.family: Config.Theme.fontFamily
         font.weight: Config.Theme.fontWeight
         font.pixelSize: Config.Theme.fontSizeCaption
+
+        HoverHandler { id: titleHover }
+        Widgets.HintToolTip {
+            text: choice.hint
+            shown: titleHover.hovered
+        }
     }
 
     Widgets.ThemedComboBox {
@@ -73,6 +81,11 @@ ColumnLayout {
         model: choice.options.map(option => option.label)
         currentIndex: choice.displayIndex
         Accessible.name: choice.title
+
+        Widgets.HintToolTip {
+            text: choice.hint
+            shown: combo.hovered && !combo.popup.visible
+        }
         onActivated: index => {
             if (index === choice.customIndex) {
                 choice.startCustom();

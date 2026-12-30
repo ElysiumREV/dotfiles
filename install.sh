@@ -1725,6 +1725,7 @@ sync_and_upgrade() {
   fi
 
   start_sudo_keepalive
+  configure_pacman_and_makepkg
   sync_system_once
 
   if [[ ${#selected_official[@]} -gt 0 ]]; then
@@ -1735,6 +1736,7 @@ sync_and_upgrade() {
   fi
 
   ensure_essential_services
+  run_system_tweaks common "serviços sob demanda e políticas"
   update_aur_with_scan "${selected_aur[@]}"
 
   # Roda update_configuration depois de instalar pacotes faltantes para que
